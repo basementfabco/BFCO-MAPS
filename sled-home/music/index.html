@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#070A0F">
+<title>Music</title>
+<style>
+  :root { --panel: rgba(24,33,44,0.9); --card: #18212C; --line: rgba(255,255,255,0.09); --text: #F2F5F7; --dim: #9FB0C0; --accent: #FF9A2E; --accent2: #FFC46B; --bad: #FF8E7A; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; color: var(--text); overflow: hidden;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(1100px 520px at 12% -10%, rgba(255,154,46,0.16), rgba(255,154,46,0) 60%), radial-gradient(900px 600px at 100% 110%, rgba(77,184,255,0.10), rgba(77,184,255,0) 60%), #070A0F; }
+  button, a, input { font: inherit; color: inherit; }
+  button, a { cursor: pointer; border: 0; text-decoration: none; }
+  #app { height: 100dvh; display: flex; flex-direction: column; gap: 14px;
+    padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); }
+  #top { display: flex; align-items: center; gap: 12px; }
+  .rb { width: 68px; height: 68px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-radius: 22px; background: var(--panel); border: 1px solid var(--line); }
+  .rb svg { width: 30px; height: 30px; }
+  .rb:active, .btn:active, .cb:active { transform: scale(0.96); }
+  h1 { margin: 0; font-size: 30px; font-weight: 800; letter-spacing: -0.5px; flex: 1 1 0; }
+  .btn { height: 60px; padding: 0 20px; border-radius: 18px; background: var(--panel); border: 1px solid var(--line); font-size: 18px; font-weight: 700; display: flex; align-items: center; justify-content: center; text-align: center; }
+  .btn.go { background: linear-gradient(145deg, var(--accent2), var(--accent)); color: #0B0F14; border-color: transparent; }
+  #now { flex: 1 1 0; min-height: 0; display: flex; align-items: center; gap: 26px; padding: 24px; border-radius: 26px;
+    background: linear-gradient(160deg, #2A2218, #141A22); border: 1px solid rgba(255,154,46,0.5); box-shadow: 0 12px 34px rgba(255,154,46,0.14); }
+  #art { height: 100%; max-height: 360px; aspect-ratio: 1; flex-shrink: 0; border-radius: 22px; background: #0C1219 center / cover no-repeat; border: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: center; color: #3A4756; box-shadow: 0 14px 36px rgba(0,0,0,0.5); }
+  #art svg { width: 38%; height: 38%; }
+  #info { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+  #label { font-size: 13px; font-weight: 800; letter-spacing: 2.5px; text-transform: uppercase; color: var(--dim); }
+  #title { font-size: 38px; font-weight: 800; letter-spacing: -0.8px; line-height: 1.12; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  #artist { font-size: 22px; font-weight: 600; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #seekrow { display: flex; align-items: center; gap: 12px; font-size: 16px; font-weight: 700; color: var(--dim); font-variant-numeric: tabular-nums; }
+  input[type=range] { flex: 1 1 0; min-width: 0; height: 44px; accent-color: var(--accent); }
+  #ctl { display: flex; align-items: center; gap: 18px; }
+  .cb { width: 92px; height: 92px; border-radius: 30px; background: #232E3B; display: flex; align-items: center; justify-content: center; border: 1px solid var(--line); }
+  .cb svg { width: 42px; height: 42px; }
+  #play { width: 120px; height: 120px; border-radius: 42px; background: linear-gradient(145deg, var(--accent2), var(--accent)); color: #0B0F14; border: 0; box-shadow: 0 10px 30px rgba(255,154,46,0.45); }
+  #play svg { width: 56px; height: 56px; }
+  #apps { display: flex; gap: 12px; }
+  #apps .btn { flex: 1 1 0; }
+  #setup { flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 24px; border-radius: 26px; background: var(--card); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px; }
+  #setup b { font-size: 26px; } #setup p, #setup li { margin: 0; font-size: 18px; line-height: 1.5; color: var(--dim); } #setup ol { margin: 0; padding-left: 24px; }
+  #note { min-height: 20px; text-align: center; font-size: 14px; color: var(--dim); }
+  @media (max-width: 700px), (orientation: portrait) {
+    #app { gap: 10px; padding: max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom)); }
+    .rb { width: 52px; height: 52px; border-radius: 17px; } .rb svg { width: 24px; height: 24px; } h1 { font-size: 22px; }
+    #now { flex-direction: column; justify-content: center; gap: 16px; padding: 16px; border-radius: 20px; }
+    #art { height: auto; width: min(64%, 300px); } #info { flex: 0 0 auto; width: 100%; gap: 8px; }
+    #title { font-size: 25px; } #artist { font-size: 17px; }
+    #ctl { justify-content: center; gap: 12px; } .cb { width: 70px; height: 70px; border-radius: 24px; } .cb svg { width: 32px; height: 32px; }
+    #play { width: 90px; height: 90px; border-radius: 32px; } #play svg { width: 42px; height: 42px; }
+    #apps { gap: 8px; } .btn { height: 52px; font-size: 15px; padding: 0 10px; }
+    #setup { padding: 16px; } #setup b { font-size: 21px; } #setup p, #setup li { font-size: 16px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="top">
+    <a class="rb" href="../index.html" aria-label="Home"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11 12 4l8 7"/><path d="M6 10v9h12v-9"/></svg></a>
+    <h1>Music</h1>
+  </div>
+  <div id="now" hidden>
+    <div id="art"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="17.500" cy="16" r="2.500"/></svg></div>
+    <div id="info">
+      <div id="label">Nothing playing</div>
+      <div id="title">Start some music</div>
+      <div id="artist"></div>
+      <div id="seekrow"><span id="cur">0:00</span><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Position in song"><span id="dur">0:00</span></div>
+      <div id="ctl">
+        <button class="cb" id="prev" aria-label="Previous song"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2.500v14H6zM20 5v14L9.500 12z"/></svg></button>
+        <button class="cb" id="play" aria-label="Play"><svg id="playicon" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg></button>
+        <button class="cb" id="next" aria-label="Next song"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M15.500 5H18v14h-2.500zM4 5v14l10.500-7z"/></svg></button>
+      </div>
+    </div>
+  </div>
+  <div id="setup">
+    <b id="setuphead">Looking for Sled Helper...</b>
+    <div id="setupbody"></div>
+  </div>
+  <div id="apps">
+    <a class="btn" id="openSpotify" href="spotify:">Open Spotify</a>
+    <a class="btn" id="openYT" href="https://music.youtube.com/">Open YouTube Music</a>
+  </div>
+  <div id="note"></div>
+</div>
+
+<script>
+'use strict';
+// Music: shows and controls whatever the music apps on this screen are playing (Spotify, YouTube Music, any other).
+// The music apps keep their own downloads for no-signal riding; this page stores no music.
+// It talks to the small "Sled Helper" app installed on the screen, because Android does not let a web page
+// see or control other apps directly.
+const VERSION = '2.0';
+const HELPER = 'http://127.0.0.1:8765';
+const HELPER_DOWNLOAD = '';           // web address of the Sled Helper install file, once it has been built
+let DEF = {};                         // defaults chosen in Settings > Defaults
+try { DEF = JSON.parse(localStorage.getItem('sled-defaults') || '{}') || {}; } catch (e) {}
+const APPS = { spotify: { pkg: 'com.spotify.music', name: 'Spotify' }, ytmusic: { pkg: 'com.google.android.apps.youtube.music', name: 'YouTube Music' } };
+const $ = (id) => document.getElementById(id);
+const baseNote = 'Music version ' + VERSION;
+let noteTimer = null;
+function say(msg) { $('note').textContent = msg; clearTimeout(noteTimer); noteTimer = setTimeout(() => { $('note').textContent = baseNote + (helperVersion ? ' · Sled Helper ' + helperVersion : ''); }, 7000); }
+const fmt = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); };
+
+let helperVersion = '', state = null, stateAt = 0, misses = 0, everFound = false, seeking = false, lastArt = null;
+
+async function ask(path) {            // one question to the helper, giving up quickly if it is not there
+  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 1800);
+  try {
+    const res = await fetch(HELPER + path, { signal: stop.signal, cache: 'no-store' });
+    return await res.json();
+  } finally { clearTimeout(timer); }
+}
+async function command(what, extra) {
+  try {
+    const r = await ask('/cmd?do=' + what + (extra || ''));
+    if (r && r.ok === false) say('Sled Helper said: ' + r.why);
+    setTimeout(poll, 250);
+  } catch (e) { say('Could not reach Sled Helper.'); }
+}
+async function openApp(key, ev) {     // open a music app through the helper; fall back to an ordinary link
+  if (!everFound) return;             // let the plain link do its best
+  ev.preventDefault();
+  try {
+    const r = await ask('/open?pkg=' + encodeURIComponent(APPS[key].pkg));
+    if (r && r.ok === false) say(APPS[key].name + ': ' + r.why);
+  } catch (e) { say('Could not reach Sled Helper.'); }
+}
+$('openSpotify').addEventListener('click', (e) => openApp('spotify', e));
+$('openYT').addEventListener('click', (e) => openApp('ytmusic', e));
+$('play').addEventListener('click', () => {
+  if (state && !state.active && DEF.musicApp && APPS[DEF.musicApp]) {   // nothing running: open the chosen music app first
+    ask('/open?pkg=' + encodeURIComponent(APPS[DEF.musicApp].pkg)).catch(() => {});
+    setTimeout(() => command('play'), 1500); return;
+  }
+  command('toggle');
+});
+$('next').addEventListener('click', () => command('next'));
+$('prev').addEventListener('click', () => command('prev'));
+$('seek').addEventListener('input', () => { seeking = true; });
+$('seek').addEventListener('change', () => { if (state && state.dur) command('seek', '&ms=' + Math.round($('seek').value / 1000 * state.dur)); seeking = false; });
+
+function showSetup(head, html) { $('setuphead').textContent = head; $('setupbody').innerHTML = html; $('setup').hidden = false; $('now').hidden = true; }
+function showMissing() {
+  const get = HELPER_DOWNLOAD ? '<a class="btn go" style="align-self: flex-start" href="' + HELPER_DOWNLOAD + '">Download Sled Helper</a>' : '';
+  showSetup('Sled Helper is not answering',
+    '<p>This screen shows and controls Spotify, YouTube Music and other music apps through a small helper app called Sled Helper.</p>' +
+    '<ol><li>Install Sled Helper on this screen (one time).</li><li>Open Sled Helper and do its Step 1 to switch it on.</li><li>Come back here. This page finds it by itself.</li></ol>' + get +
+    '<p>If Chrome asks whether this site may connect to apps or devices on this device or local network, choose Allow. The Carpuride floating bubble can block that question; hide the bubble first.</p>' +
+    '<p>Until then, the two buttons below still open the music apps.</p>');
+}
+function paint() {
+  const s = state;
+  if (!s) return;
+  $('setup').hidden = true; $('now').hidden = false;
+  $('label').textContent = s.active ? (s.playing ? 'Now playing' : 'Paused') + (s.app ? ' · ' + s.app : '') : 'Nothing playing';
+  $('title').textContent = s.active ? (s.title || 'Unknown song') : 'Start some music';
+  $('artist').textContent = s.active ? [s.artist, s.album].filter(Boolean).join(' · ') : 'Open a music app below, or press play to carry on where you left off.';
+  $('playicon').innerHTML = s.playing ? '<path d="M6 4h4.500v16H6zM13.500 4H18v16h-4.500z"/>' : '<path d="M7 4v16l13-8z"/>';
+  $('play').setAttribute('aria-label', s.playing ? 'Pause' : 'Play');
+  const art = s.active ? (s.art || '') : '';
+  if (art !== lastArt) {
+    lastArt = art;
+    $('art').style.backgroundImage = art ? 'url("' + HELPER + '/art?k=' + encodeURIComponent(art) + '")' : '';
+    $('art').firstElementChild.style.display = art ? 'none' : '';
+  }
+  $('openSpotify').hidden = s.spotify === false; $('openYT').hidden = s.ytmusic === false;
+  tick();
+}
+function tick() {                     // keep the time moving between check-ins
+  const s = state; if (!s || !s.active) { $('cur').textContent = '0:00'; $('dur').textContent = '0:00'; if (!seeking) $('seek').value = 0; return; }
+  let pos = s.pos + (s.playing ? Date.now() - stateAt : 0);
+  if (s.dur) pos = Math.min(pos, s.dur);
+  $('cur').textContent = fmt(pos); $('dur').textContent = s.dur ? fmt(s.dur) : '--:--';
+  if (!seeking) $('seek').value = s.dur ? Math.round(pos / s.dur * 1000) : 0;
+}
+let polling = false;
+async function poll() {
+  if (polling || document.visibilityState === 'hidden') return;
+  polling = true;
+  try {
+    const s = await ask('/now');
+    state = s; stateAt = Date.now(); misses = 0; everFound = true; helperVersion = s.v || '';
+    paint();
+  } catch (e) {
+    misses++;
+    if (misses >= 2) { state = null; showMissing(); }
+  } finally { polling = false; }
+}
+$('note').textContent = baseNote;
+setInterval(poll, 1500); setInterval(tick, 500);
+document.addEventListener('visibilitychange', poll);
+poll();
+</script>
+</body>
+</html>

@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0B0F14">
+<title>Sled Home</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<style>
+  [hidden] { display: none !important; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; color: #F2F5F7;
+    background: radial-gradient(1100px 520px at 12% -10%, rgba(255,154,46,0.16), rgba(255,154,46,0) 60%), radial-gradient(900px 600px at 100% 110%, rgba(77,184,255,0.10), rgba(77,184,255,0) 60%), #070A0F;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
+  a, button { font: inherit; color: inherit; text-decoration: none; cursor: pointer; border: 0; }
+  #app { height: 100dvh; display: flex; flex-direction: column; gap: 16px;
+    padding: max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); }
+  #top { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; }
+  #clock { display: flex; align-items: baseline; gap: 16px; }
+  #time { font-size: 52px; font-weight: 800; letter-spacing: -1.5px; font-variant-numeric: tabular-nums; }
+  #date { font-size: 15px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: #9FB0C0; }
+  #chips { display: flex; gap: 12px; flex-wrap: wrap; justify-content: flex-end; }
+  .chip { padding: 11px 18px; border-radius: 16px; background: rgba(24,33,44,0.9); border: 1px solid rgba(255,255,255,0.09); font-size: 17px; font-weight: 700; white-space: nowrap; }
+  #tiles { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .tile { display: flex; align-items: center; gap: 24px; padding: 24px; border: 1px solid rgba(255,255,255,0.09); border-radius: 26px; background: linear-gradient(160deg, #1B2531, #121922); box-shadow: 0 12px 30px rgba(0,0,0,0.4); text-align: left; min-width: 0; }
+  .tile:active, .barbtn:active { transform: scale(0.98); }
+  .tile.main { border-color: rgba(255,154,46,0.7); background: linear-gradient(160deg, #2A2218, #141A22); box-shadow: 0 12px 34px rgba(255,154,46,0.18); }
+  .icon { width: 96px; height: 96px; flex-shrink: 0; border-radius: 26px; background: #232E3B; display: flex; align-items: center; justify-content: center; }
+  .tile.main .icon { background: linear-gradient(145deg, #FFC46B, #FF9A2E); box-shadow: 0 8px 26px rgba(255,154,46,0.45); }
+  .icon svg { width: 56px; height: 56px; }
+  .words { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .big { font-size: 36px; font-weight: 800; letter-spacing: -0.8px; }
+  .sub { font-size: 19px; font-weight: 500; color: #A9B4C0; }
+  #bar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+  .barbtn { height: 72px; display: flex; align-items: center; justify-content: center; border-radius: 20px; background: rgba(24,33,44,0.9); border: 1px solid rgba(255,255,255,0.09); font-size: 21px; font-weight: 700; text-align: center; }
+  #foot { text-align: center; font-size: 13px; color: #A9B4C0; min-height: 16px; }
+  #dim { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity 0.3s; }
+  #lock { position: fixed; inset: 0; background: rgba(11,15,20,0.94); display: none; flex-direction: column; align-items: center; justify-content: center; gap: 20px; text-align: center; padding: 24px; touch-action: none; }
+  #lock.on { display: flex; }
+  #lock .big { font-size: 34px; }
+  #hold { width: 260px; height: 16px; border-radius: 8px; background: #232C38; overflow: hidden; }
+  #holdfill { width: 0; height: 16px; background: #FF9A2E; }
+  @media (max-width: 700px), (orientation: portrait) {
+    #app { gap: 10px; padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); }
+    #time { font-size: 34px; } #date { font-size: 15px; }
+    .chip { padding: 7px 10px; font-size: 13px; border-radius: 10px; }
+    #tiles { grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    .tile { padding: 14px; gap: 16px; border-radius: 16px; }
+    .icon { width: 64px; height: 64px; border-radius: 14px; } .icon svg { width: 38px; height: 38px; }
+    .big { font-size: 26px; } .sub { font-size: 15px; }
+    #bar { gap: 8px; } .barbtn { height: 54px; font-size: 14px; border-radius: 12px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="top">
+    <div id="clock"><div id="time">--:--</div><div id="date"></div></div>
+    <div id="chips"><button class="chip" id="inst" style="background: linear-gradient(145deg, #FFC46B, #FF9A2E); color: #0B0F14; border-color: transparent">Install app</button><div class="chip" id="gps">GPS</div><div class="chip" id="net">Internet: checking</div></div>
+  </div>
+  <div id="tiles"></div>
+  <div id="bar">
+    <a class="barbtn" id="appsBtn" href="#">Carpuride home</a>
+    <button class="barbtn" id="dimBtn">Night dim</button>
+    <button class="barbtn" id="lockBtn">Lock touch</button>
+    <a class="barbtn" id="setBtn" href="buddy-map/index.html?home=1&setup=radio">Settings</a>
+  </div>
+  <div id="foot"></div>
+</div>
+<div id="dim"></div>
+<div id="lock"><div class="big">Touch is locked</div><div class="sub">Press and hold anywhere for 2 seconds to unlock</div><div id="hold"><div id="holdfill"></div></div></div>
+
+<script>
+'use strict';
+// ====================== SETTINGS YOU CAN CHANGE ======================
+const HOME_VERSION = '1.8';
+// The four big buttons. "link" is where each one goes.
+//   A web address or folder opens that page (the Maps and Buddies buttons open the Buddy Map app).
+//   app:<package name> opens an app installed on the screen (the package name is on the app's Play Store page address, after "id=").
+//   Leave link empty ('') for a button that is not set up yet.
+const TILES = [
+  { title: 'Maps + Buddies', sub: 'Trails and where the group is', icon: 'maps',    main: true, link: 'buddy-map/index.html?home=1&show=group' },
+  { title: 'Music',          sub: 'Spotify and YouTube Music',     icon: 'music',               link: 'music/index.html' },
+  { title: 'Cardo',          sub: 'Helmet headset and intercom',   icon: 'cardo',               link: 'cardo/index.html' },
+  { title: 'Cameras',        sub: 'Front and rear view',           icon: 'cameras',             link: '' }
+];
+// =====================================================================
+const ICONS = {
+  cardo: '<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="2.500" y="13" width="4.500" height="7" rx="1.500"/><rect x="17" y="13" width="4.500" height="7" rx="1.500"/><path d="M19.500 20c0 1.500-2 2.500-5.500 2.500"/>',
+  maps: '<path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5L9 4z"/><path d="M9 4v13.5"/><path d="M15 6.5V20"/>',
+  buddies: '<circle cx="9" cy="8" r="3.2"/><path d="M2.5 20c.5-3.6 3.2-5.5 6.5-5.5s6 1.9 6.5 5.5"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17.5 14.5c2.2 0 3.8 1.3 4.2 3.7"/>',
+  music: '<path d="M9 18V5.5l11-2.5v12.5"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="15.5" r="2.5"/>',
+  cameras: '<rect x="2.5" y="7" width="13" height="10" rx="2.5"/><path d="M15.5 10.5 21.5 7.5v9l-6-3"/>'
+};
+const foot = document.getElementById('foot');
+const baseFoot = 'Sled Home version ' + HOME_VERSION;
+let footTimer = null;
+function say(msg) { foot.textContent = msg; clearTimeout(footTimer); footTimer = setTimeout(() => { foot.textContent = baseFoot; }, 6000); }
+function appLink(pkg) { return 'intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=' + pkg + ';end'; }
+const onAndroid = /Android/i.test(navigator.userAgent);
+
+// Defaults chosen in Settings > Defaults
+let DEF = {};
+try { DEF = JSON.parse(localStorage.getItem('sled-defaults') || '{}') || {}; } catch (e) {}
+{                                       // "When the screen starts, open": only on a fresh start, not when coming back Home
+  const go = { maps: 'buddy-map/index.html?home=1&show=group', buddies: 'buddy-map/index.html?home=1&show=group', music: 'music/index.html', cardo: 'cardo/index.html' }[DEF.open];
+  let fresh = true;
+  try { fresh = !sessionStorage.getItem('sled-started'); sessionStorage.setItem('sled-started', '1'); } catch (e) { fresh = false; }
+  if (go && fresh) location.replace(go);
+}
+const tilesEl = document.getElementById('tiles');
+for (const t of TILES) {
+  const a = document.createElement('a');
+  a.className = 'tile' + (t.main ? ' main' : '');
+  const isApp = t.link.indexOf('app:') === 0;
+  a.href = !t.link ? '#' : (isApp ? appLink(t.link.slice(4)) : t.link);
+  a.addEventListener('click', (e) => {
+    if (!t.link) { e.preventDefault(); say(t.title + ' is not set up yet. Tell Claude which app it should open.'); }
+    else if (isApp && !onAndroid) { e.preventDefault(); say(t.title + ' opens an app on the sled screen. It only works there, not on this device.'); }
+  });
+  const ic = document.createElement('span'); ic.className = 'icon';
+  ic.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="' + (t.main ? '#0B0F14' : '#F2F5F7') + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + ICONS[t.icon] + '</svg>';
+  const w = document.createElement('span'); w.className = 'words';
+  const b = document.createElement('span'); b.className = 'big'; b.textContent = t.title;
+  const s = document.createElement('span'); s.className = 'sub'; s.textContent = t.sub;
+  w.append(b, s); a.append(ic, w); tilesEl.appendChild(a);
+}
+
+// bottom row
+const appsBtn = document.getElementById('appsBtn'), setBtn = document.getElementById('setBtn');
+appsBtn.href = 'intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.HOME;end';
+// The Sled Helper app (if installed on the screen) can open other apps for us; a plain web page often cannot.
+async function helperOpen(query) {
+  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 1200);
+  try { const r = await (await fetch('http://127.0.0.1:8765/open?' + query, { signal: stop.signal, cache: 'no-store' })).json(); return !!(r && r.ok); }
+  catch (e) { return false; } finally { clearTimeout(timer); }
+}
+appsBtn.addEventListener('click', async (e) => {
+  e.preventDefault();
+  if (await helperOpen('what=home')) return;
+  if (!onAndroid) { say('That button only works on the sled screen.'); return; }
+  location.href = appsBtn.href;        // no helper: try the ordinary way
+});
+const dimEl = document.getElementById('dim'), dimBtn = document.getElementById('dimBtn');
+const dimSteps = [0, 0.35, 0.6]; let dimAt = [1, 2].indexOf(DEF.dim) >= 0 ? DEF.dim : 0;
+dimEl.style.opacity = dimSteps[dimAt]; if (dimAt) dimBtn.textContent = 'Night dim ' + dimAt;
+dimBtn.addEventListener('click', () => { dimAt = (dimAt + 1) % dimSteps.length; dimEl.style.opacity = dimSteps[dimAt]; dimBtn.textContent = dimAt ? 'Night dim ' + dimAt : 'Night dim'; });
+
+// lock touch: blocks every tap until a 2 second press
+const lockEl = document.getElementById('lock'), fill = document.getElementById('holdfill');
+let holdStart = 0, holdFrame = null;
+document.getElementById('lockBtn').addEventListener('click', () => { lockEl.classList.add('on'); });
+function holdTick() {
+  const p = Math.min(1, (Date.now() - holdStart) / 2000);
+  fill.style.width = (p * 100) + '%';
+  if (p >= 1) { lockEl.classList.remove('on'); fill.style.width = '0'; holdFrame = null; return; }
+  holdFrame = requestAnimationFrame(holdTick);
+}
+lockEl.addEventListener('pointerdown', (e) => { e.preventDefault(); holdStart = Date.now(); if (!holdFrame) holdFrame = requestAnimationFrame(holdTick); });
+const stopHold = () => { if (holdFrame) cancelAnimationFrame(holdFrame); holdFrame = null; fill.style.width = '0'; };
+lockEl.addEventListener('pointerup', stopHold); lockEl.addEventListener('pointercancel', stopHold); lockEl.addEventListener('pointerleave', stopHold);
+
+// clock, GPS and internet
+function tick() {
+  const d = new Date();
+  document.getElementById('time').textContent = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  document.getElementById('date').textContent = d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
+}
+tick(); setInterval(tick, 10000);
+const netEl = document.getElementById('net');
+function net() { netEl.textContent = navigator.onLine ? 'Internet: on' : 'Internet: none'; }
+net(); window.addEventListener('online', net); window.addEventListener('offline', net);
+const gpsEl = document.getElementById('gps');
+// The screen's floating helper button stops Chrome from showing its "allow location?" box,
+// so this page never asks by itself. It only checks GPS when you tap the GPS label.
+let gpsOn = false;
+function startGps(asked) {
+  if (gpsOn || !navigator.geolocation) return;
+  gpsOn = true; gpsEl.textContent = 'GPS: checking';
+  navigator.geolocation.watchPosition(() => { gpsEl.textContent = 'GPS: locked'; }, (err) => {
+    if (err && err.code === 1) { gpsOn = false; gpsEl.textContent = 'GPS: blocked'; if (asked) say('Location is blocked. Hide the floating helper button, then tap the GPS label again.'); }
+    else gpsEl.textContent = 'GPS: no fix';
+  }, { enableHighAccuracy: true, maximumAge: 10000 });
+}
+if (!navigator.geolocation) gpsEl.textContent = 'GPS: not available';
+else {
+  gpsEl.textContent = 'GPS: tap to check'; gpsEl.style.cursor = 'pointer';
+  gpsEl.addEventListener('click', () => startGps(true));
+  if (navigator.permissions && navigator.permissions.query) {
+    navigator.permissions.query({ name: 'geolocation' }).then((st) => { if (st.state === 'granted') startGps(false); }).catch(() => {});
+  }
+}
+
+foot.textContent = baseFoot;
+// ---------- Install as a standalone app ----------
+let installEvent = null;
+const instBtn = document.getElementById('inst');
+instBtn.hidden = window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches;
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvent = e; });
+instBtn.addEventListener('click', async () => {
+  if (!installEvent) { say('To install: tap the three dots at the top right of Chrome, then "Add to Home screen" or "Install app".'); return; }
+  installEvent.prompt();
+  try { await installEvent.userChoice; } catch (e) {}
+  installEvent = null;
+});
+window.addEventListener('appinstalled', () => { instBtn.hidden = true; say('Installed. Look for Sled Home in your apps.'); });
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>

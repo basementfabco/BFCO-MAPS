@@ -1,0 +1,1843 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0B0F14">
+<title>Buddy Map</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<style>
+  :root { --bg: #070A0F; --panel: rgba(13,18,25,0.86); --solid: #111821; --card: #18212C; --line: rgba(255,255,255,0.09);
+    --text: #F2F5F7; --dim: #9FB0C0; --accent: #FF9A2E; --accent2: #FFC46B; --good: #5BE49B; --bad: #FF8E7A; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
+  button, a, input { font: inherit; color: inherit; }
+  button, a { cursor: pointer; border: 0; text-decoration: none; }
+  [hidden] { display: none !important; }
+  #app { position: fixed; inset: 0; }
+  #map { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; background: #0D131A; }
+  #vignette { position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(180deg, rgba(7,10,15,0.55) 0, rgba(7,10,15,0) 90px), linear-gradient(0deg, rgba(7,10,15,0.7) 0, rgba(7,10,15,0) 150px); }
+
+  /* round glass buttons on the map */
+  .rb { width: 68px; height: 68px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-radius: 22px;
+    background: var(--panel); border: 1px solid var(--line); box-shadow: 0 8px 24px rgba(0,0,0,0.45); font-size: 15px; font-weight: 700; letter-spacing: 0.3px; }
+  .rb svg { width: 30px; height: 30px; }
+  .rb:active { transform: scale(0.94); }
+  .rb.on { background: linear-gradient(145deg, var(--accent2), var(--accent)); color: #0B0F14; border-color: transparent; box-shadow: 0 8px 26px rgba(255,154,46,0.45); }
+  #topbar { position: absolute; left: 14px; top: 14px; right: 96px; display: flex; align-items: center; gap: 10px; }
+  #pill { height: 68px; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 0 22px 0 18px; border-radius: 22px;
+    background: var(--panel); border: 1px solid var(--line); box-shadow: 0 8px 24px rgba(0,0,0,0.45); font-size: 19px; font-weight: 700; }
+  #pilltext { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #dot { width: 14px; height: 14px; flex-shrink: 0; border-radius: 7px; background: #5E6B78; }
+  #dot.live { background: var(--good); box-shadow: 0 0 0 5px rgba(91,228,155,0.2); }
+  #dot.wait { background: var(--accent); box-shadow: 0 0 0 5px rgba(255,154,46,0.2); }
+  #zoom { position: absolute; right: 14px; top: 14px; display: flex; flex-direction: column; gap: 10px; }
+
+  /* messages */
+  #status { position: absolute; left: 50%; top: 94px; transform: translateX(-50%); max-width: min(640px, calc(100% - 220px)); z-index: 30;
+    padding: 12px 18px; border-radius: 16px; background: rgba(13,18,25,0.96); border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    font-size: 17px; font-weight: 600; color: var(--text); text-align: center; pointer-events: none; }
+  #status.low { top: auto; bottom: 26px; }
+  #status.ok { border-color: rgba(91,228,155,0.5); }
+  #status.bad { border-color: rgba(255,142,122,0.6); color: #FFD3CA; }
+
+  /* riders along the bottom */
+  #list { position: absolute; left: 0; right: 0; bottom: 0; display: flex; gap: 10px; padding: 0 14px 14px; overflow-x: auto; scrollbar-width: none; }
+  #list::-webkit-scrollbar { display: none; }
+  .rider { flex-shrink: 0; min-width: 232px; max-width: 380px; display: flex; align-items: center; gap: 12px; padding: 10px 14px 10px 10px; text-align: left;
+    border-radius: 22px; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 8px 24px rgba(0,0,0,0.45); }
+  .rider:active { transform: scale(0.97); }
+  .rider.stale { opacity: 0.6; }
+  .badge { width: 54px; height: 54px; flex-shrink: 0; border-radius: 27px; background: #0B0F14; border: 4px solid var(--c, #F2F5F7);
+    display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 800; }
+  .who { flex: 1 1 auto; min-width: 0; }
+  .name { font-size: 19px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 190px; }
+  .sub { font-size: 14px; color: var(--dim); white-space: nowrap; }
+  .dist { display: flex; align-items: center; gap: 8px; font-size: 22px; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .dist svg { width: 26px; height: 26px; flex-shrink: 0; }
+  .hint { flex: 1 1 auto; max-width: 560px; }
+  .hint .name { white-space: normal; font-size: 17px; max-width: none; }
+  #credit { position: absolute; right: 14px; bottom: 100px; max-width: 46%; padding: 3px 9px; border-radius: 8px; background: rgba(7,10,15,0.7);
+    font-size: 11px; color: #C4CED8; pointer-events: none; text-align: right; }
+
+  /* setup */
+  #setup { position: absolute; inset: 0; z-index: 20; background: rgba(4,6,9,0.72); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); display: flex; padding: 14px; }
+  #setupbox { flex: 1 1 0; min-width: 0; display: flex; border-radius: 26px; background: var(--solid); border: 1px solid var(--line); overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,0.6); }
+  #tabs { width: 236px; flex-shrink: 0; display: flex; flex-direction: column; gap: 8px; padding: 18px 14px; background: #0C1219; border-right: 1px solid var(--line); }
+  .stitle { font-size: 13px; font-weight: 800; letter-spacing: 2.5px; text-transform: uppercase; color: var(--dim); padding: 4px 10px 10px; }
+  .tab { height: 62px; display: flex; align-items: center; gap: 14px; padding: 0 16px; border-radius: 16px; background: transparent; font-size: 20px; font-weight: 700; text-align: left; color: var(--dim); }
+  .tab svg { width: 26px; height: 26px; flex-shrink: 0; }
+  .tab.on { background: var(--card); color: var(--text); box-shadow: inset 4px 0 0 var(--accent); }
+  #closeSetup { margin-top: auto; height: 66px; border-radius: 18px; font-size: 21px; font-weight: 800; background: linear-gradient(145deg, var(--accent2), var(--accent)); color: #0B0F14; }
+  #panes { flex: 1 1 0; min-width: 0; overflow-y: auto; padding: 22px 24px 28px; }
+  .pane { display: flex; flex-direction: column; gap: 14px; }
+  .pane h2 { margin: 0; font-size: 30px; font-weight: 800; letter-spacing: -0.5px; }
+  .pane p { margin: 0; font-size: 16px; line-height: 1.45; color: var(--dim); }
+  .card { padding: 18px; border-radius: 20px; background: var(--card); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
+  .cardbig { font-size: 24px; font-weight: 800; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; }
+  .btn { min-height: 64px; flex: 1 1 200px; padding: 10px 18px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); font-size: 19px; font-weight: 700; text-align: center; }
+  .btn:active { transform: scale(0.98); }
+  .btn.go { background: linear-gradient(145deg, var(--accent2), var(--accent)); color: #0B0F14; border-color: transparent; box-shadow: 0 8px 26px rgba(255,154,46,0.3); }
+  .btn.warn { color: var(--bad); }
+  .btn.on { box-shadow: inset 0 0 0 2px var(--accent); }
+  #picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
+  .pick { text-align: left; padding: 14px 16px; min-height: 76px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); }
+  .pick.on { background: linear-gradient(145deg, var(--accent2), var(--accent)); color: #0B0F14; border-color: transparent; }
+  .pname { font-size: 19px; font-weight: 800; }
+  .pdetail { font-size: 13.5px; opacity: 0.85; line-height: 1.3; }
+  .grow { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); }
+  .swatch { width: 54px; height: 54px; flex-shrink: 0; border-radius: 27px; background: #0B0F14; border: 5px solid var(--c); }
+  .grow input { flex: 1 1 0; min-width: 0; height: 54px; padding: 0 14px; border-radius: 14px; border: 1px solid var(--line); background: #0C1219; font-size: 19px; font-weight: 600; }
+  .grow input:focus { outline: 2px solid var(--accent); }
+  .tog { width: 132px; height: 54px; flex-shrink: 0; border-radius: 14px; background: #0C1219; border: 1px solid var(--line); font-size: 17px; font-weight: 700; color: var(--dim); }
+  .tog.wide { width: 250px; color: var(--text); }
+  .tog.on { background: rgba(91,228,155,0.16); border-color: rgba(91,228,155,0.55); color: var(--good); }
+  .small { font-size: 14px; color: var(--dim); }
+  #wpbox { position: absolute; inset: 0; z-index: 25; background: rgba(4,6,9,0.6); display: flex; align-items: center; justify-content: center; padding: 14px; }
+  #wpcard { width: min(760px, 100%); max-height: 100%; overflow-y: auto; padding: 20px; border-radius: 24px; background: var(--solid); border: 1px solid var(--line); box-shadow: 0 20px 60px rgba(0,0,0,0.6); display: flex; flex-direction: column; gap: 10px; }
+  #wpnew, #wpold { display: flex; flex-direction: column; gap: 10px; }
+  #wpquick .btn { flex: 1 1 150px; min-height: 58px; }
+  #wpname { height: 56px; padding: 0 14px; border-radius: 14px; border: 1px solid var(--line); background: #0C1219; font-size: 19px; font-weight: 600; }
+  #wpname:focus { outline: 2px solid var(--accent); }
+  #wpicons { display: flex; gap: 8px; flex-wrap: wrap; }
+  .wpicon { width: 58px; height: 58px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); font-size: 26px; }
+  .wpicon.on { box-shadow: inset 0 0 0 3px var(--accent); }
+
+  /* phones and upright screens */
+  @media (max-width: 700px), (orientation: portrait) {
+    .rb { width: 52px; height: 52px; border-radius: 17px; font-size: 12px; } .rb svg { width: 24px; height: 24px; }
+    #topbar { left: max(8px, env(safe-area-inset-left)); top: max(8px, env(safe-area-inset-top)); right: 70px; gap: 7px; }
+    #pill { height: 52px; padding: 0 14px 0 12px; font-size: 15px; border-radius: 17px; gap: 9px; }
+    #zoom { right: max(8px, env(safe-area-inset-right)); top: max(8px, env(safe-area-inset-top)); gap: 7px; }
+    #status { top: 72px; max-width: calc(100% - 150px); font-size: 14px; padding: 9px 12px; }
+    #list { gap: 8px; padding: 0 8px max(8px, env(safe-area-inset-bottom)); }
+    .rider { min-width: 190px; padding: 8px 12px 8px 8px; gap: 9px; border-radius: 18px; }
+    .badge { width: 44px; height: 44px; border-width: 3px; font-size: 13px; }
+    .name { font-size: 16px; } .sub { font-size: 12px; } .dist { font-size: 18px; } .dist svg { width: 20px; height: 20px; }
+    #credit { bottom: 84px; right: 8px; max-width: 70%; font-size: 10px; }
+    #setup { padding: 0; } #setupbox { flex-direction: column; border-radius: 0; border: 0; }
+    #panes .stitle { display: block; }
+    #tabs { width: auto; flex-direction: row; align-items: center; gap: 6px; padding: max(8px, env(safe-area-inset-top)) 8px 8px; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--line); scrollbar-width: none; }
+    #tabs::-webkit-scrollbar { display: none; }
+    .stitle { display: none; }
+    .tab { height: 46px; padding: 0 13px; font-size: 15px; gap: 8px; flex-shrink: 0; border-radius: 13px; } .tab svg { width: 20px; height: 20px; }
+    .tab.on { box-shadow: inset 0 -3px 0 var(--accent); }
+    #closeSetup { margin: 0 0 0 auto; height: 46px; padding: 0 18px; font-size: 16px; flex-shrink: 0; border-radius: 13px; }
+    #panes { padding: 16px 14px max(20px, env(safe-area-inset-bottom)); }
+    .pane h2 { font-size: 24px; } .btn { min-height: 54px; font-size: 16px; flex-basis: 150px; }
+    .cardbig { font-size: 20px; } .tog { width: 104px; font-size: 15px; } .tog.wide { width: 150px; font-size: 14px; } .swatch { width: 46px; height: 46px; } .grow input { font-size: 16px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="map" role="img" aria-label="Map of riders around you"></canvas>
+  <div id="vignette"></div>
+  <div id="topbar">
+    <a id="home" class="rb" href="../index.html" aria-label="Home" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11 12 4l8 7"/><path d="M6 10v9h12v-9"/></svg></a>
+    <button id="menu" class="rb" aria-label="Setup"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
+    <button id="pill" aria-label="Radio status"><span id="dot"></span><span id="pilltext">No radio</span></button>
+  </div>
+  <div id="zoom">
+    <button id="zin" class="rb" aria-label="Zoom in"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button id="zout" class="rb" aria-label="Zoom out"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
+    <button id="ctr" class="rb" aria-label="Follow me"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v4M12 17.500v4M2.500 12h4M17.500 12h4"/></svg></button>
+    <button id="fit" class="rb" aria-label="Show whole group"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 19.500c.5-3.300 2.900-5 6-5s5.500 1.700 6 5"/><circle cx="17.500" cy="9" r="2.300"/><path d="M17.500 14.500c2 0 3.400 1.200 3.800 3.300"/></svg></button>
+    <button id="pin" class="rb" aria-label="Drop a pin where I am"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.200 7-11.500A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21z"/><path d="M12 6.500v6M9 9.500h6"/></svg></button>
+    <button id="layer" class="rb" aria-label="Choose map"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5 9-5z"/><path d="m3 13 9 5 9-5"/></svg></button>
+  </div>
+  <div id="status" hidden></div>
+  <div id="credit">Map: USGS The National Map</div>
+  <div id="list"></div>
+  <input id="file" type="file" accept=".gpx,.kml,application/gpx+xml,application/vnd.google-earth.kml+xml" multiple hidden>
+
+  <div id="wpbox" hidden>
+    <div id="wpcard">
+      <div class="cardbig" id="wptitle">New waypoint</div>
+      <div class="small" id="wpinfo"></div>
+      <div id="wpnew">
+        <div id="wpquick" class="row"></div>
+        <div class="row"><button id="wpwhere" class="btn" style="min-height: 52px"></button></div>
+        <input id="wpname" type="text" maxlength="28" placeholder="Or type a name" autocomplete="off" aria-label="Waypoint name">
+        <div id="wpicons"></div>
+        <div class="row"><button id="wpsend" class="btn go">Save and send to group</button><button id="wpsave" class="btn">Save on this screen</button><button id="wpcancel" class="btn">Cancel</button></div>
+      </div>
+      <div id="wpold" hidden>
+        <div class="row"><button id="wpgo" class="btn go">Show on map</button><button id="wpresend" class="btn">Send to group</button></div>
+        <div class="row"><button id="wpdel" class="btn warn">Remove here</button><button id="wpdelall" class="btn warn">Remove for everyone</button><button id="wpclose" class="btn">Close</button></div>
+      </div>
+    </div>
+  </div>
+  <div id="setup" hidden>
+    <div id="setupbox">
+      <div id="tabs">
+        <div class="stitle">Setup</div>
+        <button class="tab on" data-tab="radio"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7 17 17l-5 4V3l5 4L7 17"/></svg>Radio</button>
+        <button class="tab" data-tab="group"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 19.500c.5-3.300 2.900-5 6-5s5.500 1.700 6 5"/><circle cx="17.500" cy="9" r="2.300"/><path d="M17.500 14.500c2 0 3.400 1.200 3.800 3.300"/></svg>Buddy group</button>
+        <button class="tab" data-tab="maps"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5 9-5z"/><path d="m3 13 9 5 9-5"/></svg>Maps</button>
+        <button class="tab" data-tab="trails"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20c0-6 5-5 7-8s-1-6 4-8"/><circle cx="5" cy="20" r="1.500"/><circle cx="17" cy="4" r="1.500"/></svg>Trails</button>
+        <button class="tab" data-tab="marks"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.200 7-11.500A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/></svg>Waypoints</button>
+        <button class="tab" data-tab="defaults"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Defaults</button>
+        <button class="tab" data-tab="app"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.500v.5"/></svg>App</button>
+        <button id="closeSetup">Done</button>
+      </div>
+      <div id="panes">
+        <section class="pane" data-pane="radio">
+          <h2>Radio</h2>
+          <div class="card"><div class="cardbig" id="linkbig">No radio connected</div><div class="small" id="linksub">Connect the Meshtastic radio that rides with this screen.</div></div>
+          <div class="row"><button id="connect" class="btn go">Connect radio</button><button id="disconnect" class="btn warn" hidden>Disconnect</button></div>
+          <div class="card"><div class="cardbig" id="posbig">My position: not known yet</div><div class="small">The app uses the radio's GPS when it has one. If not, it can use this screen's GPS.</div></div>
+          <div class="row"><button id="usegps" class="btn">Use this screen's GPS</button></div>
+          <p>Every rider needs their own Meshtastic radio, set to the same channel. Riders show up on the map by themselves once their radios report in. No cell signal needed.</p>
+        </section>
+        <section class="pane" data-pane="group" hidden>
+          <h2>Buddy group</h2>
+          <p>Pick who is in your group, give them names you will recognise, and tap a colour ring to change it. Riders left out of the group are hidden from the map.</p>
+          <div class="row"><button id="showall" class="btn">Showing: everyone I hear</button></div>
+          <div id="grouplist" style="display: flex; flex-direction: column; gap: 10px"></div>
+          <div class="row"><button id="demo" class="btn">Show demo riders</button></div>
+        </section>
+        <section class="pane" data-pane="maps" hidden>
+          <h2>Maps</h2>
+          <div class="stitle" style="padding: 0">Map to show (pick one)</div>
+          <div id="picker"></div>
+          <div class="stitle" style="padding: 8px 0 0">Extra layers on top (switch on or off)</div>
+          <div id="layers" style="display: flex; flex-direction: column; gap: 10px"></div>
+          <div class="row"><button id="save" class="btn go">Save the area on screen for no-signal use</button></div>
+          <div class="card"><div class="small" id="storage">Checking saved space...</div></div>
+          <div class="row"><button id="clearmaps" class="btn warn">Delete saved maps</button></div>
+        </section>
+        <section class="pane" data-pane="trails" hidden>
+          <h2>Trails</h2>
+          <div class="card"><div class="cardbig" id="trailcount">No trails loaded</div><div class="small">Blue lines are open trails. Red dashes are trails the state marks closed.</div></div>
+          <div class="row"><button id="osm" class="btn go">Find trails for the area on screen</button><button id="trails" class="btn">Load a GPX or KML trail file</button></div>
+          <div class="row"><button id="cleartrails" class="btn warn">Remove all trails</button></div>
+        </section>
+        <section class="pane" data-pane="marks" hidden>
+          <h2>Waypoints</h2>
+          <p>Tap the pin button on the map to mark where you are. To mark somewhere else, slide the map until the small cross is on the spot, tap the pin button, and choose the middle of the map. Press and hold also works. With a radio connected, a waypoint can be sent to everyone in the group, and theirs show up here by themselves. Tap a waypoint on the map for more.</p>
+          <div class="row"><button id="markhere" class="btn go">Mark where I am now</button><button id="markshare" class="btn">Share waypoints and breadcrumbs as a file</button></div>
+          <div id="marklist" style="display: flex; flex-direction: column; gap: 10px"></div>
+          <div class="row"><button id="markclear" class="btn warn">Remove all waypoints</button></div>
+          <h2 style="margin-top: 10px">Breadcrumbs</h2>
+          <div class="card"><div class="cardbig" id="crumbinfo">No breadcrumbs yet</div><div class="small">A dotted line is drawn behind you and behind each buddy as their radios report in, so you can see where everyone has been and find your way back.</div></div>
+          <div class="row"><button id="crumbrec" class="btn">Recording: on</button><button id="crumbclear" class="btn warn">Erase breadcrumbs</button></div>
+        </section>
+        <section class="pane" data-pane="defaults" hidden>
+          <h2>Defaults</h2>
+          <p>How each part of the sled screen starts up. Tap a button to step through its choices. Changes are kept on this screen.</p>
+          <div id="defaults" style="display: flex; flex-direction: column; gap: 10px"></div>
+        </section>
+        <section class="pane" data-pane="app" hidden>
+          <h2>App</h2>
+          <div class="card"><div class="cardbig" id="version"></div><div class="small">The number goes up with every update, so you can tell which one is running.</div></div>
+          <div class="row"><button id="install" class="btn go">Install as app</button><button id="awake" class="btn">Keep the screen awake</button></div>
+          <div class="card" id="installhelp" hidden><div class="cardbig">Install from the Chrome menu</div><div class="small">Tap the three dots at the top right of Chrome, then "Add to Home screen" or "Install app". If you do not see either, open this page in Chrome itself (not another browser) from its https web address.</div></div>
+        </section>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+// ====================== SETTINGS YOU CAN CHANGE ======================
+const APP_VERSION = '4.1';          // shown in Setup > App; goes up with every update
+const APP_DATE = 'Nov 27, 2026';
+// THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
+//   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
+//   maxZ  = closest zoom the source is worth showing at (higher = more detail)
+//   parts = a hybrid: the first map is the photo, the second is turned into white lines and names on top
+const ME = 'https://gis.maine.gov/arcgis/rest/services/imageryBaseMapsEarthCover/';
+const ME_Q = '/ImageServer/exportImage?bbox={bbox}&bboxSR=3857&imageSR=3857&size=256,256&format=jpg&bandIds=0,1,2&f=image';
+const US = 'https://basemap.nationalmap.gov/arcgis/rest/services/';
+const TILE = '/MapServer/tile/{z}/{y}/{x}';
+const MAPS = [
+  // ----- whole country -----
+  { id: 'topo',    name: 'Topo map',              detail: 'Whole US. Roads, names, contour lines.',                   maxZ: 16, credit: 'USGS The National Map',
+    url: US + 'USGSTopo' + TILE },
+  { id: 'sat',     name: 'Satellite',             detail: 'Whole US. Aerial photos, standard detail. Fast.',          maxZ: 16, credit: 'USDA, USGS The National Map',
+    url: US + 'USGSImageryOnly' + TILE },
+  { id: 'usgshyb', name: 'Hybrid topo',           detail: 'Whole US. Satellite with roads, names and contour lines.', maxZ: 16, credit: 'USGS The National Map',
+    url: US + 'USGSImageryTopo' + TILE },
+  { id: 'hybrid',  name: 'Hybrid (bold white)',   detail: 'Whole US. Satellite with thick white roads and names.',    parts: ['sat', 'topo'] },
+  { id: 'naip',    name: 'High-detail aerial',    detail: 'Whole US. About 2 ft detail, 4x Satellite. Slower.',       maxZ: 18, credit: 'USGS, USDA NAIP',
+    url: 'https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPPlus/ImageServer/exportImage?bbox={bbox}&bboxSR=3857&imageSR=3857&size=256,256&format=jpg&f=image' },
+  { id: 'naiphyb', name: 'High-detail hybrid',    detail: 'Whole US. High-detail aerial with white roads and names.', parts: ['naip', 'topo'] },
+  { id: 'relief',  name: 'Terrain',               detail: 'Whole US. Shaded hills and valleys, no clutter.',          maxZ: 16, credit: 'USGS 3D Elevation Program',
+    url: US + 'USGSShadedReliefOnly' + TILE },
+  // ----- Maine only -----
+  { id: 'me2018',  name: 'Maine aerial 2018',     detail: 'All of Maine, summer.',                                    maxZ: 18, credit: 'Maine GeoLibrary, USDA NAIP',
+    url: ME + 'orthoNaip2018ImgSvc' + ME_Q },
+  { id: 'me2022',  name: 'Maine aerial 2022',     detail: 'Parts of Maine only, spring, 18 inch detail. Highest.',    maxZ: 19, credit: 'Maine GeoLibrary',
+    url: ME + 'orthoRegional2022' + ME_Q },
+  { id: 'me2021',  name: 'Maine aerial 2021',     detail: 'Parts of Maine only, spring. Try if 2022 is blank.',       maxZ: 19, credit: 'Maine GeoLibrary',
+    url: ME + 'orthoRegional2021' + ME_Q },
+  { id: 'mehyb',   name: 'Maine hybrid',          detail: 'Maine aerial 2018 with white roads and names.',            parts: ['me2018', 'topo'] }
+];
+// EXTRA LAYERS drawn on top of whichever map is chosen. Each has its own on/off switch in Setup > Maps.
+//   blend 'multiply' = tints the map underneath;  alpha = how strong (0 to 1);  minZ = only drawn when zoomed in this far
+const OVERLAYS = [
+  { id: 'trails',   name: 'Snowmobile trails',      detail: 'The trails you loaded under Trails. Blue = open.', on: true },
+  { id: 'crumbs',   name: 'Breadcrumbs',            detail: 'Dotted lines showing where you and your buddies have been.', on: true },
+  { id: 'marks',    name: 'Waypoints',              detail: 'Spots you or your buddies have marked.', on: true },
+  { id: 'shade',    name: 'Hill shading',           detail: 'Whole US. Adds 3D-looking terrain to any map.',     maxZ: 15, blend: 'multiply', alpha: 0.6, credit: 'USGS 3DEP',
+    url: US + 'USGSShadedReliefOnly' + TILE },
+  { id: 'water',    name: 'Lakes and streams',      detail: 'Whole US. Blue water lines and names.',             maxZ: 16, alpha: 1, credit: 'USGS NHD',
+    url: US + 'USGSHydroCached' + TILE },
+  { id: 'land',     name: 'Public land',            detail: 'Whole US. Colour tint for federal and state land.', maxZ: 14, blend: 'multiply', alpha: 0.6, credit: 'BLM',
+    url: 'https://gis.blm.gov/arcgis/rest/services/lands/BLM_Natl_SMA_Cached_without_PriUnk' + TILE },
+  { id: 'fstrails', name: 'National forest trails', detail: 'Whole US. Forest Service trails. Zoom in to see.',   maxZ: 16, minZ: 10, alpha: 1, credit: 'USDA Forest Service',
+    url: 'https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_TrailNFSPublish_01/MapServer/export?bbox={bbox}&bboxSR=3857&imageSR=3857&size=256,256&format=png32&transparent=true&f=image' }
+];
+const MAP_BY_ID = {}; MAPS.forEach((m) => { MAP_BY_ID[m.id] = m; });
+OVERLAYS.forEach((o) => { if (o.url) { o.over = true; MAP_BY_ID[o.id] = o; } });
+// Hybrid view is built in the app: the satellite photo, dimmed, with the topo map's
+// roads, names and contour lines drawn over it in white.
+const HYBRID_DIM = 0.5;             // 0 = photo at full brightness, 1 = photo fully black
+const HYBRID_BOLD = 1;              // how much to thicken the white lines and names, in pixels (0 = off)
+const HYBRID_OUTLINE = 3;           // width of the dark edge around lines and names, in pixels (0 = off)
+// If a satellite picture will not load from the first source, the app tries this second one.
+const SAT_BACKUP = ['USGSImageryOnly', 'USGSImageryTopo'];
+const START_VIEW = { lat: 44.966, lon: -70.643, z: 11 };   // Rangeley, Maine: where the map opens
+// Area saved automatically the first time the app opens with internet.
+const PRELOAD = { name: 'Rangeley, Maine', south: 44.75, north: 45.15, west: -71.00, east: -70.30, minZ: 8, maxZ: 14 };
+// Defaults the rider picks in Setup > Defaults (shared with the home screen and the music screen).
+let DEF = {};
+try { DEF = JSON.parse(localStorage.getItem('sled-defaults') || '{}') || {}; } catch (e) {}
+function setDef(key, val) { DEF[key] = val; try { localStorage.setItem('sled-defaults', JSON.stringify(DEF)); } catch (e) {} }
+let STALE_SECONDS = (DEF.stale || 10) * 60;      // rider shown faded after this long with no word
+const SAVE_EXTRA_LEVELS = 3;        // "Save this area" also saves this many closer zoom levels
+const SAVE_MAX_TILES = 6000;        // safety limit for one save
+// =====================================================================
+
+// ---------- Meshtastic Bluetooth identifiers ----------
+const SERVICE   = '6ba1b218-15a8-461f-9fa8-5dcae273eafd';
+const TORADIO   = 'f75c76d2-129e-4dad-a1dd-7866124401e7';
+const FROMRADIO = '2c55e69e-4993-11ed-b878-0242ac120002';
+const FROMNUM   = 'ed9da18c-a800-4f66-a670-aa7547e34453';
+
+// ---------- Minimal protobuf reader ----------
+function pbRead(bytes) {
+  const out = {};
+  let i = 0;
+  const n = bytes.length;
+  function varint() {
+    let result = 0, mul = 1;
+    for (;;) {
+      if (i >= n) throw new Error('truncated');
+      const b = bytes[i++];
+      result += (b & 0x7f) * mul;
+      if (!(b & 0x80)) return result;
+      mul *= 128;
+    }
+  }
+  while (i < n) {
+    const tag = varint();
+    const field = Math.floor(tag / 8), wt = tag % 8;
+    let v;
+    if (wt === 0) v = varint();
+    else if (wt === 1) { v = bytes.subarray(i, i + 8); i += 8; }
+    else if (wt === 2) { const len = varint(); v = bytes.subarray(i, i + len); i += len; }
+    else if (wt === 5) { v = bytes.subarray(i, i + 4); i += 4; }
+    else throw new Error('unsupported wire type ' + wt);
+    if (i > n) throw new Error('truncated');
+    (out[field] = out[field] || []).push({ wt, v });
+  }
+  return out;
+}
+const first = (m, f) => (m[f] && m[f][0]) ? m[f][0].v : undefined;
+const u32 = (b) => new DataView(b.buffer, b.byteOffset, 4).getUint32(0, true);
+const i32 = (b) => new DataView(b.buffer, b.byteOffset, 4).getInt32(0, true);
+const text = (b) => new TextDecoder().decode(b);
+function num(m, f) {
+  const e = m[f] && m[f][0];
+  if (!e) return undefined;
+  return e.wt === 5 ? u32(e.v) : (e.wt === 0 ? e.v : undefined);
+}
+
+// ---------- Rider data ----------
+const riders = new Map();   // node number -> { num, name, short, lat, lon, heard }
+let myNum = null;
+let phonePos = null;        // from the screen's own GPS, used if the radio has no position
+let demoMode = false;
+
+function rider(n) {
+  if (!riders.has(n)) riders.set(n, { num: n, name: null, short: null, lat: null, lon: null, heard: null });
+  return riders.get(n);
+}
+function applyUser(r, bytes) {
+  const u = pbRead(bytes);
+  const ln = first(u, 2), sn = first(u, 3);
+  if (ln) r.name = text(ln);
+  if (sn) r.short = text(sn);
+}
+function applyPosition(r, bytes, live) {
+  const p = pbRead(bytes);
+  const la = p[1] && p[1][0], lo = p[2] && p[2][0];
+  if (!la || !lo || la.wt !== 5 || lo.wt !== 5) return;
+  const lat = i32(la.v) * 1e-7, lon = i32(lo.v) * 1e-7;
+  if (lat === 0 && lon === 0) return;
+  r.lat = lat; r.lon = lon;
+  if (live && r.num !== myNum) addCrumb(r.num, lat, lon);     // breadcrumb for a buddy, from fresh reports only
+}
+function handleFromRadio(bytes) {
+  let m;
+  try { m = pbRead(bytes); } catch (e) { return; }
+  if (m[3]) {                                   // my_info
+    const mi = pbRead(first(m, 3));
+    const n = num(mi, 1);
+    if (n !== undefined) myNum = n;
+  }
+  if (m[4]) {                                   // node_info
+    const ni = pbRead(first(m, 4));
+    const n = num(ni, 1);
+    if (n === undefined) return;
+    const r = rider(n);
+    if (ni[2]) applyUser(r, first(ni, 2));
+    if (ni[3]) applyPosition(r, first(ni, 3));
+    const lh = num(ni, 5);
+    if (lh) r.heard = lh;
+  }
+  if (m[2]) {                                   // live packet from the mesh
+    const pk = pbRead(first(m, 2));
+    const from = num(pk, 1);
+    if (from === undefined || !pk[4]) return;
+    const d = pbRead(first(pk, 4));
+    const port = num(d, 1), payload = first(d, 2);
+    const r = rider(from);
+    r.heard = Math.floor(Date.now() / 1000);
+    if (!payload) return;
+    try {
+      if (port === 3) applyPosition(r, payload, true);   // POSITION_APP
+      if (port === 8) gotWaypoint(payload, from);        // WAYPOINT_APP
+      if (port === 4) applyUser(r, payload);       // NODEINFO_APP
+    } catch (e) { /* ignore a packet we cannot read */ }
+  }
+  dataChanged();
+}
+
+// ---------- Bluetooth ----------
+let device = null, chTo = null, chFrom = null, chNum = null;
+let chain = Promise.resolve();
+const statusEl = document.getElementById('status');
+let statusTimer = null;
+function setStatus(msg, cls) {          // short pop-up note near the top of the map
+  statusEl.textContent = msg; statusEl.className = (cls || '') + (document.getElementById('setup').hidden ? '' : ' low'); statusEl.hidden = false;
+  clearTimeout(statusTimer);
+  statusTimer = setTimeout(() => { statusEl.hidden = true; }, cls === 'bad' ? 12000 : 6000);
+}
+let linkState = 'off';                  // 'off', 'wait' or 'live'
+function setLink(state) { linkState = state; refreshChrome(); }
+
+function drain() {
+  chain = chain.then(async () => {
+    for (let k = 0; k < 500; k++) {
+      const dv = await chFrom.readValue();
+      if (!dv || dv.byteLength === 0) break;
+      handleFromRadio(new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength));
+    }
+  }).catch((e) => console.warn('read failed', e));
+  return chain;
+}
+async function openLink() {
+  const server = await device.gatt.connect();
+  const svc = await server.getPrimaryService(SERVICE);
+  chTo = await svc.getCharacteristic(TORADIO);
+  chFrom = await svc.getCharacteristic(FROMRADIO);
+  chNum = await svc.getCharacteristic(FROMNUM);
+  await chNum.startNotifications();
+  chNum.addEventListener('characteristicvaluechanged', drain);
+  const nonce = 1 + Math.floor(Math.random() * 100000);
+  const msg = [0x18];                 // ToRadio { want_config_id = 3 }
+  let v = nonce;
+  while (v > 127) { msg.push((v & 0x7f) | 0x80); v = Math.floor(v / 128); }
+  msg.push(v);
+  await chTo.writeValue(new Uint8Array(msg));
+  await drain();
+  setStatus('Connected to ' + (device.name || 'radio'), 'ok');
+  setLink('live');
+}
+let retryTimer = null;
+function onDrop() {
+  setStatus('Radio disconnected. Reconnecting...', 'bad');
+  setLink('wait');
+  clearTimeout(retryTimer);
+  retryTimer = setTimeout(async () => {
+    try { await openLink(); } catch (e) { onDrop(); }
+  }, 4000);
+}
+async function connect() {
+  if (!navigator.bluetooth) {
+    setStatus('This browser cannot use Bluetooth. Open this page in Chrome.', 'bad');
+    return;
+  }
+  try {
+    if (demoMode) { demoMode = false; riders.clear(); myNum = null; dataChanged(); }
+    closeSetup();
+    setStatus('Pick your radio from the list...');
+    device = await navigator.bluetooth.requestDevice({ filters: [{ services: [SERVICE] }] });
+    device.addEventListener('gattserverdisconnected', onDrop);
+    setStatus('Connecting...'); setLink('wait');
+    await openLink();
+    startGps(false);
+    if (DEF.follow !== false) setFollow(true);
+    dataChanged();
+    keepAwake();
+  } catch (e) {
+    setStatus('Could not connect: ' + (e && e.message ? e.message : e), 'bad');
+    if (linkState !== 'live') setLink('off');
+  }
+}
+document.getElementById('connect').addEventListener('click', connect);
+function disconnect() {
+  clearTimeout(retryTimer);
+  if (device) {
+    device.removeEventListener('gattserverdisconnected', onDrop);
+    try { if (device.gatt && device.gatt.connected) device.gatt.disconnect(); } catch (e) {}
+  }
+  device = null; setLink('off'); setStatus('Radio disconnected', '');
+}
+document.getElementById('disconnect').addEventListener('click', disconnect);
+
+// ---------- Screen GPS fallback and keep-awake ----------
+// The screen's floating helper button stops Chrome from showing its "allow location?" box, so the app
+// never asks by itself. It asks when you tap Me or connect a radio, or starts quietly if already allowed.
+let gpsOn = false;
+function startGps(asked) {
+  if (gpsOn || !navigator.geolocation) return;
+  gpsOn = true;
+  navigator.geolocation.watchPosition(
+    (p) => { phonePos = { lat: p.coords.latitude, lon: p.coords.longitude }; dataChanged(); },
+    (err) => {
+      if (err && err.code === 1) { gpsOn = false; if (asked) setStatus('Location is blocked on this screen. Hide the floating helper button, then tap Me again. A radio with GPS also works.', 'bad'); }
+    }, { enableHighAccuracy: true, maximumAge: 5000 });
+}
+if (navigator.geolocation && navigator.permissions && navigator.permissions.query) {
+  navigator.permissions.query({ name: 'geolocation' }).then((st) => { if (st.state === 'granted') startGps(false); }).catch(() => {});
+}
+async function keepAwake() {
+  try { if (navigator.wakeLock) await navigator.wakeLock.request('screen'); } catch (e) {}
+}
+
+// ---------- Distance helpers ----------
+const R_MI = 3958.8, RAD = Math.PI / 180;
+function distMi(a, b) {
+  const dLat = (b.lat - a.lat) * RAD, dLon = (b.lon - a.lon) * RAD;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * RAD) * Math.cos(b.lat * RAD) * Math.sin(dLon / 2) ** 2;
+  return 2 * R_MI * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+function bearing(a, b) {
+  const y = Math.sin((b.lon - a.lon) * RAD) * Math.cos(b.lat * RAD);
+  const x = Math.cos(a.lat * RAD) * Math.sin(b.lat * RAD) - Math.sin(a.lat * RAD) * Math.cos(b.lat * RAD) * Math.cos((b.lon - a.lon) * RAD);
+  return (Math.atan2(y, x) / RAD + 360) % 360;
+}
+const compass = (deg) => ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(deg / 45) % 8];
+function fmtDist(mi) { return mi < 0.1 ? Math.round(mi * 5280) + ' ft' : (mi < 10 ? mi.toFixed(1) : Math.round(mi)) + ' mi'; }
+function fmtAge(sec) {
+  if (sec === null) return 'not heard yet';
+  if (sec < 60) return 'just now';
+  if (sec < 3600) return Math.floor(sec / 60) + ' min ago';
+  return Math.floor(sec / 3600) + ' hr ago';
+}
+// ---------- Buddy group: who to show, what to call them, which colour ----------
+const PALETTE = ['#4DB8FF', '#7CE38B', '#FFD23F', '#FF7AB6', '#B49CFF', '#5EEAD4', '#FF8A5B', '#F2F5F7'];
+let prefs = { showAll: true, m: {} };   // m[radio number] = { in: true/false, nick: '', color: 0-7 }
+try { const saved = JSON.parse(localStorage.getItem('buddy-group') || 'null'); if (saved && saved.m) prefs = saved; } catch (e) {}
+function savePrefs() { try { localStorage.setItem('buddy-group', JSON.stringify(prefs)); } catch (e) {} }
+function pref(r) { return prefs.m[r.num] || {}; }
+function setPref(r, key, val) { (prefs.m[r.num] = prefs.m[r.num] || {})[key] = val; savePrefs(); }
+function anyPicked() { return Object.keys(prefs.m).some((k) => prefs.m[k].in); }
+function inGroup(r) { return prefs.showAll || !anyPicked() || !!pref(r).in; }
+function colorOf(r) { const c = pref(r).color; return PALETTE[(c === undefined ? r.num : c) % PALETTE.length]; }
+function nameOf(r) { return pref(r).nick || r.name || ('Radio ' + ('' + r.num).slice(-4)); }
+function label(r) {
+  const nick = pref(r).nick;
+  if (nick) { const w = nick.trim().split(/\s+/); return (w.length > 1 ? w[0][0] + w[1][0] : nick.slice(0, 3)).toUpperCase(); }
+  return r.short || (r.name ? r.name.slice(0, 3) : ('' + r.num).slice(-3));
+}
+function me() {
+  const mine = myNum !== null ? riders.get(myNum) : null;
+  if (mine && mine.lat !== null) return { lat: mine.lat, lon: mine.lon };
+  return phonePos;
+}
+
+// ---------- Map maths (standard web map projection) ----------
+function project(lat, lon, z) {
+  const s = 256 * Math.pow(2, z);
+  const la = Math.max(-85.05, Math.min(85.05, lat)) * RAD;
+  return { x: (lon + 180) / 360 * s, y: (1 - Math.log(Math.tan(la) + 1 / Math.cos(la)) / Math.PI) / 2 * s };
+}
+function unproject(x, y, z) {
+  const s = 256 * Math.pow(2, z);
+  const n = Math.PI - 2 * Math.PI * y / s;
+  return { lat: Math.atan(0.5 * (Math.exp(n) - Math.exp(-n))) / RAD, lon: x / s * 360 - 180 };
+}
+
+// ---------- Map view state ----------
+const view = { lat: START_VIEW.lat, lon: START_VIEW.lon, z: START_VIEW.z };
+{                                       // where the map opens: my saved home area, or where I left off
+  let from = DEF.home || null;
+  if (DEF.startAt === 'last') { try { from = JSON.parse(localStorage.getItem('buddy-last-view') || 'null') || from; } catch (e) {} }
+  if (from && isFinite(from.lat) && isFinite(from.lon) && isFinite(from.z)) { view.lat = from.lat; view.lon = from.lon; view.z = from.z; }
+}
+function rememberView() { try { localStorage.setItem('buddy-last-view', JSON.stringify({ lat: view.lat, lon: view.lon, z: view.z })); } catch (e) {} }
+window.addEventListener('pagehide', rememberView);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') rememberView(); });
+let follow = false;         // keep the map centred on me (turns on when the radio connects)
+let layer = 'topo';          // id of the map being shown, from the MAPS list
+const trails = [];          // each trail is an array of [lat, lon]
+const canvas = document.getElementById('map');
+const ctx = canvas.getContext('2d');
+
+// ---------- Extra layers: which are switched on ----------
+let layersOn = {};
+OVERLAYS.forEach((o) => { layersOn[o.id] = !!o.on; });
+try { const was = JSON.parse(localStorage.getItem('buddy-layers') || 'null'); if (was) OVERLAYS.forEach((o) => { if (o.id in was) layersOn[o.id] = !!was[o.id]; }); } catch (e) {}
+const activeOverlays = () => OVERLAYS.filter((o) => o.url && layersOn[o.id]);
+
+// ---------- Map pictures: memory, saved copies, network ----------
+const mem = new Map();      // key -> { img } or { img: null, miss: time } or { loading: true }
+let tileStore = ('caches' in window) ? caches.open('buddy-tiles-v1').catch(() => null) : Promise.resolve(null);
+const HALF_WORLD = 20037508.342789244;
+function tileUrl(lyr, z, x, y) {
+  const u = MAP_BY_ID[lyr].url;
+  if (u.indexOf('{bbox}') < 0) return u.replace('{z}', z).replace('{y}', y).replace('{x}', x);
+  const span = 2 * HALF_WORLD / Math.pow(2, z);           // this picture's edges in map metres
+  const x0 = -HALF_WORLD + x * span, y1 = HALF_WORLD - y * span;
+  return u.replace('{bbox}', [x0, y1 - span, x0 + span, y1].map((v) => v.toFixed(3)).join(','));
+}
+const partsOf = (id) => MAP_BY_ID[id].parts || [id];
+const maxZof = (id) => Math.max(...partsOf(id).map((p) => MAP_BY_ID[p].maxZ));
+
+function touchTile(lyr, z, x, y) {
+  const key = lyr + '/' + z + '/' + x + '/' + y;
+  const hit = mem.get(key);
+  if (hit) {
+    if (hit.img || hit.loading) return hit;
+    if (Date.now() - hit.miss < 30000) return hit;      // do not hammer a missing picture
+  }
+  const rec = { loading: true };
+  mem.set(key, rec);
+  loadTile(key, tileUrl(lyr, z, x, y));
+  return rec;
+}
+const mapHealth = { ok: 0, fail: 0, why: '' };
+function alternates(url) {             // the address itself, then a backup source if there is one
+  const alt = url.replace(SAT_BACKUP[0], SAT_BACKUP[1]);
+  return alt === url ? [url] : [url, alt];
+}
+function loadImageElement(url) {          // plain picture loading: works even where the fetch below is blocked
+  return new Promise((resolve, reject) => {
+    const im = new Image();
+    im.onload = () => resolve(im);
+    im.onerror = () => reject(new Error('picture blocked or missing'));
+    im.src = url;
+  });
+}
+async function pictureFrom(url, store) {
+  let res = store ? await store.match(url) : null;
+  if (!res && navigator.onLine) {
+    try {
+      res = await fetch(url, { mode: 'cors' });
+      if (res.ok && store) store.put(url, res.clone()).catch(() => {});
+      if (!res.ok) mapHealth.why = 'map server answered ' + res.status;
+    } catch (e) { res = null; mapHealth.why = 'download blocked'; }
+  }
+  if (res && res.ok) {
+    const blob = await res.blob();
+    try { return await createImageBitmap(blob); }
+    catch (e) { const u = URL.createObjectURL(blob); try { return await loadImageElement(u); } finally { URL.revokeObjectURL(u); } }
+  }
+  if (!navigator.onLine) { mapHealth.why = 'no internet and this spot is not saved for this map type'; return null; }
+  return await loadImageElement(url);
+}
+async function loadTile(key, url) {
+  let img = null;
+  const store = await tileStore;
+  for (const u of alternates(url)) {
+    try { img = await pictureFrom(u, store); } catch (e) { img = null; if (!mapHealth.why) mapHealth.why = (e && e.message) || 'unknown'; }
+    if (img) break;
+  }
+  if (!MAP_BY_ID[key.slice(0, key.indexOf('/'))].over) { if (img) mapHealth.ok++; else mapHealth.fail++; }
+  showMapHealth();
+  mem.set(key, img ? { img } : { img: null, miss: Date.now() });
+  if (mem.size > 400) {                                   // forget the oldest pictures
+    let drop = mem.size - 300;
+    for (const [k, v] of mem) { if (drop-- <= 0) break; if (v.img && v.img.close) v.img.close(); mem.delete(k); }
+  }
+  schedule();
+}
+function showMapHealth() {
+  const el = document.getElementById('credit');
+  if (mapHealth.ok === 0 && mapHealth.fail > 3) {
+    el.textContent = 'Map not loading: ' + (mapHealth.why || 'unknown reason') + (location.protocol === 'https:' ? '' : '. Open this page from its https web address.');
+    el.style.color = '#FFB199';
+  } else {
+    const who = [...new Set(partsOf(layer).map((p) => MAP_BY_ID[p].credit).concat(activeOverlays().map((o) => o.credit)))].join(' + ');
+    el.textContent = 'Map: ' + who + (stateTrails ? ' · Trails: Maine Bureau of Parks and Lands' : '') + (osmTrails ? ' · Trails © OpenStreetMap contributors' : ''); el.style.color = '';
+  }
+}
+
+// ---------- Drawing the map ----------
+let pending = false;
+function schedule() { if (!pending) { pending = true; requestAnimationFrame(() => { pending = false; renderMap(); }); } }
+
+function renderMap() {
+  const dpr = window.devicePixelRatio || 1;
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  if (!w || !h) return;
+  if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+    canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+  }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#121820'; ctx.fillRect(0, 0, w, h);
+
+  // map pictures
+  ctx.imageSmoothingEnabled = true;
+  const drawTiles = (lyr, ox, oy) => {
+  ox = ox || 0; oy = oy || 0;
+  const tz = Math.min(Math.round(view.z), MAP_BY_ID[lyr].maxZ), scale = Math.pow(2, view.z - tz), size = 256 * scale;
+  const c = project(view.lat, view.lon, tz);
+  const left = c.x - w / 2 / scale, top = c.y - h / 2 / scale;
+  const maxIndex = Math.pow(2, tz) - 1;
+  const x0 = Math.floor(left / 256), x1 = Math.floor((left + w / scale) / 256);
+  const y0 = Math.floor(top / 256),  y1 = Math.floor((top + h / scale) / 256);
+  for (let ty = y0; ty <= y1; ty++) {
+    if (ty < 0 || ty > maxIndex) continue;
+    for (let tx = x0; tx <= x1; tx++) {
+      if (tx < 0 || tx > maxIndex) continue;
+      const dx = (tx * 256 - left) * scale + ox, dy = (ty * 256 - top) * scale + oy;
+      const rec = touchTile(lyr, tz, tx, ty);
+      if (rec.img) { ctx.drawImage(rec.img, dx, dy, size + 0.5, size + 0.5); continue; }
+      // not available yet: stretch a wider-area picture if we have one
+      let filled = false;
+      for (let up = 1; up <= 5 && tz - up >= 0; up++) {
+        const pz = tz - up, f = Math.pow(2, up), px = Math.floor(tx / f), py = Math.floor(ty / f);
+        // while the real picture is still loading just look for a parent; once it has failed, go and fetch one
+        const parent = rec.loading ? mem.get(lyr + '/' + pz + '/' + px + '/' + py) : touchTile(lyr, pz, px, py);
+        if (parent && parent.img) {
+          const sub = 256 / f;
+          ctx.drawImage(parent.img, (tx - px * f) * sub, (ty - py * f) * sub, sub, sub, dx, dy, size + 0.5, size + 0.5);
+          filled = true; break;
+        }
+        if (parent && parent.loading) break;
+      }
+      if (!filled) {                    // zooming out: shrink the four closer pictures we already have
+        const half = size / 2;
+        for (let k = 0; k < 4; k++) {
+          const kid = mem.get(lyr + '/' + (tz + 1) + '/' + (tx * 2 + (k & 1)) + '/' + (ty * 2 + (k >> 1)));
+          if (kid && kid.img) ctx.drawImage(kid.img, dx + (k & 1) * half, dy + (k >> 1) * half, half + 0.5, half + 0.5);
+        }
+      }
+    }
+  }
+  };
+  const shown = MAP_BY_ID[layer];
+  if (shown.parts) {
+    const photo = shown.parts[0], lines = shown.parts[1];
+    drawTiles(photo);
+    ctx.fillStyle = 'rgba(0,0,0,' + HYBRID_DIM + ')'; ctx.fillRect(0, 0, w, h);      // dim the photo so white lettering stands out
+    if ('filter' in ctx) {
+      const quick = Date.now() - lastMove < 180;            // while the map is moving, skip the costly finishing passes
+      if (HYBRID_OUTLINE && !quick) {                                   // dark soft edge behind every line and name
+        ctx.filter = 'grayscale(1) contrast(4) blur(' + HYBRID_OUTLINE + 'px)';
+        ctx.globalCompositeOperation = 'multiply';
+        drawTiles(lines); drawTiles(lines);
+      }
+      ctx.filter = 'grayscale(1) invert(1) contrast(4) brightness(1.4)';   // topo map as bright white lines and names on black
+      ctx.globalCompositeOperation = 'screen';                // black adds nothing, white shows over the photo
+      drawTiles(lines);
+      if (HYBRID_BOLD && !quick) {                                      // draw again, nudged, to thicken thin lettering
+        const o = HYBRID_BOLD;
+        drawTiles(lines, o, 0); drawTiles(lines, 0, o); drawTiles(lines, -o, 0); drawTiles(lines, 0, -o);
+      }
+      ctx.filter = 'none';
+    } else {
+      ctx.globalCompositeOperation = 'multiply';
+      drawTiles(lines);
+    }
+    ctx.globalCompositeOperation = 'source-over';
+  } else drawTiles(layer);
+  for (const o of activeOverlays()) {       // extra layers that are switched on
+    if (o.minZ && view.z < o.minZ) continue;
+    ctx.globalAlpha = o.alpha === undefined ? 1 : o.alpha;
+    ctx.globalCompositeOperation = o.blend || 'source-over';
+    drawTiles(o.id);
+  }
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  const c0 = project(view.lat, view.lon, view.z);
+  const toScreen = (lat, lon) => { const p = project(lat, lon, view.z); return { x: p.x - c0.x + w / 2, y: p.y - c0.y + h / 2 }; };
+
+  // trails: open ones solid blue, ones the state marks closed as red dashes
+  if (trails.length && layersOn.trails) {
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    const stroke = (wanted, colour, width) => {
+      ctx.strokeStyle = colour; ctx.lineWidth = width;
+      for (const t of trails) {
+        if (!!t.closed !== wanted) continue;
+        ctx.beginPath();
+        for (let i = 0; i < t.length; i++) {
+          const p = toScreen(t[i][0], t[i][1]);
+          if (i) ctx.lineTo(p.x, p.y); else ctx.moveTo(p.x, p.y);
+        }
+        ctx.stroke();
+      }
+    };
+    stroke(false, '#FFFFFF', 7); stroke(false, '#1F5FFF', 4);
+    ctx.setLineDash([10, 9]); stroke(true, '#FFFFFF', 7); stroke(true, '#C62828', 4); ctx.setLineDash([]);
+  }
+
+  if (!follow) {
+    ctx.strokeStyle = 'rgba(7,10,15,0.7)'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(w / 2 - 12, h / 2); ctx.lineTo(w / 2 + 12, h / 2); ctx.moveTo(w / 2, h / 2 - 12); ctx.lineTo(w / 2, h / 2 + 12); ctx.stroke();
+    ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 2; ctx.stroke();
+  }
+  if (layersOn.crumbs) drawCrumbs(toScreen);
+  if (layersOn.marks) drawWaypoints(toScreen, w, h);
+
+  // riders: dark disc, ring in the rider's colour, initials
+  const now = Math.floor(Date.now() / 1000);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  riders.forEach((r) => {
+    if (r.num === myNum || r.lat === null || !inGroup(r)) return;
+    const p = toScreen(r.lat, r.lon);
+    if (p.x < -40 || p.y < -40 || p.x > w + 40 || p.y > h + 40) return;
+    const stale = !r.heard || now - r.heard > STALE_SECONDS;
+    ctx.globalAlpha = stale ? 0.55 : 1;
+    ctx.fillStyle = 'rgba(7,10,15,0.55)'; ctx.beginPath(); ctx.arc(p.x, p.y + 3, 28, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = colorOf(r); ctx.beginPath(); ctx.arc(p.x, p.y, 26, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#0B0F14'; ctx.beginPath(); ctx.arc(p.x, p.y, 20.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#FFFFFF'; ctx.font = '800 14px system-ui, sans-serif'; ctx.fillText(label(r), p.x, p.y + 1);
+    ctx.globalAlpha = 1;
+  });
+  const here = me();
+  if (here) {
+    const p = toScreen(here.lat, here.lon);
+    ctx.fillStyle = 'rgba(255,154,46,0.22)'; ctx.beginPath(); ctx.arc(p.x, p.y, 40, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#0B0F14'; ctx.beginPath(); ctx.arc(p.x, p.y, 26, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#FF9A2E'; ctx.beginPath(); ctx.arc(p.x, p.y, 22, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#0B0F14'; ctx.font = '700 16px system-ui, sans-serif'; ctx.fillText('Me', p.x, p.y + 1);
+  }
+
+  // scale bar
+  const miPerPx = 156543.03392 * Math.cos(view.lat * RAD) / Math.pow(2, view.z) / 1609.344;
+  const nice = [0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10, 20, 50, 100, 200];
+  const pick = nice.find((v) => v / miPerPx >= 90) || nice[nice.length - 1];
+  const bw = pick / miPerPx, bx = 20, by = h - (listEl.offsetHeight + 30);
+  ctx.fillStyle = 'rgba(7,10,15,0.8)'; ctx.fillRect(bx - 8, by - 28, Math.max(bw, 70) + 16, 38);
+  ctx.strokeStyle = '#F2F5F7'; ctx.lineWidth = 3; ctx.lineCap = 'butt';
+  ctx.beginPath(); ctx.moveTo(bx, by - 6); ctx.lineTo(bx, by); ctx.lineTo(bx + bw, by); ctx.lineTo(bx + bw, by - 6); ctx.stroke();
+  ctx.fillStyle = '#F2F5F7'; ctx.font = '600 14px system-ui, sans-serif'; ctx.textAlign = 'left';
+  ctx.fillText(fmtDist(pick), bx + 2, by - 14);
+}
+
+// ---------- Rider strip along the bottom ----------
+const listEl = document.getElementById('list');
+const ARROW = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.500 19 21l-7-4.200L5 21z"/></svg>';
+function visibleRiders() {
+  const now = Math.floor(Date.now() / 1000), here = me(), out = [];
+  riders.forEach((r) => {
+    if (r.num === myNum || !inGroup(r)) return;
+    const age = r.heard ? Math.max(0, now - r.heard) : null;
+    const item = { r, age, stale: age === null || age > STALE_SECONDS, d: null, b: null };
+    if (here && r.lat !== null) { item.d = distMi(here, r); item.b = bearing(here, r); }
+    out.push(item);
+  });
+  out.sort((a, b) => (a.d === null) - (b.d === null) || (a.d || 0) - (b.d || 0));
+  return out;
+}
+function renderList() {
+  const others = visibleRiders();
+  listEl.textContent = '';
+  if (!others.length) {
+    const e = document.createElement('button');
+    e.className = 'rider hint';
+    const w = document.createElement('span'); w.className = 'who';
+    const n = document.createElement('div'); n.className = 'name';
+    n.textContent = linkState === 'live' || demoMode ? 'Listening for riders. They appear here as their radios report in.'
+      : 'No radio connected. Tap here to set up your radio and group.';
+    w.appendChild(n); e.appendChild(w);
+    e.addEventListener('click', () => openSetup(linkState === 'live' ? 'group' : 'radio'));
+    listEl.appendChild(e);
+  }
+  for (const o of others) {
+    const row = document.createElement('button');
+    row.className = 'rider' + (o.stale ? ' stale' : '');
+    const badge = document.createElement('span'); badge.className = 'badge'; badge.style.setProperty('--c', colorOf(o.r)); badge.textContent = label(o.r);
+    const who = document.createElement('span'); who.className = 'who';
+    const nm = document.createElement('div'); nm.className = 'name'; nm.textContent = nameOf(o.r);
+    const sub = document.createElement('div'); sub.className = 'sub';
+    sub.textContent = fmtAge(o.age) + (o.d !== null ? ' \u00b7 ' + compass(o.b) : (o.r.lat === null ? ' \u00b7 no position' : ''));
+    who.append(nm, sub);
+    row.append(badge, who);
+    if (o.d !== null) {
+      const dist = document.createElement('span'); dist.className = 'dist';
+      const t = document.createElement('span'); t.textContent = fmtDist(o.d);
+      const ar = document.createElement('span'); ar.innerHTML = ARROW; ar.firstChild.style.transform = 'rotate(' + Math.round(o.b) + 'deg)'; ar.style.color = colorOf(o.r); ar.style.display = 'flex';
+      dist.append(t, ar); row.appendChild(dist);
+    }
+    if (o.r.lat !== null) row.addEventListener('click', () => {      // tap a rider to jump the map to them
+      setFollow(false); view.lat = o.r.lat; view.lon = o.r.lon; if (view.z < 13) view.z = 13; schedule();
+    });
+    listEl.appendChild(row);
+  }
+  refreshChrome();
+}
+// ---------- Status pill and setup read-outs ----------
+function refreshChrome() {
+  const n = visibleRiders().length;
+  const dot = document.getElementById('dot');
+  dot.className = linkState === 'live' || demoMode ? 'live' : (linkState === 'wait' ? 'wait' : '');
+  document.getElementById('pilltext').textContent = demoMode ? 'Demo riders' :
+    (linkState === 'live' ? (n ? n + (n === 1 ? ' rider' : ' riders') : 'Radio on') : (linkState === 'wait' ? 'Connecting' : 'No radio'));
+  document.getElementById('linkbig').textContent = linkState === 'live' ? 'Connected to ' + ((device && device.name) || 'radio') : (linkState === 'wait' ? 'Connecting...' : 'No radio connected');
+  document.getElementById('linksub').textContent = linkState === 'live' ? 'Hearing ' + Math.max(0, riders.size - 1) + ' other radio' + (riders.size - 1 === 1 ? '' : 's') + '.' : 'Connect the Meshtastic radio that rides with this screen.';
+  document.getElementById('disconnect').hidden = linkState === 'off';
+  document.getElementById('connect').textContent = linkState === 'off' ? 'Connect radio' : 'Connect a different radio';
+  const mine = myNum !== null ? riders.get(myNum) : null;
+  document.getElementById('posbig').textContent = 'My position: ' + (mine && mine.lat !== null ? 'from the radio' : (phonePos ? "from this screen's GPS" : 'not known yet'));
+  const open = trails.filter((t) => !t.closed).length, shut = trails.length - open;
+  document.getElementById('trailcount').textContent = trails.length ? trails.length + ' trail pieces loaded' + (shut ? ' (' + shut + ' marked closed)' : '') : 'No trails loaded';
+}
+function dataChanged() {
+  const here = me();
+  if (here) addCrumb('me', here.lat, here.lon);
+  if (follow && here) { view.lat = here.lat; view.lon = here.lon; if (view.z < 11) view.z = 13; }
+  renderList(); schedule();
+  if (!document.getElementById('setup').hidden && currentTab === 'group') renderGroup(false);
+  if (wantGroup && typeof params !== 'undefined') {
+    let n = 0; riders.forEach((r) => { if (r.num !== myNum && r.lat !== null) n++; });
+    if (n && here) { wantGroup = false; document.getElementById('fit').click(); }
+  }
+}
+
+// ---------- Map controls ----------
+const ctrBtn = document.getElementById('ctr');
+function setFollow(on) { follow = on; ctrBtn.classList.toggle('on', on); }
+let lastMove = 0, settleTimer = null, zFrame = null, zTarget = null;
+function moved() {                      // note that the map is in motion, and redraw at full quality once it stops
+  lastMove = Date.now();
+  clearTimeout(settleTimer);
+  settleTimer = setTimeout(schedule, 220);
+}
+const clampZ = (z) => Math.max(3, Math.min(maxZof(layer) + 1, z));
+function canvasPoint(e) { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+function latLonAt(px, py) {
+  const c = project(view.lat, view.lon, view.z);
+  return unproject(c.x + px - canvas.clientWidth / 2, c.y + py - canvas.clientHeight / 2, view.z);
+}
+function setZoom(z, anchor, px, py) {   // change zoom; with an anchor, keep that spot under the finger
+  view.z = z;
+  if (!anchor) return;
+  const p = project(anchor.lat, anchor.lon, z);
+  const c = unproject(p.x - (px - canvas.clientWidth / 2), p.y - (py - canvas.clientHeight / 2), z);
+  view.lat = c.lat; view.lon = c.lon;
+}
+function glideZoom(target, px, py) {    // slide smoothly to a new zoom level
+  target = clampZ(target);
+  zTarget = target;
+  const from = view.z, start = performance.now(), dur = 240;
+  const anchor = px === undefined ? null : latLonAt(px, py);
+  if (anchor) setFollow(false);
+  if (zFrame) cancelAnimationFrame(zFrame);
+  const step = (now) => {
+    const t = Math.min(1, (now - start) / dur), ease = 1 - Math.pow(1 - t, 3);
+    setZoom(from + (target - from) * ease, anchor, px, py);
+    moved(); renderMap();
+    if (t < 1) zFrame = requestAnimationFrame(step); else { zFrame = null; zTarget = null; }
+  };
+  zFrame = requestAnimationFrame(step);
+}
+function zoomBy(d, px, py) { glideZoom(Math.round(zTarget !== null ? zTarget : view.z) + d, px, py); }
+document.getElementById('zin').addEventListener('click', () => zoomBy(1));
+document.getElementById('zout').addEventListener('click', () => zoomBy(-1));
+ctrBtn.addEventListener('click', () => {
+  startGps(true);
+  const here = me();
+  if (!here) { if (gpsOn) setStatus('Waiting for my position...', ''); return; }
+  refreshChrome();
+  setFollow(true); view.lat = here.lat; view.lon = here.lon; if (view.z < 11) view.z = 13; schedule();
+});
+document.getElementById('fit').addEventListener('click', () => {
+  const pts = [];
+  const here = me(); if (here) pts.push(here);
+  riders.forEach((r) => { if (r.num !== myNum && r.lat !== null && inGroup(r)) pts.push(r); });
+  if (pts.length < 2) { setStatus('No other riders with a position yet', ''); return; }
+  setFollow(false);
+  const lats = pts.map((p) => p.lat), lons = pts.map((p) => p.lon);
+  view.lat = (Math.min(...lats) + Math.max(...lats)) / 2;
+  view.lon = (Math.min(...lons) + Math.max(...lons)) / 2;
+  const w = canvas.clientWidth - 220, h = canvas.clientHeight - 220;
+  let z = 16;
+  for (; z > 3; z--) {
+    const a = project(Math.max(...lats), Math.min(...lons), z), b = project(Math.min(...lats), Math.max(...lons), z);
+    if (b.x - a.x <= w && b.y - a.y <= h) break;
+  }
+  view.z = z; schedule();
+});
+// ---------- Setup menu ----------
+const setupEl = document.getElementById('setup');
+let currentTab = 'radio';
+function showTab(name) {
+  currentTab = name;
+  document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('on', t.dataset.tab === name));
+  document.querySelectorAll('.pane').forEach((p) => { p.hidden = p.dataset.pane !== name; });
+  if (name === 'group') renderGroup(true);
+  if (name === 'maps') { buildPicker(); buildLayers(); showStorage(); }
+  if (name === 'defaults') buildDefaults();
+  if (name === 'marks') renderMarks();
+  refreshChrome();
+}
+function openSetup(tab) { setupEl.hidden = false; showTab(tab || currentTab); }
+function closeSetup() { setupEl.hidden = true; statusEl.classList.remove('low'); renderList(); schedule(); }
+document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => showTab(t.dataset.tab)));
+document.getElementById('menu').addEventListener('click', () => openSetup());
+document.getElementById('pill').addEventListener('click', () => openSetup('radio'));
+document.getElementById('closeSetup').addEventListener('click', closeSetup);
+setupEl.addEventListener('click', (e) => { if (e.target === setupEl) closeSetup(); });
+document.getElementById('usegps').addEventListener('click', () => { startGps(true); setStatus("Asking for this screen's GPS...", ''); });
+document.getElementById('awake').addEventListener('click', async () => { await keepAwake(); setStatus('The screen will stay awake while the app is open.', 'ok'); });
+
+// --- Buddy group tab
+const showAllBtn = document.getElementById('showall');
+function renderGroup(force) {
+  const box = document.getElementById('grouplist');
+  if (!force && box.contains(document.activeElement)) return;      // do not disturb a name being typed
+  showAllBtn.textContent = prefs.showAll ? 'Showing: everyone I hear' : 'Showing: only my group';
+  showAllBtn.classList.toggle('on', !prefs.showAll);
+  box.textContent = '';
+  const all = []; riders.forEach((r) => { if (r.num !== myNum) all.push(r); });
+  all.sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
+  if (!all.length) {
+    const p = document.createElement('p'); p.textContent = 'No radios heard yet. Connect your radio, then riders appear here as their radios report in.'; box.appendChild(p);
+  }
+  for (const r of all) {
+    const row = document.createElement('div'); row.className = 'grow';
+    const sw = document.createElement('button'); sw.className = 'swatch'; sw.style.setProperty('--c', colorOf(r)); sw.setAttribute('aria-label', 'Change colour');
+    sw.addEventListener('click', () => { const c = pref(r).color; setPref(r, 'color', ((c === undefined ? r.num : c) + 1) % PALETTE.length); sw.style.setProperty('--c', colorOf(r)); });
+    const inp = document.createElement('input'); inp.type = 'text'; inp.maxLength = 24; inp.value = pref(r).nick || ''; inp.placeholder = r.name || ('Radio ' + ('' + r.num).slice(-4));
+    inp.setAttribute('aria-label', 'Name for ' + inp.placeholder);
+    inp.addEventListener('input', () => setPref(r, 'nick', inp.value.trim()));
+    const tg = document.createElement('button'); const paint = () => { const on = !!pref(r).in; tg.className = 'tog' + (on ? ' on' : ''); tg.textContent = on ? 'In group' : 'Add'; };
+    tg.addEventListener('click', () => { setPref(r, 'in', !pref(r).in); paint(); });
+    paint();
+    row.append(sw, inp, tg); box.appendChild(row);
+  }
+}
+showAllBtn.addEventListener('click', () => {
+  prefs.showAll = !prefs.showAll; savePrefs(); renderGroup(true);
+  if (!prefs.showAll && !anyPicked()) setStatus('Tap Add on the riders you want. Until then everyone is shown.', '');
+});
+
+// --- Defaults tab: one row per choice, grouped by section of the sled screen
+const YESNO = [[true, 'Yes'], [false, 'No']];
+const DEFAULT_ROWS = [
+  { head: 'Maps' },
+  { key: 'map',        name: 'Map shown at start',            detail: 'Which map the Maps button opens with.',            start: 'last', opts: () => [['last', 'Last one used']].concat(MAPS.map((m) => [m.id, m.name])) },
+  { key: 'startAt',    name: 'Map opens at',                  detail: 'Your home area, or wherever you last had the map.', start: 'home', opts: () => [['home', 'Home area'], ['last', 'Where I left off']] },
+  { action: 'home',    name: 'Home area',                     detail: () => DEF.home ? 'Set to a spot you chose.' : 'Rangeley, Maine (built in).', label: 'Use map on screen' },
+  { key: 'follow',     name: 'Follow me when the radio connects', detail: 'Keeps the map centred on your sled.',          start: true,   opts: () => YESNO },
+  { head: 'Buddies' },
+  { key: 'buddiesFit', name: 'Open zoomed out to the whole group', detail: 'Fits every rider on screen as soon as they report in.', start: false, opts: () => YESNO },
+  { key: 'stale',      name: 'Fade a rider after',            detail: 'How long with no word before a rider is greyed out.', start: 10,  opts: () => [[5, '5 minutes'], [10, '10 minutes'], [20, '20 minutes'], [30, '30 minutes']] },
+  { head: 'Music' },
+  { key: 'musicApp',   name: 'Music app to start',            detail: 'Opened by the play button when nothing is playing yet.', start: 'last', opts: () => [['last', 'Whatever played last'], ['spotify', 'Spotify'], ['ytmusic', 'YouTube Music']] },
+  { head: 'Home screen' },
+  { key: 'open',       name: 'When the screen starts, open',  detail: 'Skip the home screen and go straight to one part.', start: 'home', opts: () => [['home', 'Home screen'], ['maps', 'Maps + Buddies'], ['music', 'Music'], ['cardo', 'Cardo']] },
+  { key: 'dim',        name: 'Night dim at start',            detail: 'Darkens the home screen for night riding.',        start: 0,      opts: () => [[0, 'Off'], [1, 'Dim 1'], [2, 'Dim 2']] }
+];
+function buildDefaults() {
+  const box = document.getElementById('defaults'); box.textContent = '';
+  for (const d of DEFAULT_ROWS) {
+    if (d.head) { const h = document.createElement('div'); h.className = 'stitle'; h.style.padding = '10px 0 0'; h.textContent = d.head; box.appendChild(h); continue; }
+    const row = document.createElement('div'); row.className = 'grow';
+    const words = document.createElement('div'); words.style.cssText = 'flex: 1 1 0; min-width: 0; padding-left: 8px';
+    const n = document.createElement('div'); n.className = 'pname'; n.textContent = d.name;
+    const t = document.createElement('div'); t.className = 'pdetail'; t.textContent = typeof d.detail === 'function' ? d.detail() : d.detail;
+    words.append(n, t);
+    const b = document.createElement('button'); b.className = 'tog wide';
+    if (d.action === 'home') {
+      b.textContent = d.label;
+      b.addEventListener('click', () => {
+        setDef('home', { lat: view.lat, lon: view.lon, z: view.z }); setDef('startAt', 'home');
+        setStatus('Home area set to what the map is showing now.', 'ok'); buildDefaults();
+      });
+    } else {
+      const opts = d.opts();
+      const cur = () => { const v = DEF[d.key] === undefined ? d.start : DEF[d.key]; const i = opts.findIndex((o) => o[0] === v); return i < 0 ? 0 : i; };
+      const paint = () => { b.textContent = opts[cur()][1]; };
+      b.addEventListener('click', () => {
+        const nextOpt = opts[(cur() + 1) % opts.length];
+        setDef(d.key, nextOpt[0]); paint();
+        if (d.key === 'stale') { STALE_SECONDS = nextOpt[0] * 60; renderList(); schedule(); }
+      });
+      paint();
+    }
+    row.append(words, b); box.appendChild(row);
+  }
+}
+
+// --- Maps tab
+const layerBtn = document.getElementById('layer');
+const pickEl = document.getElementById('picker');
+function buildPicker() {
+  pickEl.textContent = '';
+  for (const m of MAPS) {
+    const row = document.createElement('button');
+    row.className = 'pick' + (m.id === layer ? ' on' : '');
+    const n = document.createElement('div'); n.className = 'pname'; n.textContent = m.name;
+    const d = document.createElement('div'); d.className = 'pdetail'; d.textContent = m.detail;
+    row.append(n, d);
+    row.addEventListener('click', () => chooseMap(m.id));
+    pickEl.appendChild(row);
+  }
+}
+function chooseMap(id) {
+  layer = id;
+  try { localStorage.setItem('buddy-map-choice', id); } catch (e) {}
+  buildPicker();
+  if (view.z > maxZof(layer) + 1) view.z = maxZof(layer) + 1;
+  mapHealth.ok = 0; mapHealth.fail = 0; mapHealth.why = ''; showMapHealth();
+  if (layer !== 'topo' && !navigator.onLine) setStatus('This map only shows with no signal where you saved it.', '');
+  else setStatus('Showing: ' + MAP_BY_ID[id].name, '');
+  closeSetup();
+}
+function buildLayers() {                  // on/off switches for the extra layers
+  const box = document.getElementById('layers');
+  box.textContent = '';
+  for (const o of OVERLAYS) {
+    const row = document.createElement('div'); row.className = 'grow';
+    const words = document.createElement('div'); words.style.cssText = 'flex: 1 1 0; min-width: 0; padding-left: 8px';
+    const n = document.createElement('div'); n.className = 'pname'; n.textContent = o.name;
+    const d = document.createElement('div'); d.className = 'pdetail'; d.textContent = o.detail;
+    words.append(n, d);
+    const tg = document.createElement('button');
+    const paint = () => { tg.className = 'tog' + (layersOn[o.id] ? ' on' : ''); tg.textContent = layersOn[o.id] ? 'On' : 'Off'; tg.setAttribute('aria-label', o.name + (layersOn[o.id] ? ': on' : ': off')); };
+    tg.addEventListener('click', () => {
+      layersOn[o.id] = !layersOn[o.id];
+      try { localStorage.setItem('buddy-layers', JSON.stringify(layersOn)); } catch (e) {}
+      paint(); showMapHealth(); schedule();
+    });
+    paint();
+    row.append(words, tg); box.appendChild(row);
+  }
+}
+layerBtn.addEventListener('click', () => openSetup('maps'));
+try { const was = localStorage.getItem('buddy-map-choice'); if (was && MAP_BY_ID[was] && !MAP_BY_ID[was].over) layer = was; } catch (e) {}
+if (DEF.map && DEF.map !== 'last' && MAP_BY_ID[DEF.map] && !MAP_BY_ID[DEF.map].over) layer = DEF.map;
+async function showStorage() {
+  const el = document.getElementById('storage');
+  try {
+    const est = await navigator.storage.estimate();
+    el.textContent = 'Saved maps and trails use about ' + Math.round((est.usage || 0) / 1048576) + ' MB of this device.';
+  } catch (e) { el.textContent = 'Saved maps stay on this device until you delete them.'; }
+}
+document.getElementById('clearmaps').addEventListener('click', async () => {
+  if (!confirm('Delete every saved map from this device? Maps will need internet until you save them again.')) return;
+  try { await caches.delete('buddy-tiles-v1'); } catch (e) {}
+  tileStore = ('caches' in window) ? caches.open('buddy-tiles-v1').catch(() => null) : Promise.resolve(null);
+  mem.clear();
+  try { localStorage.removeItem('buddy-preload-' + PRELOAD.name); } catch (e) {}
+  setStatus('Saved maps deleted.', ''); showStorage(); schedule();
+});
+
+// one finger drags the map, two fingers pinch to zoom, double tap zooms in
+const fingers = new Map();
+let drag = null, pinch = null, lastTap = 0;
+let holdTimer = null, downAt = null;      // press and hold = new waypoint; quick tap on a waypoint = open it
+const cancelHold = () => { clearTimeout(holdTimer); holdTimer = null; };
+const spread = () => { const p = [...fingers.values()]; return Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y); };
+const middle = () => { const p = [...fingers.values()]; return { x: (p[0].x + p[1].x) / 2, y: (p[0].y + p[1].y) / 2 }; };
+canvas.addEventListener('pointerdown', (e) => {
+  fingers.set(e.pointerId, canvasPoint(e));
+  try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+  if (fingers.size === 1) {
+    const p = canvasPoint(e);
+    drag = p;
+    downAt = { x: p.x, y: p.y, t: Date.now(), still: true };
+    cancelHold();
+    holdTimer = setTimeout(() => {
+      holdTimer = null;
+      if (!downAt || !downAt.still || fingers.size !== 1) return;
+      const spot = latLonAt(downAt.x, downAt.y);
+      downAt = null; drag = null; fingers.clear(); lastTap = 0;
+      openNewWaypoint(spot.lat, spot.lon);
+    }, 650);
+    const now = Date.now();
+    if (now - lastTap < 320) { zoomBy(1, p.x, p.y); lastTap = 0; } else lastTap = now;
+  } else if (fingers.size === 2) {
+    drag = null; lastTap = 0; cancelHold(); downAt = null;
+    if (zFrame) { cancelAnimationFrame(zFrame); zFrame = null; zTarget = null; }
+    const m = middle();
+    pinch = { base: spread(), z: view.z, anchor: latLonAt(m.x, m.y) };
+    setFollow(false);
+  }
+});
+canvas.addEventListener('pointermove', (e) => {
+  if (!fingers.has(e.pointerId)) return;
+  const p = canvasPoint(e);
+  fingers.set(e.pointerId, p);
+  if (fingers.size === 2 && pinch && pinch.base > 0) {      // zoom follows the fingers continuously
+    const m = middle();
+    setZoom(clampZ(pinch.z + Math.log2(spread() / pinch.base)), pinch.anchor, m.x, m.y);
+    moved(); schedule();
+    return;
+  }
+  if (!drag) return;
+  const dx = p.x - drag.x, dy = p.y - drag.y;
+  if (Math.abs(dx) + Math.abs(dy) < 6) return;
+  lastTap = 0; cancelHold(); if (downAt) downAt.still = false;
+  setFollow(false);
+  const c = project(view.lat, view.lon, view.z);
+  const q = unproject(c.x - dx, c.y - dy, view.z);
+  view.lat = q.lat; view.lon = q.lon;
+  drag = p;
+  moved(); schedule();
+});
+const endTouch = (e) => {
+  cancelHold();
+  if (e.type === 'pointerup' && downAt && downAt.still && Date.now() - downAt.t < 400 && layersOn.marks) {
+    const hit = waypointAt(downAt.x, downAt.y);
+    if (hit) { lastTap = 0; openWaypoint(hit); }
+  }
+  downAt = null;
+  fingers.delete(e.pointerId);
+  if (pinch) { pinch = null; glideZoom(Math.round(view.z)); }      // settle on a whole zoom level so the map is sharp
+  if (fingers.size === 1) drag = [...fingers.values()][0]; else drag = null;
+};
+canvas.addEventListener('pointerup', endTouch);
+canvas.addEventListener('pointercancel', endTouch);
+canvas.addEventListener('wheel', (e) => { e.preventDefault(); const p = canvasPoint(e); zoomBy(e.deltaY < 0 ? 1 : -1, p.x, p.y); }, { passive: false });
+
+// ---------- Save this area for use with no signal ----------
+function tilesForView(extra) {
+  const w = canvas.clientWidth, h = canvas.clientHeight, out = [];
+  const c = project(view.lat, view.lon, view.z);
+  const nw = unproject(c.x - w / 2, c.y - h / 2, view.z), se = unproject(c.x + w / 2, c.y + h / 2, view.z);
+  for (const lyr of partsOf(layer).concat(activeOverlays().map((o) => o.id))) {
+    const top = MAP_BY_ID[lyr].maxZ, baseZ = Math.min(Math.round(view.z), top);
+    for (let z = Math.max(3, baseZ - 4); z <= Math.min(top, baseZ + extra); z++) {
+      const a = project(nw.lat, nw.lon, z), b = project(se.lat, se.lon, z), max = Math.pow(2, z) - 1;
+      for (let y = Math.max(0, Math.floor(a.y / 256)); y <= Math.min(max, Math.floor(b.y / 256)); y++)
+        for (let x = Math.max(0, Math.floor(a.x / 256)); x <= Math.min(max, Math.floor(b.x / 256)); x++)
+          out.push(tileUrl(lyr, z, x, y));
+    }
+  }
+  return out;
+}
+let saving = false;
+async function saveUrls(urls, what) {
+  const store = await tileStore;
+  if (!store) { setStatus('This browser cannot save maps. Open the page from its https web address.', 'bad'); return false; }
+  if (!navigator.onLine) { setStatus('Saving a map needs internet. Do this at home on Wi-Fi.', 'bad'); return false; }
+  if (saving) return false;
+  saving = true;
+  try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch (e) {}
+  let done = 0, failed = 0, next = 0;
+  async function worker() {
+    while (next < urls.length) {
+      const url = urls[next++];
+      try {
+        let saved = false;
+        for (const u of alternates(url)) {
+          if (await store.match(u)) { saved = true; break; }
+          const res = await fetch(u, { mode: 'cors' });
+          if (res.ok) { await store.put(u, res); saved = true; break; }
+        }
+        if (!saved) failed++;
+      } catch (e) { failed++; }
+      done++;
+      if (done % 20 === 0 || done === urls.length) setStatus('Saving ' + what + ': ' + done + ' of ' + urls.length, '');
+    }
+  }
+  await Promise.all([worker(), worker(), worker(), worker(), worker(), worker()]);
+  saving = false;
+  if (failed === urls.length) { setStatus('Could not save the map: every download was blocked.', 'bad'); return false; }
+  setStatus(failed ? 'Saved ' + what + ', but ' + failed + ' pieces failed. Try again.' : 'Saved ' + what + '. It now works with no signal.', failed ? 'bad' : 'ok');
+  return failed === 0;
+}
+document.getElementById('save').addEventListener('click', () => {
+  closeSetup();
+  const urls = tilesForView(SAVE_EXTRA_LEVELS);
+  if (urls.length > SAVE_MAX_TILES) { setStatus('Area too big to save at once. Zoom in and save in pieces.', 'bad'); return; }
+  saveUrls(urls, 'this area');
+});
+function tilesForBox(box, lyr) {
+  const out = [];
+  for (let z = box.minZ; z <= Math.min(MAP_BY_ID[lyr].maxZ, box.maxZ); z++) {
+    const a = project(box.north, box.west, z), b = project(box.south, box.east, z), max = Math.pow(2, z) - 1;
+    for (let y = Math.max(0, Math.floor(a.y / 256)); y <= Math.min(max, Math.floor(b.y / 256)); y++)
+      for (let x = Math.max(0, Math.floor(a.x / 256)); x <= Math.min(max, Math.floor(b.x / 256)); x++)
+        out.push(tileUrl(lyr, z, x, y));
+  }
+  return out;
+}
+async function preload() {            // first run with internet: save the home riding area
+  const flag = 'buddy-preload-' + PRELOAD.name;
+  try { if (localStorage.getItem(flag)) return; } catch (e) {}
+  if (!navigator.onLine || !(await tileStore)) return;
+  const ok = await saveUrls(tilesForBox(PRELOAD, 'topo'), 'the ' + PRELOAD.name + ' map');
+  if (ok) { try { localStorage.setItem(flag, '1'); } catch (e) {} }
+  schedule();
+}
+async function preloadTrails() {      // first run with internet: also fetch the trails for the home riding area
+  const flag = 'buddy-trails-' + PRELOAD.name;
+  try { if (localStorage.getItem(flag)) return; } catch (e) {}
+  if (!navigator.onLine) return;
+  const before = trails.length;
+  await findTrails({ s: PRELOAD.south, w: PRELOAD.west, n: PRELOAD.north, e: PRELOAD.east }, 'around ' + PRELOAD.name);
+  if (trails.length > before) { try { localStorage.setItem(flag, '1'); } catch (e) {} }
+}
+
+// ---------- Trails from GPX or KML files ----------
+const dataStore = ('caches' in window) ? caches.open('buddy-data-v1').catch(() => null) : Promise.resolve(null);
+function parseTrails(xmlText) {
+  const doc = new DOMParser().parseFromString(xmlText, 'application/xml');
+  const found = [];
+  const thin = (pts) => { if (pts.length <= 5000) return pts; const step = Math.ceil(pts.length / 5000); return pts.filter((_, i) => i % step === 0 || i === pts.length - 1); };
+  for (const tag of ['trkseg', 'rte']) {
+    for (const seg of doc.getElementsByTagName(tag)) {
+      const pts = [];
+      for (const p of seg.getElementsByTagName(tag === 'rte' ? 'rtept' : 'trkpt')) {
+        const lat = parseFloat(p.getAttribute('lat')), lon = parseFloat(p.getAttribute('lon'));
+        if (isFinite(lat) && isFinite(lon)) pts.push([lat, lon]);
+      }
+      if (pts.length > 1) found.push(thin(pts));
+    }
+  }
+  for (const ls of doc.getElementsByTagName('LineString')) {       // KML
+    const co = ls.getElementsByTagName('coordinates')[0];
+    if (!co) continue;
+    const pts = [];
+    for (const t of co.textContent.trim().split(/\s+/)) {
+      const [lon, lat] = t.split(',').map(parseFloat);
+      if (isFinite(lat) && isFinite(lon)) pts.push([lat, lon]);
+    }
+    if (pts.length > 1) found.push(thin(pts));
+  }
+  return found;
+}
+const fileEl = document.getElementById('file');
+document.getElementById('trails').addEventListener('click', () => fileEl.click());
+fileEl.addEventListener('change', async () => {
+  let added = 0, addedPins = 0;
+  const store = await dataStore;
+  for (const f of fileEl.files) {
+    try {
+      const txt = await f.text();
+      const got = parseTrails(txt);
+      got.forEach((t) => trails.push(t));
+      added += got.length;
+      const pins = waypointsFromFile(txt);
+      pins.forEach((w) => waypoints.push(w)); addedPins += pins.length;
+      if (pins.length) marksChanged();
+      if (got.length && store) await store.put('/__trails/' + encodeURIComponent(f.name), new Response(txt));
+    } catch (e) { /* skip a file we cannot read */ }
+  }
+  fileEl.value = '';
+  refreshChrome();
+  const bits = []; if (added) bits.push(added + ' trail line' + (added === 1 ? '' : 's')); if (addedPins) bits.push(addedPins + ' waypoint' + (addedPins === 1 ? '' : 's'));
+  setStatus(bits.length ? 'Added ' + bits.join(' and ') : 'No trail lines or waypoints found in that file', bits.length ? 'ok' : 'bad');
+  schedule();
+});
+(async function loadSavedTrails() {
+  try {
+    const store = await dataStore;
+    if (!store) return;
+    for (const req of await store.keys()) {
+      if (req.url.indexOf('/__trails/') < 0) continue;
+      const res = await store.match(req);
+      if (!res) continue;
+      const txt = await res.text();
+      if (req.url.slice(-8) === '.geojson') { trailsFromGeojson(JSON.parse(txt)).forEach((t) => trails.push(t)); stateTrails = true; }
+      else if (req.url.slice(-5) === '.json') { trailsFromOverpass(JSON.parse(txt)).forEach((t) => trails.push(t)); osmTrails = true; }
+      else parseTrails(txt).forEach((t) => trails.push(t));
+    }
+    showMapHealth(); schedule();
+  } catch (e) {}
+})();
+
+// ---------- Find snowmobile trails ----------
+// First choice: the State of Maine's own snowmobile trail map (Bureau of Parks and Lands).
+// Second choice, and outside Maine: OpenStreetMap, a free volunteer-made map.
+const MAINE_TRAILS_ITEM = 'fcea1c02be594ac087b4cf3e4a9da438';      // "Statewide Snowmobile Trails - Authoritative"
+let osmTrails = false, stateTrails = false, maineLayerUrl = null;
+
+function askByScript(url, cbParam) {    // second way of asking a server, for browsers that block the first
+  return new Promise((resolve, reject) => {
+    const cb = '__buddy' + Date.now() + Math.floor(Math.random() * 1000);
+    const tag = document.createElement('script');
+    const timer = setTimeout(() => { done(); reject(new Error('timed out')); }, 70000);
+    function done() { clearTimeout(timer); try { delete window[cb]; } catch (e) {} tag.remove(); }
+    window[cb] = (data) => { done(); resolve(data); };
+    tag.onerror = () => { done(); reject(new Error('blocked')); };
+    tag.src = url + (url.indexOf('?') < 0 ? '?' : '&') + cbParam + '=' + cb;
+    document.head.appendChild(tag);
+  });
+}
+async function getJson(url, cbParam) {
+  try {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error('server answered ' + res.status);
+    return await res.json();
+  } catch (e) {
+    return await askByScript(url, cbParam);
+  }
+}
+function thinLine(pts) { if (pts.length <= 5000) return pts; const step = Math.ceil(pts.length / 5000); return pts.filter((_, i) => i % step === 0 || i === pts.length - 1); }
+
+// --- State of Maine trails
+async function maineTrailsFor(box) {
+  if (!maineLayerUrl) {
+    const info = await getJson('https://www.arcgis.com/sharing/rest/content/items/' + MAINE_TRAILS_ITEM + '?f=json', 'callback');
+    if (!info || !info.url) throw new Error(info && info.error ? info.error.message : 'state trail map not found');
+    maineLayerUrl = info.url.replace(/\/+$/, '');
+    if (!/\/\d+$/.test(maineLayerUrl)) maineLayerUrl += '/0';
+  }
+  const feats = [];
+  for (let page = 0; page < 12; page++) {
+    const u = maineLayerUrl + '/query?where=1%3D1&geometry=' + [box.w, box.s, box.e, box.n].join(',') +
+      '&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=*&outSR=4326&f=geojson&resultOffset=' + feats.length;
+    const d = await getJson(u, 'callback');
+    if (d.error) throw new Error(d.error.message || 'state trail server error');
+    const got = d.features || [];
+    feats.push(...got);
+    const more = d.exceededTransferLimit || (d.properties && d.properties.exceededTransferLimit);
+    if (!got.length || !more) break;
+  }
+  return { type: 'FeatureCollection', features: feats };
+}
+function trailsFromGeojson(fc) {
+  const out = [];
+  for (const f of (fc.features || [])) {
+    const g = f.geometry; if (!g) continue;
+    const props = f.properties || {};
+    const closed = Object.keys(props).some((k) => /status|open|clos/i.test(k) && /clos/i.test(String(props[k])));
+    const lines = g.type === 'LineString' ? [g.coordinates] : (g.type === 'MultiLineString' ? g.coordinates : []);
+    for (const ln of lines) {
+      const pts = thinLine(ln.filter((c) => isFinite(c[0]) && isFinite(c[1])).map((c) => [c[1], c[0]]));
+      if (pts.length > 1) { if (closed) pts.closed = true; out.push(pts); }
+    }
+  }
+  return out;
+}
+
+// --- OpenStreetMap trails
+function trailsFromOverpass(data) {
+  const out = [];
+  const line = (g) => { if (g && g.length > 1) out.push(g.map((p) => [p.lat, p.lon])); };
+  for (const el of (data.elements || [])) {
+    if (el.type === 'way') line(el.geometry);
+    if (el.type === 'relation') for (const m of (el.members || [])) if (m.type === 'way') line(m.geometry);
+  }
+  return out;
+}
+async function osmTrailsFor(box) {
+  const b = [box.s, box.w, box.n, box.e].map((v) => v.toFixed(5)).join(',');
+  const q = '[out:json][timeout:60];(relation["route"="snowmobile"](' + b + ');way["snowmobile"~"^(designated|yes|permissive)$"](' + b + '););out geom;';
+  const servers = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
+  let why = '';
+  for (const sv of servers) {
+    try { return await getJson(sv + '?data=' + encodeURIComponent(q), 'jsonp'); } catch (e) { why = (e && e.message) || 'failed'; }
+  }
+  throw new Error(why);
+}
+
+let finding = false;
+async function findTrails(box, where) {
+  if (finding) return;
+  if (!navigator.onLine) { setStatus('Finding trails needs internet. Do this at home on Wi-Fi.', 'bad'); return; }
+  finding = true;
+  const tag = [box.s, box.w, box.n, box.e].map((v) => v.toFixed(4)).join('_');
+  const store = await dataStore;
+  let note = '';
+  try {
+    setStatus('Looking for snowmobile trails ' + where + ' (State of Maine map)...', '');
+    const fc = await maineTrailsFor(box);
+    const got = trailsFromGeojson(fc);
+    if (got.length) {
+      got.forEach((t) => trails.push(t));
+      stateTrails = true; showMapHealth();
+      if (store) await store.put('/__trails/maine-' + tag + '.geojson', new Response(JSON.stringify(fc)));
+      const shut = got.filter((t) => t.closed).length;
+      setStatus('Loaded ' + got.length + ' trail pieces from the State of Maine' + (shut ? ' (' + shut + ' marked closed, shown dashed)' : '') + '. Saved for use with no signal.', 'ok');
+      finding = false; schedule(); return;
+    }
+    note = 'the State of Maine map has no trails in this view';
+  } catch (e) { note = 'State of Maine map: ' + ((e && e.message) || 'failed'); }
+  try {
+    setStatus('Looking for snowmobile trails ' + where + ' (OpenStreetMap)...', '');
+    const data = await osmTrailsFor(box);
+    const got = trailsFromOverpass(data);
+    if (got.length) {
+      got.forEach((t) => trails.push(t));
+      osmTrails = true; showMapHealth();
+      if (store) await store.put('/__trails/osm-' + tag + '.json', new Response(JSON.stringify(data)));
+      setStatus('Loaded ' + got.length + ' trail pieces from OpenStreetMap. Saved for use with no signal.', 'ok');
+    } else {
+      setStatus('No snowmobile trails found here (' + note + '; OpenStreetMap has none either).', 'bad');
+    }
+  } catch (e) {
+    setStatus('Could not load trails. ' + note + '. OpenStreetMap: ' + ((e && e.message) || 'failed') + '.' +
+      (location.protocol === 'https:' ? '' : ' Open the app from its https web address, not from a saved file or a preview.'), 'bad');
+  }
+  finding = false; schedule();
+}
+document.getElementById('osm').addEventListener('click', () => {
+  closeSetup();
+  if (view.z < 8) { setStatus('Zoom in closer first, then tap Find trails.', 'bad'); return; }
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  const c = project(view.lat, view.lon, view.z);
+  const nw = unproject(c.x - w / 2, c.y - h / 2, view.z), se = unproject(c.x + w / 2, c.y + h / 2, view.z);
+  findTrails({ s: se.lat, w: nw.lon, n: nw.lat, e: se.lon }, 'in this view');
+});
+
+document.getElementById('cleartrails').addEventListener('click', async () => {
+  if (!confirm('Remove all trails from the map?')) return;
+  trails.length = 0; stateTrails = false; osmTrails = false;
+  try { const store = await dataStore; if (store) for (const req of await store.keys()) if (req.url.indexOf('/__trails/') >= 0) await store.delete(req); } catch (e) {}
+  try { localStorage.removeItem('buddy-trails-' + PRELOAD.name); } catch (e) {}
+  showMapHealth(); refreshChrome(); schedule(); setStatus('Trails removed.', '');
+});
+
+// ---------- Breadcrumbs: a dotted line of where each rider has been ----------
+const crumbs = new Map();               // 'me' or a radio number -> [[lat, lon, time in seconds], ...]
+let crumbsOn = true, crumbsDirty = false;
+try { crumbsOn = localStorage.getItem('buddy-crumbs-on') !== '0'; } catch (e) {}
+try {
+  const was = JSON.parse(localStorage.getItem('buddy-crumbs') || '{}') || {};
+  Object.keys(was).forEach((k) => { if (Array.isArray(was[k])) crumbs.set(k, was[k]); });
+} catch (e) {}
+function addCrumb(key, lat, lon) {
+  if (!crumbsOn || demoMode) return;
+  key = '' + key;
+  let pts = crumbs.get(key);
+  if (!pts) { pts = []; crumbs.set(key, pts); }
+  const last = pts[pts.length - 1];
+  if (last && distMi({ lat: last[0], lon: last[1] }, { lat, lon }) * 1609 < 15) return;     // only after moving about 50 feet
+  pts.push([Math.round(lat * 1e5) / 1e5, Math.round(lon * 1e5) / 1e5, Math.floor(Date.now() / 1000)]);
+  if (pts.length > 4000) pts.splice(0, 500);
+  crumbsDirty = true;
+}
+function saveCrumbs() {
+  if (!crumbsDirty) return;
+  crumbsDirty = false;
+  const out = {}; crumbs.forEach((pts, k) => { out[k] = pts; });
+  try { localStorage.setItem('buddy-crumbs', JSON.stringify(out)); } catch (e) {}
+}
+setInterval(saveCrumbs, 20000);
+window.addEventListener('pagehide', saveCrumbs);
+function crumbMiles(pts) { let mi = 0; for (let i = 1; i < pts.length; i++) mi += distMi({ lat: pts[i - 1][0], lon: pts[i - 1][1] }, { lat: pts[i][0], lon: pts[i][1] }); return mi; }
+function crumbOwner(key) { return key === 'me' ? null : (riders.get(+key) || { num: +key, name: null, short: null }); }
+function drawCrumbs(toScreen) {
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  crumbs.forEach((pts, key) => {
+    if (pts.length < 2) return;
+    const who = crumbOwner(key);
+    if (who && !inGroup(who)) return;
+    const colour = who ? colorOf(who) : '#FF9A2E';
+    const path = () => {
+      ctx.beginPath();
+      for (let i = 0; i < pts.length; i++) {
+        const p = toScreen(pts[i][0], pts[i][1]);
+        if (i === 0 || pts[i][2] - pts[i - 1][2] > 900) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);   // a long silence starts a new piece
+      }
+    };
+    ctx.setLineDash([]); ctx.strokeStyle = 'rgba(7,10,15,0.5)'; ctx.lineWidth = 7; path(); ctx.stroke();
+    ctx.setLineDash([1, 10]); ctx.strokeStyle = colour; ctx.lineWidth = 5; path(); ctx.stroke();
+    ctx.setLineDash([]);
+  });
+}
+
+// ---------- Waypoints: marked spots, shared with the group over the radios ----------
+const ICONS = [0x1F4CD, 0x26FD, 0x1F354, 0x26A0, 0x1F3E0, 0x1F6D1, 0x2B50, 0x1F17F];   // pin, gas, food, danger, cabin, stop, star, parking
+const QUICK = [['Meet here', 0x1F4CD], ['Gas', 0x26FD], ['Food', 0x1F354], ['Danger', 0x26A0], ['Cabin', 0x1F3E0], ['Stuck', 0x1F6D1]];
+const emoji = (cp) => cp ? String.fromCodePoint(cp) + '️' : '';
+let waypoints = [];                     // [{ id, name, lat, lon, icon, from, t }]
+try { const was = JSON.parse(localStorage.getItem('buddy-waypoints') || '[]'); if (Array.isArray(was)) waypoints = was.filter((w) => w && isFinite(w.lat) && isFinite(w.lon)); } catch (e) {}
+function saveWaypoints() { try { localStorage.setItem('buddy-waypoints', JSON.stringify(waypoints)); } catch (e) {} }
+function marksChanged() { saveWaypoints(); schedule(); if (!setupEl.hidden && currentTab === 'marks') renderMarks(); }
+const newId = () => 1 + Math.floor(Math.random() * 0xFFFFFFFE);
+function putWaypoint(w) {
+  const i = waypoints.findIndex((o) => o.id === w.id);
+  if (i >= 0) waypoints[i] = w; else waypoints.push(w);
+  marksChanged();
+}
+function dropWaypoint(id) { waypoints = waypoints.filter((w) => w.id !== id); marksChanged(); }
+function whoMade(w) { return w.from === 'me' || w.from === myNum ? 'you' : (w.from === 'file' ? 'a file' : nameOf(riders.get(w.from) || { num: w.from, name: null })); }
+
+// writing radio messages (the reader is further up)
+const pbw = {
+  varint(n) { const o = []; n = Math.floor(n); while (n > 127) { o.push((n % 128) | 0x80); n = Math.floor(n / 128); } o.push(n); return o; },
+  tag(f, wt) { return this.varint(f * 8 + wt); },
+  v(f, n) { return [...this.tag(f, 0), ...this.varint(n)]; },
+  f32(f, n) { const b = new Uint8Array(4); new DataView(b.buffer).setUint32(0, n >>> 0, true); return [...this.tag(f, 5), ...b]; },
+  s32(f, n) { const b = new Uint8Array(4); new DataView(b.buffer).setInt32(0, n, true); return [...this.tag(f, 5), ...b]; },
+  bytes(f, arr) { return [...this.tag(f, 2), ...this.varint(arr.length), ...arr]; }
+};
+function waypointMessage(w, expire) {   // ToRadio { packet { to everyone, decoded { WAYPOINT_APP, Waypoint } } }
+  let name = w.name || 'Waypoint', enc = new TextEncoder().encode(name);
+  while (enc.length > 29) { name = name.slice(0, -1); enc = new TextEncoder().encode(name); }   // radios allow 30 bytes
+  const wp = [...pbw.v(1, w.id), ...pbw.s32(2, Math.round(w.lat * 1e7)), ...pbw.s32(3, Math.round(w.lon * 1e7)),
+    ...(expire ? pbw.v(4, expire) : []), ...pbw.bytes(6, [...enc]), ...(w.icon ? pbw.f32(8, w.icon) : [])];
+  const data = [...pbw.v(1, 8), ...pbw.bytes(2, wp)];
+  const pkt = [...pbw.f32(2, 0xFFFFFFFF), ...pbw.bytes(4, data), ...pbw.f32(6, newId()), ...pbw.v(9, 3)];
+  return new Uint8Array(pbw.bytes(1, pkt));
+}
+function sendWaypoint(w, expire) {
+  if (linkState !== 'live' || !chTo) return Promise.resolve(false);
+  const msg = waypointMessage(w, expire);
+  chain = chain.then(() => chTo.writeValue(msg));
+  return chain.then(() => true).catch((e) => { setStatus('Could not send the waypoint: ' + (e && e.message ? e.message : e), 'bad'); return false; });
+}
+function gotWaypoint(bytes, from) {     // a waypoint heard from another radio
+  const w = pbRead(bytes);
+  const id = num(w, 1), la = w[2] && w[2][0], lo = w[3] && w[3][0];
+  if (!id) return;
+  const expire = num(w, 4) || 0, now = Math.floor(Date.now() / 1000);
+  if (expire && expire < now) {         // the sender removed it
+    if (waypoints.some((o) => o.id === id)) { dropWaypoint(id); setStatus('A waypoint was removed by ' + nameOf(rider(from)), ''); }
+    return;
+  }
+  if (!la || !lo || la.wt !== 5 || lo.wt !== 5) return;
+  const nm = first(w, 6);
+  const wp = { id, name: nm ? text(nm) : 'Waypoint', lat: i32(la.v) * 1e-7, lon: i32(lo.v) * 1e-7, icon: num(w, 8) || 0, from, t: now };
+  const isNew = !waypoints.some((o) => o.id === id);
+  putWaypoint(wp);
+  if (from !== myNum) setStatus((isNew ? 'New waypoint from ' : 'Waypoint updated by ') + nameOf(rider(from)) + ': ' + wp.name, 'ok');
+}
+function drawWaypoints(toScreen, w, h) {
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (const wp of waypoints) {
+    const p = toScreen(wp.lat, wp.lon);
+    if (p.x < -60 || p.y < -60 || p.x > w + 60 || p.y > h + 60) continue;
+    ctx.fillStyle = 'rgba(7,10,15,0.5)'; ctx.beginPath(); ctx.arc(p.x, p.y + 3, 22, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(p.x, p.y, 21, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#0B0F14'; ctx.beginPath(); ctx.arc(p.x, p.y, 17.5, 0, Math.PI * 2); ctx.fill();
+    if (wp.icon) { ctx.font = '19px system-ui, sans-serif'; ctx.fillStyle = '#FFFFFF'; ctx.fillText(emoji(wp.icon), p.x, p.y + 1); }
+    else { ctx.fillStyle = '#FF9A2E'; ctx.beginPath(); ctx.arc(p.x, p.y, 7, 0, Math.PI * 2); ctx.fill(); }
+    ctx.font = '700 14px system-ui, sans-serif';
+    const tw = ctx.measureText(wp.name).width + 14;
+    ctx.fillStyle = 'rgba(7,10,15,0.82)'; ctx.fillRect(p.x - tw / 2, p.y + 26, tw, 22);
+    ctx.fillStyle = '#FFFFFF'; ctx.fillText(wp.name, p.x, p.y + 38);
+  }
+}
+function waypointAt(px, py) {           // which waypoint, if any, is under a tap
+  const w = canvas.clientWidth, h = canvas.clientHeight, c0 = project(view.lat, view.lon, view.z);
+  let best = null, bestD = 30;
+  for (const wp of waypoints) {
+    const p = project(wp.lat, wp.lon, view.z), d = Math.hypot(p.x - c0.x + w / 2 - px, p.y - c0.y + h / 2 - py);
+    if (d < bestD) { best = wp; bestD = d; }
+  }
+  return best;
+}
+
+// --- the waypoint box (new waypoint, or one you tapped)
+const wpBox = document.getElementById('wpbox');
+let wpDraft = null, wpShown = null, wpIcon = ICONS[0];
+function paintIcons() {
+  const box = document.getElementById('wpicons'); box.textContent = '';
+  for (const cp of ICONS) {
+    const b = document.createElement('button'); b.className = 'wpicon' + (cp === wpIcon ? ' on' : ''); b.textContent = emoji(cp);
+    b.addEventListener('click', () => { wpIcon = cp; paintIcons(); });
+    box.appendChild(b);
+  }
+}
+function paintWhere() {                 // says where the pin will go, and lets you switch between "me" and the middle of the map
+  const b = document.getElementById('wpwhere'), here = me();
+  if (!wpDraft) return;
+  b.textContent = wpDraft.at === 'me' ? 'Pin goes: where I am now (tap to use the middle of the map)'
+    : (wpDraft.at === 'centre' ? 'Pin goes: the middle of the map' + (here ? ' (tap to use where I am)' : '') : 'Pin goes: the spot you pressed' + (here ? ' (tap to use where I am)' : ''));
+}
+document.getElementById('wpwhere').addEventListener('click', () => {
+  if (!wpDraft) return;
+  const here = me();
+  if (wpDraft.at !== 'me' && here) { wpDraft.lat = here.lat; wpDraft.lon = here.lon; wpDraft.at = 'me'; }
+  else { wpDraft.lat = view.lat; wpDraft.lon = view.lon; wpDraft.at = 'centre'; }
+  paintWhere();
+});
+function dropPinHere() {                // the pin button: no aiming needed
+  const here = me();
+  if (here) openNewWaypoint(here.lat, here.lon, 'me');
+  else { openNewWaypoint(view.lat, view.lon, 'centre'); setStatus('My position is not known yet, so the pin will go in the middle of the map.', ''); }
+}
+document.getElementById('pin').addEventListener('click', dropPinHere);
+function openNewWaypoint(lat, lon, at) {
+  wpDraft = { lat, lon, at: at || 'press' }; wpShown = null; wpIcon = ICONS[0];
+  paintWhere();
+  document.getElementById('wptitle').textContent = 'New waypoint';
+  document.getElementById('wpinfo').textContent = linkState === 'live' ? 'Pick one, or type a name. It can be sent to everyone in the group.' : 'Pick one, or type a name. No radio is connected, so it will stay on this screen.';
+  document.getElementById('wpname').value = '';
+  const q = document.getElementById('wpquick'); q.textContent = '';
+  for (const [name, cp] of QUICK) {
+    const b = document.createElement('button'); b.className = 'btn'; b.textContent = emoji(cp) + ' ' + name;
+    b.addEventListener('click', () => { document.getElementById('wpname').value = name; wpIcon = cp; paintIcons(); });
+    q.appendChild(b);
+  }
+  paintIcons();
+  document.getElementById('wpnew').hidden = false; document.getElementById('wpold').hidden = true;
+  document.getElementById('wpsend').hidden = linkState !== 'live';
+  wpBox.hidden = false;
+}
+function openWaypoint(wp) {
+  wpShown = wp; wpDraft = null;
+  document.getElementById('wptitle').textContent = emoji(wp.icon) + ' ' + wp.name;
+  const here = me();
+  document.getElementById('wpinfo').textContent = 'Marked by ' + whoMade(wp) + (here ? ' · ' + fmtDist(distMi(here, wp)) + ' ' + compass(bearing(here, wp)) + ' of you' : '');
+  document.getElementById('wpnew').hidden = true; document.getElementById('wpold').hidden = false;
+  document.getElementById('wpresend').hidden = linkState !== 'live';
+  document.getElementById('wpdelall').hidden = linkState !== 'live';
+  wpBox.hidden = false;
+}
+function closeWaypointBox() { wpBox.hidden = true; wpDraft = null; wpShown = null; }
+async function saveDraft(send) {
+  if (!wpDraft) return;
+  const wp = { id: newId(), name: document.getElementById('wpname').value.trim() || 'Waypoint', lat: wpDraft.lat, lon: wpDraft.lon, icon: wpIcon, from: 'me', t: Math.floor(Date.now() / 1000) };
+  putWaypoint(wp); closeWaypointBox();
+  if (send) setStatus((await sendWaypoint(wp)) ? 'Waypoint sent to the group: ' + wp.name : 'Saved here. It could not be sent: no radio connected.', 'ok');
+  else setStatus('Waypoint saved on this screen: ' + wp.name, 'ok');
+}
+document.getElementById('wpsend').addEventListener('click', () => saveDraft(true));
+document.getElementById('wpsave').addEventListener('click', () => saveDraft(false));
+document.getElementById('wpcancel').addEventListener('click', closeWaypointBox);
+document.getElementById('wpclose').addEventListener('click', closeWaypointBox);
+wpBox.addEventListener('click', (e) => { if (e.target === wpBox) closeWaypointBox(); });
+document.getElementById('wpresend').addEventListener('click', async () => { const wp = wpShown; closeWaypointBox(); if (wp && await sendWaypoint(wp)) setStatus('Waypoint sent to the group: ' + wp.name, 'ok'); });
+document.getElementById('wpgo').addEventListener('click', () => { const wp = wpShown; closeWaypointBox(); if (wp) goToWaypoint(wp); });
+document.getElementById('wpdel').addEventListener('click', () => { const wp = wpShown; closeWaypointBox(); if (wp) { dropWaypoint(wp.id); setStatus('Waypoint removed from this screen.', ''); } });
+document.getElementById('wpdelall').addEventListener('click', async () => {
+  const wp = wpShown; closeWaypointBox(); if (!wp) return;
+  dropWaypoint(wp.id);
+  setStatus((await sendWaypoint(wp, 1)) ? 'Waypoint removed for the whole group.' : 'Removed here only: no radio connected.', '');
+});
+function goToWaypoint(wp) { setFollow(false); view.lat = wp.lat; view.lon = wp.lon; if (view.z < 13) view.z = 13; if (!setupEl.hidden) closeSetup(); schedule(); }
+
+// --- Setup > Waypoints tab
+function renderMarks() {
+  const box = document.getElementById('marklist'); box.textContent = '';
+  const here = me();
+  if (!waypoints.length) { const p = document.createElement('p'); p.textContent = 'No waypoints yet. Tap the pin button on the map to mark where you are.'; box.appendChild(p); }
+  for (const wp of waypoints.slice().sort((a, b) => b.t - a.t)) {
+    const row = document.createElement('div'); row.className = 'grow';
+    const ic = document.createElement('div'); ic.className = 'swatch'; ic.style.setProperty('--c', '#FFFFFF'); ic.style.cssText += ';display:flex;align-items:center;justify-content:center;font-size:22px'; ic.textContent = emoji(wp.icon);
+    const words = document.createElement('div'); words.style.cssText = 'flex: 1 1 0; min-width: 0';
+    const n = document.createElement('div'); n.className = 'pname'; n.textContent = wp.name;
+    const d = document.createElement('div'); d.className = 'pdetail'; d.textContent = 'By ' + whoMade(wp) + (here ? ' · ' + fmtDist(distMi(here, wp)) + ' ' + compass(bearing(here, wp)) : '');
+    words.append(n, d);
+    const go = document.createElement('button'); go.className = 'tog'; go.style.color = 'var(--text)'; go.textContent = 'Show';
+    go.addEventListener('click', () => goToWaypoint(wp));
+    const more = document.createElement('button'); more.className = 'tog'; more.style.width = '84px'; more.textContent = 'More';
+    more.addEventListener('click', () => openWaypoint(wp));
+    row.append(ic, words, go, more); box.appendChild(row);
+  }
+  const mine = crumbs.get('me') || [];
+  let others = 0; crumbs.forEach((pts, k) => { if (k !== 'me' && pts.length > 1) others++; });
+  document.getElementById('crumbinfo').textContent = mine.length > 1 ? 'My breadcrumbs: ' + fmtDist(crumbMiles(mine)) + (others ? ', plus ' + others + ' buddy trail' + (others === 1 ? '' : 's') : '') : (others ? others + ' buddy trail' + (others === 1 ? '' : 's') + ' recorded' : 'No breadcrumbs yet');
+  const rec = document.getElementById('crumbrec'); rec.textContent = crumbsOn ? 'Recording: on' : 'Recording: off'; rec.classList.toggle('on', crumbsOn);
+}
+document.getElementById('markhere').addEventListener('click', () => { closeSetup(); dropPinHere(); });
+document.getElementById('crumbrec').addEventListener('click', () => { crumbsOn = !crumbsOn; try { localStorage.setItem('buddy-crumbs-on', crumbsOn ? '1' : '0'); } catch (e) {} renderMarks(); });
+document.getElementById('crumbclear').addEventListener('click', () => {
+  if (!confirm('Erase all breadcrumbs (yours and your buddies\') from this screen?')) return;
+  crumbs.clear(); crumbsDirty = true; saveCrumbs(); renderMarks(); schedule(); setStatus('Breadcrumbs erased.', '');
+});
+document.getElementById('markclear').addEventListener('click', () => {
+  if (!confirm('Remove every waypoint from this screen? Your buddies keep theirs.')) return;
+  waypoints = []; marksChanged(); setStatus('Waypoints removed from this screen.', '');
+});
+
+// --- sharing as a file (GPX: opens in Buddy Map, onX, Gaia, Garmin and most map apps)
+const xmlEsc = (s) => ('' + s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+function buildGpx() {
+  let x = '<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Buddy Map" xmlns="http://www.topografix.com/GPX/1/1">\n';
+  for (const wp of waypoints) x += '  <wpt lat="' + wp.lat.toFixed(6) + '" lon="' + wp.lon.toFixed(6) + '"><name>' + xmlEsc(wp.name) + '</name>' + (wp.icon ? '<sym>' + xmlEsc(emoji(wp.icon)) + '</sym>' : '') + '</wpt>\n';
+  crumbs.forEach((pts, key) => {
+    if (pts.length < 2) return;
+    const who = crumbOwner(key);
+    x += '  <trk><name>' + xmlEsc(who ? nameOf(who) + ' breadcrumbs' : 'My breadcrumbs') + '</name><trkseg>\n';
+    for (const p of pts) x += '    <trkpt lat="' + p[0] + '" lon="' + p[1] + '"><time>' + new Date(p[2] * 1000).toISOString() + '</time></trkpt>\n';
+    x += '  </trkseg></trk>\n';
+  });
+  return x + '</gpx>\n';
+}
+document.getElementById('markshare').addEventListener('click', async () => {
+  let any = waypoints.length > 0; crumbs.forEach((pts) => { if (pts.length > 1) any = true; });
+  if (!any) { setStatus('Nothing to share yet: no waypoints or breadcrumbs.', 'bad'); return; }
+  const name = 'sled-ride-' + new Date().toISOString().slice(0, 10) + '.gpx';
+  const file = new File([buildGpx()], name, { type: 'application/gpx+xml' });
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Sled ride' }); return; }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  setStatus('Saved ' + name + ' to this device\'s Downloads.', 'ok');
+});
+function waypointsFromFile(xmlText) {   // waypoints inside a GPX or KML file someone shared
+  const doc = new DOMParser().parseFromString(xmlText, 'application/xml'), out = [];
+  for (const el of doc.getElementsByTagName('wpt')) {
+    const lat = parseFloat(el.getAttribute('lat')), lon = parseFloat(el.getAttribute('lon'));
+    if (!isFinite(lat) || !isFinite(lon)) continue;
+    const nm = el.getElementsByTagName('name')[0], sym = el.getElementsByTagName('sym')[0];
+    const cp = sym && sym.textContent ? sym.textContent.codePointAt(0) : 0;
+    out.push({ id: newId(), name: nm ? nm.textContent.trim().slice(0, 28) : 'Waypoint', lat, lon, icon: cp > 0x2000 ? cp : ICONS[0], from: 'file', t: Math.floor(Date.now() / 1000) });
+  }
+  return out;
+}
+
+// ---------- Demo riders (for checking the layout without a radio) ----------
+document.getElementById('demo').addEventListener('click', () => {
+  demoMode = true;
+  riders.clear(); myNum = 1;
+  const t = Math.floor(Date.now() / 1000);
+  const base = { lat: START_VIEW.lat, lon: START_VIEW.lon };
+  riders.set(1, { num: 1, name: 'Me', short: 'ME', lat: base.lat, lon: base.lon, heard: t });
+  riders.set(2, { num: 2, name: 'Demo rider A', short: 'A', lat: base.lat + 0.004, lon: base.lon + 0.006, heard: t - 20 });
+  riders.set(3, { num: 3, name: 'Demo rider B', short: 'B', lat: base.lat - 0.011, lon: base.lon - 0.004, heard: t - 240 });
+  riders.set(4, { num: 4, name: 'Demo rider C', short: 'C', lat: base.lat + 0.002, lon: base.lon - 0.019, heard: t - 1500 });
+  setStatus('Demo riders (not real)', '');
+  setFollow(true);
+  closeSetup();
+  dataChanged();
+  document.getElementById('fit').click();
+});
+
+// ---------- Opened from the Sled Home screen ----------
+const params = new URLSearchParams(location.search);
+if (params.get('home')) document.getElementById('home').hidden = false;
+let wantGroup = params.get('show') === 'group' && DEF.buddiesFit === true;      // the Buddies button: show the whole group as soon as riders appear
+if (params.get('setup')) openSetup(params.get('setup'));      // the home screen's Settings button lands here
+
+// ---------- Install as a standalone app ----------
+let installEvent = null;
+const installBtn = document.getElementById('install');
+const isInstalled = window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches;
+installBtn.hidden = isInstalled;        // always offered unless already running as an installed app
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvent = e; });
+installBtn.addEventListener('click', async () => {
+  if (!installEvent) {                  // the browser has not offered its own install box: explain the manual way
+    document.getElementById('installhelp').hidden = false;
+    return;
+  }
+  installEvent.prompt();
+  try { await installEvent.userChoice; } catch (e) {}
+  installEvent = null;
+});
+window.addEventListener('appinstalled', () => { installBtn.hidden = true; setStatus('Installed. Look for Buddy Map in your apps.', 'ok'); });
+
+window.addEventListener('resize', schedule);
+window.addEventListener('online', schedule);
+setInterval(() => { renderList(); schedule(); }, 15000);
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+document.getElementById('version').textContent = 'Buddy Map version ' + APP_VERSION + ' \u00b7 ' + APP_DATE;
+renderList(); schedule();
+setTimeout(async () => { await preloadTrails(); await preload(); }, 1500);
+</script>
+</body>
+</html>
