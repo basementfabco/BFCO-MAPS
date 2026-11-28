@@ -145,7 +145,7 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const HOME_VERSION = '2.8';
+const HOME_VERSION = '2.9';
 // The four big buttons. "link" is where each one goes.
 //   A web address or folder opens that page (the Maps and Buddies buttons open the Buddy Map app).
 //   app:<package name> opens an app installed on the screen (the package name is on the app's Play Store page address, after "id=").
@@ -188,7 +188,7 @@ for (const t of TILES) {
     d.innerHTML = '<span class="icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + ICONS.cameras + '</svg></span>' +
       '<span class="words"><span class="big">Cameras</span><span class="sub">Tap to turn on. Record from here.</span></span>' +
       '<video id="camvideo" autoplay muted playsinline></video><span id="camname"></span>' +
-      '<span id="camtools"><button id="camswap" class="camt" hidden>Switch</button><button id="cambig" class="camt">Full screen</button></span>' +
+      '<span id="camtools"><button id="camswap" class="camt" hidden>Switch</button><button id="cambig" class="camt">Full screen</button><button id="camclose" class="camt">Close</button></span>' +
       '<button id="camrec" aria-label="Record"><i></i><span id="camrectext">Record</span></button>';
     tilesEl.appendChild(d);
     continue;
@@ -296,10 +296,16 @@ const frameBox = document.getElementById('framebox'), frame = document.getElemen
 let camStream = null, camList = [], camAt = 0, camRecorder = null, camChunks = [], camStarted = 0, camTicker = null, camCap = null, camKeepGoing = false;
 const camFmt = (ms) => { const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); };
 const camStamp = () => { const d = new Date(), p = (n) => ('0' + n).slice(-2); return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds()); };
-function camName(i) { const l = (camList[i] && camList[i].label) || ''; return /front/i.test(l) ? 'Front' : (/back|rear/i.test(l) ? 'Rear' : 'Camera ' + (i + 1)); }
+function camName(i) {
+  const l = (camList[i] && camList[i].label) || '';
+  const face = camStream && camStream.getVideoTracks()[0] && camStream.getVideoTracks()[0].getSettings().facingMode;
+  if (face === 'environment') return 'Rear'; if (face === 'user') return 'Front';
+  return /front/i.test(l) ? 'Front' : (/back|rear/i.test(l) ? 'Rear' : 'Camera ' + (i + 1));
+}
 async function camOpen(deviceId) {
   const video = { width: { ideal: 1920 }, height: { ideal: 1080 } };
   if (deviceId) video.deviceId = { exact: deviceId };
+  else video.facingMode = { ideal: 'environment' };      // start on the rear (outward-facing) camera when there is one
   return navigator.mediaDevices.getUserMedia({ video, audio: false });
 }
 async function camStart() {
@@ -366,6 +372,15 @@ function camBegin() {
   camPaint();
 }
 function camStop() { camKeepGoing = false; if (camRecorder) camRecorder.stop(); }
+// Close the picture and let go of the camera. A recording in progress is saved first.
+function camClose() {
+  camStop();
+  if (camStream) { camStream.getTracks().forEach((t) => t.stop()); camStream = null; }
+  camVideo.srcObject = null;
+  camTile.classList.remove('live', 'full'); camBig.textContent = 'Full screen';
+  try { localStorage.setItem('sled-cam-closed', '1'); } catch (e) {}       // stay closed next time until the tile is tapped
+}
+document.getElementById('camclose').addEventListener('click', (e) => { e.stopPropagation(); camClose(); });
 async function camToggle() {
   if (camRecorder) { camStop(); return; }
   if (!window.MediaRecorder) { say('This browser cannot record video.'); return; }
@@ -375,10 +390,10 @@ async function camToggle() {
 }
 camRec.addEventListener('click', (e) => { e.stopPropagation(); camToggle(); });
 recPill.addEventListener('click', camStop);
-camTile.addEventListener('click', () => { if (!camStream) camStart(); });
+camTile.addEventListener('click', () => { if (!camStream) { try { localStorage.removeItem('sled-cam-closed'); } catch (e) {} camStart(); } });
 window.addEventListener('pagehide', () => { camKeepGoing = false; if (camRecorder) { try { camRecorder.stop(); } catch (e) {} } });
 if (navigator.permissions && navigator.permissions.query) {       // start the picture by itself only if Chrome already said yes
-  navigator.permissions.query({ name: 'camera' }).then((st) => { if (st.state === 'granted') camStart(); }).catch(() => {});
+  navigator.permissions.query({ name: 'camera' }).then((st) => { let closed = false; try { closed = !!localStorage.getItem('sled-cam-closed'); } catch (e) {} if (st.state === 'granted' && !closed) camStart(); }).catch(() => {});
 }
 
 // While recording, the other screens open on top of this page so the recording is not cut off.
