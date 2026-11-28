@@ -117,7 +117,7 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const HOME_VERSION = '2.3';
+const HOME_VERSION = '2.4';
 // The four big buttons. "link" is where each one goes.
 //   A web address or folder opens that page (the Maps and Buddies buttons open the Buddy Map app).
 //   app:<package name> opens an app installed on the screen (the package name is on the app's Play Store page address, after "id=").
@@ -126,7 +126,7 @@ const TILES = [
   { title: 'Maps + Buddies', sub: 'Trails and where the group is', icon: 'maps',    main: true, link: 'buddy-map/index.html?home=1&show=group' },
   { title: 'Music',          sub: 'Spotify and YouTube Music',     icon: 'music',               link: 'music/index.html' },
   { title: 'Cardo',          sub: 'Helmet headset and intercom',   icon: 'cardo',               link: 'cardo/index.html' },
-  { title: 'Cameras',        sub: 'Front and rear view',           icon: 'cameras',             link: '' }
+  { title: 'Cameras',        sub: 'Live view and recording',           icon: 'cameras',             link: 'cameras/index.html' }
 ];
 // =====================================================================
 const ICONS = {
@@ -159,11 +159,7 @@ for (const t of TILES) {
   const isApp = t.link.indexOf('app:') === 0;
   a.href = !t.link ? '#' : (isApp ? appLink(t.link.slice(4)) : t.link);
   a.addEventListener('click', (e) => {
-    if (t.icon === 'cameras') {          // opens the app you chose on the All apps screen, through Sled Helper
-      e.preventDefault();
-      if (!DEF.cameraPkg) { location.href = 'apps/index.html?pick=cameras'; return; }
-      helperOpen('pkg=' + encodeURIComponent(DEF.cameraPkg)).then((ok) => { if (!ok) say('Could not open ' + (DEF.cameraName || 'the camera app') + '. Is Sled Helper running?'); });
-    }
+    if (false) {}
     else if (!t.link) { e.preventDefault(); say(t.title + ' is not set up yet.'); }
     else if (isApp && !onAndroid) { e.preventDefault(); say(t.title + ' opens an app on the sled screen. It only works there, not on this device.'); }
   });
@@ -171,7 +167,7 @@ for (const t of TILES) {
   ic.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + ICONS[t.icon] + '</svg>';
   const w = document.createElement('span'); w.className = 'words';
   const b = document.createElement('span'); b.className = 'big'; b.textContent = t.title;
-  const s = document.createElement('span'); s.className = 'sub'; s.textContent = t.icon === 'cameras' ? (DEF.cameraName ? 'Opens ' + DEF.cameraName : 'Tap to choose the camera app') : t.sub;
+  const s = document.createElement('span'); s.className = 'sub'; s.textContent = t.sub;
   w.append(b, s); a.append(ic, w); tilesEl.appendChild(a);
 }
 

@@ -5,6 +5,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
+import android.hardware.camera2.CameraCharacteristics;
+import android.hardware.camera2.CameraManager;
 import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
@@ -32,7 +34,7 @@ import java.util.Map;
  * It does not read or keep any notifications.
  */
 public class NowPlayingService extends NotificationListenerService implements LocalServer.Api {
-    public static final String VERSION = "1.4";
+    public static final String VERSION = "1.5";
     public static final String PREFS = "sled";
     public static final String DEFAULT_ORIGIN = "https://bfcomaps.netlify.app";
     static volatile NowPlayingService live;
@@ -121,6 +123,28 @@ public class NowPlayingService extends NotificationListenerService implements Lo
         return "{\"ok\":true,\"lat\":" + l.getLatitude() + ",\"lon\":" + l.getLongitude()
                 + ",\"acc\":" + (l.hasAccuracy() ? Math.round(l.getAccuracy()) : -1)
                 + ",\"age\":" + age + ",\"always\":" + always + "}";
+    }
+
+    // ---------- Cameras: only a list, to learn whether this screen shares its cameras with other apps ----------
+    String camerasJson() {
+        StringBuilder j = new StringBuilder("{\"ok\":true,\"cameras\":[");
+        try {
+            CameraManager cm = (CameraManager) getSystemService(Context.CAMERA_SERVICE);
+            boolean first = true;
+            for (String id : cm.getCameraIdList()) {
+                String facing = "unknown";
+                try {
+                    Integer f = cm.getCameraCharacteristics(id).get(CameraCharacteristics.LENS_FACING);
+                    if (f != null) facing = f == 0 ? "front" : (f == 1 ? "back" : "external");
+                } catch (Exception ignored) { }
+                if (!first) j.append(',');
+                first = false;
+                j.append("{\"id\":\"").append(LocalServer.esc(id)).append("\",\"facing\":\"").append(facing).append("\"}");
+            }
+        } catch (Exception e) {
+            return "{\"ok\":false,\"why\":\"" + LocalServer.esc(String.valueOf(e.getMessage())) + "\"}";
+        }
+        return j.append("]}").toString();
     }
 
     // ---------- Headset and volume ----------
@@ -256,6 +280,7 @@ public class NowPlayingService extends NotificationListenerService implements Lo
         if ("/gps".equals(path)) return LocalServer.Reply.json(gpsJson());
         if ("/apps".equals(path)) return LocalServer.Reply.json(Apps.json(this));
         if ("/audio".equals(path)) return LocalServer.Reply.json(audioJson());
+        if ("/cameras".equals(path)) return LocalServer.Reply.json(camerasJson());
         if ("/vol".equals(path)) {
             AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
             String what = q.get("do");
