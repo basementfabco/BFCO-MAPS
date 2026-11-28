@@ -1,0 +1,34 @@
+plugins {
+    id 'com.android.application'
+}
+android {
+    namespace 'co.basementfab.sledhelper'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'co.basementfab.sledhelper'
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+    }
+    // One fixed signing key kept with the project, so every new build installs over the old one.
+    signingConfigs {
+        shared {
+            storeFile file('sled.keystore')
+            storePassword 'sledhelper'
+            keyAlias 'sled'
+            keyPassword 'sledhelper'
+        }
+    }
+    buildTypes {
+        debug { signingConfig signingConfigs.shared }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}

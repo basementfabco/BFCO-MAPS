@@ -1,0 +1,35 @@
+# Builds the installable Sled Helper app every time the project changes,
+# and publishes it at:  <this project's page>/releases/latest/download/sled-helper.apk
+name: Build Sled Helper
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Build the app
+        run: gradle --no-daemon assembleDebug
+      - name: Name the file
+        run: cp app/build/outputs/apk/debug/app-debug.apk sled-helper.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sled-helper
+          path: sled-helper.apk
+      - name: Publish the download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest sled-helper.apk --title "Sled Helper" --notes "Install this file on the Carpuride screen." --latest

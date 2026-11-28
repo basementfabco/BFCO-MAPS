@@ -1,0 +1,145 @@
+package co.basementfab.sledhelper;
+
+import android.app.Activity;
+import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.provider.Settings;
+import android.view.View;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+/** The one screen of Sled Helper: shows whether it is switched on, and how to switch it on. */
+public class MainActivity extends Activity {
+    private TextView status;
+    private TextView playing;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Runnable tick = new Runnable() {
+        @Override public void run() { refresh(); handler.postDelayed(this, 2000); }
+    };
+
+    private TextView label(String text, float size, int colour) {
+        TextView t = new TextView(this);
+        t.setText(text);
+        t.setTextSize(size);
+        t.setTextColor(colour);
+        t.setPadding(0, 18, 0, 6);
+        return t;
+    }
+
+    private Button button(String text, View.OnClickListener what) {
+        Button b = new Button(this);
+        b.setText(text);
+        b.setTextSize(20);
+        b.setAllCaps(false);
+        b.setMinHeight(130);
+        b.setOnClickListener(what);
+        return b;
+    }
+
+    @Override
+    protected void onCreate(Bundle saved) {
+        super.onCreate(saved);
+        final int white = 0xFFF2F5F7, grey = 0xFFA9B4C0, orange = 0xFFFF9A2E;
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setPadding(48, 36, 48, 48);
+        col.setBackgroundColor(0xFF0B0F14);
+
+        col.addView(label("Sled Helper " + NowPlayingService.VERSION, 30, orange));
+        col.addView(label("Lets the Sled Home screen show and control the music playing in Spotify, YouTube Music or any other music app, and open apps for you. It works with no signal.", 18, grey));
+
+        status = label("", 22, white);
+        col.addView(status);
+        col.addView(button("Step 1: Turn on access for Sled Helper", new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                try { startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)); }
+                catch (Exception e) { startActivity(new Intent(Settings.ACTION_SETTINGS)); }
+            }
+        }));
+        col.addView(label("In the list that opens, switch on Sled Helper. Android calls this \"notification access\"; it is the only way an app is allowed to see what is playing. Sled Helper does not read or keep your notifications.", 16, grey));
+        col.addView(label("If the switch is greyed out and says \"Restricted setting\": tap the button below, tap the three dots at the top right, choose \"Allow restricted settings\", then try Step 1 again.", 16, grey));
+        col.addView(button("Open Sled Helper's app info", new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                Intent i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+                i.setData(Uri.parse("package:" + getPackageName()));
+                try { startActivity(i); } catch (Exception e) { startActivity(new Intent(Settings.ACTION_SETTINGS)); }
+            }
+        }));
+
+        col.addView(label("Step 2: Start some music, then come back here", 22, white));
+        playing = label("", 18, grey);
+        col.addView(playing);
+
+        col.addView(label("Web address allowed to use Sled Helper", 22, white));
+        col.addView(label("Only change this if your Sled Home web address changes.", 16, grey));
+        final EditText origin = new EditText(this);
+        origin.setSingleLine(true);
+        origin.setTextSize(18);
+        origin.setTextColor(white);
+        origin.setText(getSharedPreferences(NowPlayingService.PREFS, Context.MODE_PRIVATE).getString("origin", NowPlayingService.DEFAULT_ORIGIN));
+        col.addView(origin);
+        col.addView(button("Save web address", new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                String text = origin.getText().toString().trim();
+                while (text.endsWith("/")) text = text.substring(0, text.length() - 1);
+                getSharedPreferences(NowPlayingService.PREFS, Context.MODE_PRIVATE).edit().putString("origin", text).apply();
+                origin.setText(text);
+                refresh();
+            }
+        }));
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.setBackgroundColor(0xFF0B0F14);
+        scroll.addView(col);
+        setContentView(scroll);
+    }
+
+    private boolean accessOn() {
+        String on = Settings.Secure.getString(getContentResolver(), "enabled_notification_listeners");
+        return on != null && on.contains(getPackageName());
+    }
+
+    private void refresh() {
+        boolean on = accessOn();
+        NowPlayingService svc = NowPlayingService.live;
+        if (!on) {
+            status.setText("Status: OFF. Do Step 1.");
+            status.setTextColor(0xFFFF8E7A);
+            playing.setText("Waiting for access.");
+        } else if (svc == null) {
+            status.setText("Status: access is on, starting up... If this stays for more than a minute, switch the access off and on again, or restart the screen.");
+            status.setTextColor(0xFFFFC46B);
+            playing.setText("Waiting for the helper to start.");
+        } else {
+            status.setText("Status: ON and ready.");
+            status.setTextColor(0xFF5BE49B);
+            android.media.session.MediaController c = svc.pick();
+            if (c == null) playing.setText("Nothing is playing yet.");
+            else {
+                android.media.MediaMetadata md = c.getMetadata();
+                CharSequence title = md == null ? null : md.getText(android.media.MediaMetadata.METADATA_KEY_TITLE);
+                playing.setText("I can see: " + (title == null ? "(no title)" : title) + "\nfrom " + c.getPackageName() + "\nThat means it is working. Go back to Sled Home and open Music.");
+            }
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        handler.removeCallbacks(tick);
+        handler.post(tick);
+    }
+
+    @Override
+    protected void onPause() {
+        handler.removeCallbacks(tick);
+        super.onPause();
+    }
+}
