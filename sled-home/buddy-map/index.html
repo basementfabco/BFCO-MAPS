@@ -469,6 +469,11 @@
   html[data-skin] #msgbadge, html[data-skin] #dmsgn { font-family: var(--body); }
   html[data-skin] #dmsgn { background: var(--blaze); color: var(--onacc); }
   html[data-skin] #homebar { border-radius: var(--rad-lg); }
+  #pbox { position: absolute; inset: 0; z-index: 25; background: rgba(0,0,0,0.66); display: flex; align-items: center; justify-content: center; padding: 14px; } #pbox[hidden] { display: none; }
+  #pcard { width: min(760px, 100%); max-height: 100%; overflow-y: auto; padding: 22px; border-radius: 16px; background: var(--solid); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px; }
+  #pcard .btn { flex: 1 1 200px; min-height: 64px; font-size: 18px; } #placekinds .btn { flex: 1 1 220px; } #placekinds .btn:not(.on) { color: var(--frost); }
+  html[data-skin] #pcard { border-radius: var(--rad-lg); } html[data-skin] #pcard .btn { font-size: 21px; }
+  html[data-look="daylight"] #pbox { background: rgba(20,28,36,0.5); }
   /* the look picker */
   #lookpick { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
   .lookcard { display: flex; align-items: center; gap: 14px; min-height: 92px; padding: 10px 14px 10px 10px; text-align: left; border-radius: min(var(--rad), 18px); background: var(--surface); border: 1px solid var(--line); color: var(--snow); }
@@ -610,6 +615,13 @@
       <div class="iconpick" id="ricons" hidden></div>
     </div>
   </div>
+  <div id="pbox" hidden>
+    <div id="pcard">
+      <div class="cardbig" id="ptitle"></div>
+      <div class="small" id="pinfo"></div>
+      <div class="row"><button id="pguide" class="btn go">Guide me here</button><button id="ppin" class="btn">Save as a pin</button><button id="pclose" class="btn">Close</button></div>
+    </div>
+  </div>
   <div id="dash" hidden>
     <div id="dtape" aria-hidden="true"><div id="dtapein"></div><div id="dtapemark"></div></div>
     <div id="dspeed"><svg id="dgauge" aria-hidden="true" viewBox="0 0 200 200"><circle id="dgtrack" cx="100" cy="100" r="88" fill="none" stroke-width="9" pathLength="360" stroke-dasharray="270 360" transform="rotate(135 100 100)"/><circle id="dgarc" cx="100" cy="100" r="88" fill="none" stroke-width="9" pathLength="360" stroke-dasharray="0 360" transform="rotate(135 100 100)"/><g id="dgticks"></g><text id="dgnum" x="100" y="122" text-anchor="middle">0</text><text id="dgunit" x="100" y="142" text-anchor="middle">mph</text><text id="dghead" x="100" y="176" text-anchor="middle"></text></svg><b id="dmph">0</b><span>mph</span></div>
@@ -720,6 +732,13 @@
           <div class="row"><button id="osm" class="btn go">Find trails for the area on screen</button><button id="trails" class="btn">Load a GPX or KML trail file</button></div>
           <div class="row"><button id="cleartrails" class="btn warn">Remove all trails</button></div>
         </section>
+        <section class="pane" data-pane="places" hidden>
+          <h2>Places</h2>
+          <div class="card"><div class="cardbig" id="placecount">No places saved yet</div><div class="small">Gas, food, lodging, shelters, parking and more, with town, lake and peak names. Once saved they stay on this screen and work with no signal. Tap a place on the map for its options.</div></div>
+          <div class="row"><button id="placefind" class="btn go">Save places for the area on screen</button><button id="placeclear" class="btn warn">Remove all places</button></div>
+          <div class="stitle2">Show on the map</div>
+          <div id="placekinds" class="row"></div>
+        </section>
         <section class="pane" data-pane="marks" hidden>
           <h2>Pins</h2>
           <p>Tap the pin button on the map to mark a spot. Tap any pin on the map for its options.</p>
@@ -753,7 +772,7 @@
           <div class="card">
             <div class="small"><b>Help and support</b><br><span id="supportline"></span></div>
             <div class="small" style="margin-top: 10px"><b>Your privacy</b><br>Your position, your group, your trails and your waypoints stay on this screen and on your radios. Nothing is sent to us, with one exception you switch on yourself: if you join a Phone group, your name, position, messages and pins pass through the BFCO ride service so that group can see them, and are deleted within a day. The lettering for some looks is fetched once from Google Fonts and then kept on this screen. Map pictures and trails are fetched from the public map services below, which see the area being asked for, as any map website does.</div>
-            <div class="small" style="margin-top: 10px"><b>Map and trail credits</b><br>Topo, satellite, terrain and lidar: U.S. Geological Survey, The National Map and 3D Elevation Program. High-detail aerial: USDA NAIP. New Hampshire aerial: NH GRANIT (not for legal use). Maine aerial: Maine GeoLibrary. Maine snowmobile trails: Maine Bureau of Parks and Lands. Other trails: &copy; OpenStreetMap contributors, openstreetmap.org/copyright. Public land: Bureau of Land Management. Forest trails: USDA Forest Service.</div>
+            <div class="small" style="margin-top: 10px"><b>Map and trail credits</b><br>Topo, satellite, terrain and lidar: U.S. Geological Survey, The National Map and 3D Elevation Program. High-detail aerial: USDA NAIP. New Hampshire aerial: NH GRANIT (not for legal use). Maine aerial: Maine GeoLibrary. Maine snowmobile trails: Maine Bureau of Parks and Lands. Places, place names and other trails: &copy; OpenStreetMap contributors, openstreetmap.org/copyright. Public land: Bureau of Land Management. Forest trails: USDA Forest Service.</div>
             <div class="small" style="margin-top: 10px"><b>Names</b><br>Cardo, Spotify, YouTube Music and Carpuride are trademarks of their owners. This product works with them and is not made, sponsored or endorsed by them.</div>
             <div class="small" style="margin-top: 10px"><b>Use at your own risk</b><br>Provided as is, with no warranty. Not a safety or emergency device. Maps, trails, closures and rider positions may be wrong or out of date.</div>
           </div>
@@ -783,7 +802,7 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '8.0';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '8.1';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 28, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -830,6 +849,7 @@ const OVERLAYS = [
   { id: 'trails',   name: 'Snowmobile trails',      detail: 'The trails you loaded under Trails. Blue = open.', on: true },
   { id: 'crumbs',   name: 'Breadcrumbs',            detail: 'Dotted lines showing where you and your buddies have been.', on: true },
   { id: 'marks',    name: 'Waypoints',              detail: 'Spots you or your buddies have marked.', on: true },
+  { id: 'places',   name: 'Places',                 detail: 'Gas, food, lodging, shelters and more that you saved under Places.', on: true },
   { id: 'shade',    name: 'Hill shading',           detail: 'Whole US. Adds 3D-looking terrain to any map.',     maxZ: 15, blend: 'multiply', alpha: 0.6, credit: 'USGS 3DEP',
     url: US + 'USGSShadedReliefOnly' + TILE },
   { id: 'fineshade', name: 'Fine hill shading (lidar)', detail: 'Whole US. Laser-survey terrain over any map. Sharper than Hill shading, slower.', maxZ: 17, blend: 'multiply', alpha: 0.75, credit: 'USGS 3DEP',
@@ -1495,7 +1515,9 @@ function renderMap() {
   }
   };
   const shown = MAP_BY_ID[layer];
-  if (shown.parts) {
+  const plainPhoto = shown.parts && turned && uprightNames();     // lettering in the map picture would be sideways: leave it off
+  if (plainPhoto) drawTiles(shown.parts[0]);
+  else if (shown.parts) {
     const photo = shown.parts[0], lines = shown.parts[1];
     drawTiles(photo);
     ctx.fillStyle = 'rgba(0,0,0,' + HYBRID_DIM + ')'; ctx.fillRect(0, 0, vw, vh);      // dim the photo so white lettering stands out
@@ -1530,6 +1552,7 @@ function renderMap() {
   }
   if (layersOn.crumbs) drawCrumbs(toScreen);
   drawGuide(toScreen);
+  if (layersOn.places) drawPlaces(toScreen, w, h, plainPhoto || !BAKED_NAMES[layer]);
   if (layersOn.marks) drawWaypoints(toScreen, w, h);
 
   // riders and me: ring in the rider's colour, their icon or initials, and a pointer showing which way they are travelling
@@ -1789,7 +1812,7 @@ document.getElementById('fit').addEventListener('click', () => {
 const setupEl = document.getElementById('setup');
 let currentTab = 'radio';
 // Four tabs; each holds one or more of the old pages, and every heading in a page is a bar that opens its section.
-const TAB_OF = { radio: 'radio', group: 'radio', maps: 'maps', trails: 'maps', marks: 'marks', look: 'defaults', defaults: 'defaults', app: 'defaults' };
+const TAB_OF = { radio: 'radio', group: 'radio', maps: 'maps', trails: 'maps', places: 'maps', marks: 'marks', look: 'defaults', defaults: 'defaults', app: 'defaults' };
 function tabShows(name) { return !setupEl.hidden && TAB_OF[currentTab] === TAB_OF[name]; }
 (function buildSections() {
   document.querySelectorAll('.pane').forEach((pane) => {
@@ -1815,6 +1838,7 @@ function paintPane(name) {
   if (name === 'maps') { buildPicker(); buildLayers(); showStorage(); }
   if (name === 'defaults') buildDefaults();
   if (name === 'look') buildLooks();
+  if (name === 'places') buildPlaceKinds();
   if (name === 'marks') renderMarks();
   if (name === 'app') helperInfo();
 }
@@ -1884,6 +1908,7 @@ const DEFAULT_ROWS = [
   { action: 'home',    name: 'Home area',                     detail: () => DEF.home ? 'Set to a spot you chose.' : 'Rangeley, Maine (built in).', label: 'Use map on screen' },
   { key: 'sharp',      name: 'Map sharpness',                 detail: 'Extra sharp uses finer map pictures: crisper, but lettering is smaller and it loads more.', start: 'auto', opts: () => [['auto', 'Automatic'], ['on', 'Extra sharp'], ['off', 'Standard']] },
   { key: 'headUp',     name: 'Turn the map to face the way I am going', detail: 'While following you. Off keeps north at the top. Tapping the crosshair button twice also switches this.', start: true, opts: () => YESNO },
+  { key: 'upNames',    name: 'Keep names upright when the map turns', detail: 'Photo maps with white roads and names (the hybrids) show the plain photo while turned, and town, lake and place names are drawn upright from your saved Places. Lettering that is part of the Topo map picture cannot be turned.', start: true, opts: () => YESNO },
   { key: 'recenter',   name: 'Go back to me after I touch the map', detail: 'How long the map waits after you slide or zoom it before it returns to you and follows again.', start: 10, opts: () => [[10, 'After 10 seconds'], [20, 'After 20 seconds'], [5, 'After 5 seconds'], [0, 'Never']] },
   { key: 'follow',     name: 'Follow me when the radio connects', detail: 'Keeps the map centred on your sled.',          start: true,   opts: () => YESNO },
   { head: 'Buddies' },
@@ -2087,6 +2112,7 @@ const endTouch = (e) => {
     if (onMe && meAt.d <= riderAt.d) { lastTap = 0; openMe(); }
     else if (who) { lastTap = 0; openRider(who); }
     else if (hit) { lastTap = 0; openWaypoint(hit); }
+    else { const pl = layersOn.places ? placeAt(downAt.x, downAt.y) : null; if (pl) { lastTap = 0; openPlace(pl); } }
   }
   downAt = null;
   fingers.delete(e.pointerId);
@@ -2148,7 +2174,7 @@ document.getElementById('save').addEventListener('click', () => {
   closeSetup();
   const urls = tilesForView(SAVE_EXTRA_LEVELS);
   if (urls.length > SAVE_MAX_TILES) { setStatus('Area too big to save at once. Zoom in and save in pieces.', 'bad'); return; }
-  saveUrls(urls, 'this area');
+  Promise.resolve(saveUrls(urls, 'this area')).then(() => { if (view.z >= 9 && navigator.onLine) findPlaces(viewBox(), true); });
 });
 function tilesForBox(box, lyr) {
   const out = [];
@@ -2528,6 +2554,169 @@ function gotWaypoint(bytes, from) {     // a waypoint heard from another radio
   putWaypoint(wp);
   if (from !== myNum) setStatus((isNew ? 'New waypoint from ' : 'Waypoint updated by ') + nameOf(rider(from)) + ': ' + wp.name, 'ok');
 }
+// ---------- Places: gas, food, lodging and the like, plus town, lake and peak names, saved for use with no signal ----------
+const PLACE_KINDS = [
+  { k: 'gas',     name: 'Gas',               icon: 0x26FD },
+  { k: 'food',    name: 'Food and drink',    icon: 0x1F374 },
+  { k: 'stay',    name: 'Lodging',           icon: 0x1F6CF },
+  { k: 'hut',     name: 'Shelters and huts', icon: 0x1F3E0 },
+  { k: 'park',    name: 'Parking and trailheads', icon: 0x1F17F },
+  { k: 'med',     name: 'Medical',           icon: 0x1F3E5 },
+  { k: 'shop',    name: 'Stores',            icon: 0x1F6D2 },
+  { k: 'fix',     name: 'Sled and repair shops', icon: 0x1F527 },
+  { k: 'camp',    name: 'Campgrounds',       icon: 0x26FA },
+  { k: 'view',    name: 'Viewpoints',        icon: 0x1F4F7, off: true },
+  { k: 'wc',      name: 'Restrooms',         icon: 0x1F6BB, off: true }
+];
+const KIND_BY = {}; PLACE_KINDS.forEach((o, i) => { o.rank = i; KIND_BY[o.k] = o; });
+const BAKED_NAMES = { topo: 1, usgshyb: 1 }; MAPS.forEach((m) => { if (m.parts) BAKED_NAMES[m.id] = 1; });      // maps whose picture already has names printed in it
+const uprightNames = () => DEF.upNames !== false;
+let places = [], placeNames = [], placeIds = new Set(), placesOn = {};
+PLACE_KINDS.forEach((o) => { placesOn[o.k] = !o.off; });
+try { const was = JSON.parse(localStorage.getItem('buddy-places-on') || 'null'); if (was) PLACE_KINDS.forEach((o) => { if (o.k in was) placesOn[o.k] = !!was[o.k]; }); } catch (e) {}
+function viewBox() {
+  const w = canvas.clientWidth, h = canvas.clientHeight, r = Math.hypot(w, h) / 2, c = project(view.lat, view.lon, view.z);      // wide enough whichever way the map is turned
+  const nw = unproject(c.x - r, c.y - r, view.z), se = unproject(c.x + r, c.y + r, view.z);
+  return { s: se.lat, w: nw.lon, n: nw.lat, e: se.lon };
+}
+function placeKind(t) {                 // which of our groups an OpenStreetMap entry belongs to, or '' for none
+  const a = t.amenity, to = t.tourism, sh = t.shop;
+  if (a === 'fuel') return 'gas';
+  if (a === 'restaurant' || a === 'fast_food' || a === 'cafe' || a === 'pub' || a === 'bar') return 'food';
+  if (to === 'hotel' || to === 'motel' || to === 'guest_house' || to === 'chalet' || to === 'hostel') return 'stay';
+  if (a === 'shelter' || to === 'alpine_hut' || to === 'wilderness_hut') return 'hut';
+  if (t.highway === 'trailhead' || a === 'parking') return 'park';
+  if (a === 'hospital' || a === 'clinic') return 'med';
+  if (sh === 'motorcycle' || sh === 'snowmobile' || sh === 'atv' || sh === 'car_repair') return 'fix';
+  if (sh === 'convenience' || sh === 'supermarket' || sh === 'general' || sh === 'outdoor') return 'shop';
+  if (to === 'camp_site') return 'camp';
+  if (to === 'viewpoint') return 'view';
+  if (a === 'toilets') return 'wc';
+  return '';
+}
+function placesFromOverpass(data) {
+  const pts = [], names = [];
+  for (const el of (data.elements || [])) {
+    const t = el.tags || {}, lat = el.lat !== undefined ? el.lat : (el.center && el.center.lat), lon = el.lon !== undefined ? el.lon : (el.center && el.center.lon);
+    if (typeof lat !== 'number' || typeof lon !== 'number') continue;
+    const id = el.type[0] + el.id, name = (t.name || '').slice(0, 60);
+    if (t.place || t.natural === 'peak' || t.natural === 'water') {
+      if (!name) continue;
+      const r = t.place === 'city' || t.place === 'town' ? 1 : (t.place === 'village' ? 2 : (t.place ? 3 : (t.natural === 'peak' ? 4 : 5)));
+      names.push({ id, n: name, lat, lon, r }); continue;
+    }
+    const k = placeKind(t); if (!k) continue;
+    const o = { id, k, n: name, lat, lon };
+    const ph = t.phone || t['contact:phone']; if (ph) o.ph = ('' + ph).slice(0, 24);
+    if (t.opening_hours) o.hrs = ('' + t.opening_hours).slice(0, 80);
+    pts.push(o);
+  }
+  return { pts, names };
+}
+function addPlaces(got) {
+  let added = 0;
+  for (const o of got.pts) { if (placeIds.has(o.id)) continue; placeIds.add(o.id); places.push(o); added++; }
+  for (const o of got.names) { if (placeIds.has(o.id)) continue; placeIds.add(o.id); placeNames.push(o); }
+  placeNames.sort((a, b) => a.r - b.r); places.sort((a, b) => KIND_BY[a.k].rank - KIND_BY[b.k].rank);
+  return added;
+}
+async function savePlaces() {
+  try { const store = await dataStore; if (!store) return false; await store.put('/__places/all.json', new Response(JSON.stringify({ v: 1, p: places, n: placeNames }))); return true; } catch (e) { return false; }
+}
+(async function loadPlaces() {
+  try {
+    const store = await dataStore; if (!store) return;
+    const res = await store.match('/__places/all.json'); if (!res) return;
+    const body = JSON.parse(await res.text());
+    addPlaces({ pts: (body.p || []).filter((o) => KIND_BY[o.k]), names: body.n || [] }); showPlaceCount(); schedule();
+  } catch (e) {}
+})();
+function showPlaceCount() { const el = document.getElementById('placecount'); if (el) el.textContent = places.length ? places.length.toLocaleString() + ' places and ' + placeNames.length.toLocaleString() + ' names saved on this screen' : 'No places saved yet'; }
+let placeFinding = false;
+async function findPlaces(box, quiet) {
+  if (placeFinding) return;
+  if (!navigator.onLine) { if (!quiet) setStatus('Saving places needs internet. Do this at home on Wi-Fi.', 'bad'); return; }
+  placeFinding = true;
+  const b = '(' + [box.s, box.w, box.n, box.e].map((v) => v.toFixed(5)).join(',') + ')';
+  const q = '[out:json][timeout:60];(nwr["amenity"~"^(fuel|restaurant|fast_food|cafe|pub|bar|shelter|hospital|clinic|toilets)$"]' + b + ';nwr["amenity"="parking"]["name"]' + b + ';nwr["highway"="trailhead"]' + b +
+    ';nwr["tourism"~"^(hotel|motel|guest_house|chalet|hostel|camp_site|alpine_hut|wilderness_hut|viewpoint)$"]' + b + ';nwr["shop"~"^(convenience|supermarket|general|outdoor|motorcycle|snowmobile|atv|car_repair)$"]' + b +
+    ';node["place"~"^(city|town|village|hamlet|locality)$"]["name"]' + b + ';node["natural"="peak"]["name"]' + b + ';nwr["natural"="water"]["name"]' + b + ';);out center tags;';
+  const servers = ['https://overpass.private.coffee/api/interpreter', 'https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
+  setStatus('Looking for places in this area (OpenStreetMap)...', '');
+  let data = null, why = '';
+  for (const sv of servers) { try { data = await getJson(sv + '?data=' + encodeURIComponent(q), 'jsonp'); break; } catch (e) { why = (e && e.message) || 'failed'; } }
+  placeFinding = false;
+  if (!data) { setStatus('Could not load places. OpenStreetMap: ' + why + '.', 'bad'); return; }
+  const got = placesFromOverpass(data), fresh = addPlaces(got), kept = await savePlaces();
+  showPlaceCount(); schedule();
+  setStatus(!got.pts.length && !got.names.length ? 'OpenStreetMap has no places listed in this area.' : (fresh ? 'Added ' + fresh + ' places' : 'These places were already on this screen') + '. ' + (kept ? 'Saved for use with no signal: ' + places.length.toLocaleString() + ' in all.' : 'Could not save them on this screen.'), kept || !fresh ? 'ok' : 'bad');
+}
+document.getElementById('placefind').addEventListener('click', () => {
+  closeSetup();
+  if (view.z < 9) { setStatus('Zoom in closer first, then save places.', 'bad'); return; }
+  findPlaces(viewBox(), false);
+});
+document.getElementById('placeclear').addEventListener('click', async () => {
+  if (!confirm('Remove all saved places and names from this screen?')) return;
+  places = []; placeNames = []; placeIds = new Set();
+  try { const store = await dataStore; if (store) await store.delete('/__places/all.json'); } catch (e) {}
+  showPlaceCount(); schedule(); setStatus('Places removed.', '');
+});
+function buildPlaceKinds() {
+  showPlaceCount();
+  const box = document.getElementById('placekinds'); box.textContent = '';
+  for (const o of PLACE_KINDS) {
+    const b = document.createElement('button'), paint = () => { b.className = 'btn' + (placesOn[o.k] ? ' on' : ''); b.textContent = emoji(o.icon) + ' ' + o.name + (placesOn[o.k] ? '' : ': off'); b.setAttribute('aria-pressed', placesOn[o.k] ? 'true' : 'false'); };
+    b.addEventListener('click', () => { placesOn[o.k] = !placesOn[o.k]; try { localStorage.setItem('buddy-places-on', JSON.stringify(placesOn)); } catch (e) {} paint(); schedule(); });
+    paint(); box.appendChild(b);
+  }
+}
+let placeHits = [];                     // what was drawn last, so a tap finds exactly what is on screen
+function drawPlaces(toScreen, w, h, withNames) {
+  placeHits = [];
+  const taken = new Set(), cell = (x, y, s) => Math.floor(x / s) + ':' + Math.floor(y / s);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  if (withNames && view.z >= 8) {       // town, lake and peak names: always upright, whichever way the map is turned
+    for (const o of placeNames) {
+      if (o.r === 2 && view.z < 10) continue; if (o.r >= 3 && view.z < 12) continue;
+      const p = toScreen(o.lat, o.lon); if (p.x < -80 || p.y < -20 || p.x > w + 80 || p.y > h + 20) continue;
+      const key = cell(p.x, p.y, 110), key2 = Math.floor(p.x / 110) + ':' + Math.floor(p.y / 34); if (taken.has('n' + key2)) continue; taken.add('n' + key2);
+      ctx.font = (o.r === 1 ? '700 19px' : (o.r === 2 ? '700 16px' : (o.r >= 4 ? 'italic 600 14px' : '600 14px'))) + ' system-ui, sans-serif';
+      ctx.strokeStyle = 'rgba(7,10,15,0.9)'; ctx.lineWidth = 4; ctx.strokeText(o.n, p.x, p.y);
+      ctx.fillStyle = o.r === 5 ? '#BFE3FF' : '#FFFFFF'; ctx.fillText(o.n, p.x, p.y);
+    }
+  }
+  if (view.z < 11) return;
+  const named = view.z >= 14;
+  for (const o of places) {
+    if (!placesOn[o.k]) continue;
+    const p = toScreen(o.lat, o.lon); if (p.x < -30 || p.y < -30 || p.x > w + 30 || p.y > h + 30) continue;
+    const key = cell(p.x, p.y, named ? 64 : 40); if (taken.has(key)) continue; taken.add(key);
+    ctx.fillStyle = 'rgba(7,10,15,0.9)'; ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(p.x - 16, p.y - 16, 32, 32, 8); else ctx.rect(p.x - 16, p.y - 16, 32, 32); ctx.fill(); ctx.stroke();
+    ctx.font = '18px system-ui, sans-serif'; ctx.fillStyle = '#FFFFFF'; ctx.fillText(emoji(KIND_BY[o.k].icon), p.x, p.y + 1);
+    if (named && o.n) {
+      const words = o.n.length > 22 ? o.n.slice(0, 21) + '…' : o.n;
+      ctx.font = '600 13px system-ui, sans-serif'; ctx.strokeStyle = 'rgba(7,10,15,0.9)'; ctx.lineWidth = 4; ctx.strokeText(words, p.x, p.y + 27); ctx.fillStyle = '#FFFFFF'; ctx.fillText(words, p.x, p.y + 27);
+    }
+    placeHits.push({ o, x: p.x, y: p.y });
+  }
+}
+function placeAt(px, py) { let best = null, bestD = 30; for (const hgt of placeHits) { const d = Math.hypot(hgt.x - px, hgt.y - py); if (d < bestD) { best = hgt.o; bestD = d; } } return best; }
+let placeShown = null;
+function openPlace(o) {
+  placeShown = o; const kind = KIND_BY[o.k], here = me();
+  document.getElementById('ptitle').textContent = emoji(kind.icon) + ' ' + (o.n || kind.name);
+  const bits = [kind.name]; if (here) bits.push(fmtDist(distMi(here, o)) + ' ' + compass(bearing(here, o)) + ' of you'); if (o.ph) bits.push(o.ph); if (o.hrs) bits.push('hours: ' + o.hrs);
+  document.getElementById('pinfo').textContent = bits.join(' · ') + '. From OpenStreetMap: check before you count on it.';
+  document.getElementById('pbox').hidden = false;
+}
+function closePlace() { document.getElementById('pbox').hidden = true; placeShown = null; }
+document.getElementById('pclose').addEventListener('click', closePlace);
+document.getElementById('pbox').addEventListener('click', (e) => { if (e.target.id === 'pbox') closePlace(); });
+document.getElementById('pguide').addEventListener('click', () => { const o = placeShown; closePlace(); if (o) startGuide({ kind: 'spot', lat: o.lat, lon: o.lon, name: o.n || KIND_BY[o.k].name }); });
+document.getElementById('ppin').addEventListener('click', () => { const o = placeShown; closePlace(); if (o) { openNewWaypoint(o.lat, o.lon); const inp = document.getElementById('wpname'); if (inp && o.n) inp.value = o.n.slice(0, 28); } });
+
 function drawWaypoints(toScreen, w, h) {
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   for (const wp of waypoints) {
@@ -3411,7 +3600,7 @@ document.getElementById('meend').addEventListener('click', () => {
 // ---------- Guide me to a rider, a pin, home, or back the way I came ----------
 function startGuide(g) { guide = g; guide.told = false; setFollow(true); const here = me(); if (here) { view.lat = here.lat; view.lon = here.lon; } guidePaint(); schedule(); setStatus('Guiding you to ' + guideName() + '. The arrow shows which way to go.', 'ok'); }
 function stopGuide() { guide = null; document.getElementById('guidebar').hidden = true; schedule(); }
-function guideName() { if (!guide) return ''; if (guide.kind === 'rider') { const r = riders.get(guide.num); return r ? nameOf(r) : 'rider'; } if (guide.kind === 'pin') { const w = waypoints.find((x) => x.id === guide.id); return w ? w.name : 'pin'; } return guide.kind === 'home' ? 'home area' : 'where you started'; }
+function guideName() { if (!guide) return ''; if (guide.kind === 'rider') { const r = riders.get(guide.num); return r ? nameOf(r) : 'rider'; } if (guide.kind === 'pin') { const w = waypoints.find((x) => x.id === guide.id); return w ? w.name : 'pin'; } if (guide.kind === 'spot') return guide.name || 'that place'; return guide.kind === 'home' ? 'home area' : 'where you started'; }
 function backPath() {                   // my own track, from where I am now back to where the ride began
   const pts = ridePoints(), here = me(); if (pts.length < 2 || !here) return null;
   let best = pts.length - 1, bestD = Infinity;
@@ -3428,6 +3617,7 @@ function guideTarget() {                // { lat, lon, miles, path? } or null wh
   if (guide.kind === 'rider') { const r = riders.get(guide.num); if (r && r.lat !== null) t = r; }
   else if (guide.kind === 'pin') t = waypoints.find((x) => x.id === guide.id) || null;
   else if (guide.kind === 'home' && DEF.home) t = DEF.home;
+  else if (guide.kind === 'spot') t = guide;
   return t ? { lat: t.lat, lon: t.lon, miles: distMi(here, t), end: t } : null;
 }
 function guidePaint() {
