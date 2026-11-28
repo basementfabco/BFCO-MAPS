@@ -1,6 +1,11 @@
 package co.basementfab.sledhelper;
 
 import android.app.Activity;
+import android.app.AppOpsManager;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import java.util.List;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
@@ -95,10 +100,65 @@ public class MainActivity extends Activity {
             }
         }));
 
+        // ----- Floating buttons drawn over the screen by other apps -----
+        col.addView(label("Floating button in the way?", 22, white));
+        col.addView(label("Android does not let one app remove another app's floating button. Below are the apps on this screen that are allowed to draw on top of everything. The one that looks like it belongs to the screen maker is the likely one. Tap it, then turn off \"Display over other apps\", or tap Force stop or Disable.", 16, grey));
+        overlayList = new LinearLayout(this);
+        overlayList.setOrientation(LinearLayout.VERTICAL);
+        col.addView(overlayList);
+        col.addView(button("Open the full \"Display over other apps\" list", new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                try { startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)); }
+                catch (Exception e) { startActivity(new Intent(Settings.ACTION_SETTINGS)); }
+            }
+        }));
+
         ScrollView scroll = new ScrollView(this);
         scroll.setBackgroundColor(0xFF0B0F14);
         scroll.addView(col);
         setContentView(scroll);
+    }
+
+    private LinearLayout overlayList;
+
+    /** Lists the apps that may draw over other apps, most likely culprits first. */
+    private void showOverlayApps() {
+        overlayList.removeAllViews();
+        int shown = 0;
+        try {
+            PackageManager pm = getPackageManager();
+            AppOpsManager ops = (AppOpsManager) getSystemService(Context.APP_OPS_SERVICE);
+            List<PackageInfo> all = pm.getInstalledPackages(PackageManager.GET_PERMISSIONS);
+            for (int pass = 0; pass < 2; pass++) {          // pass 0: switched on;  pass 1: allowed to ask but unclear
+                for (final PackageInfo pi : all) {
+                    if (pi.requestedPermissions == null || pi.applicationInfo == null) continue;
+                    if (pi.packageName.equals(getPackageName())) continue;
+                    boolean asks = false;
+                    for (String perm : pi.requestedPermissions) if ("android.permission.SYSTEM_ALERT_WINDOW".equals(perm)) asks = true;
+                    if (!asks) continue;
+                    boolean builtIn = (pi.applicationInfo.flags & ApplicationInfo.FLAG_SYSTEM) != 0;
+                    int mode = AppOpsManager.MODE_DEFAULT;
+                    try { mode = ops.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_SYSTEM_ALERT_WINDOW, pi.applicationInfo.uid, pi.packageName); } catch (Exception ignored) { }
+                    boolean on = mode == AppOpsManager.MODE_ALLOWED;
+                    boolean off = mode == AppOpsManager.MODE_ERRORED || mode == AppOpsManager.MODE_IGNORED;
+                    if (off) continue;
+                    if ((pass == 0) != on) continue;
+                    String name = String.valueOf(pm.getApplicationLabel(pi.applicationInfo));
+                    String line = name + "\n" + pi.packageName + "\n" + (on ? "Switched ON" : "May be on") + (builtIn ? " - came with the screen" : " - installed later");
+                    overlayList.addView(button(line, new View.OnClickListener() {
+                        @Override public void onClick(View v) {
+                            Intent i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+                            i.setData(Uri.parse("package:" + pi.packageName));
+                            try { startActivity(i); } catch (Exception e) { startActivity(new Intent(Settings.ACTION_SETTINGS)); }
+                        }
+                    }));
+                    shown++;
+                }
+            }
+        } catch (Exception e) {
+            overlayList.addView(label("Could not read the list of apps: " + e.getMessage(), 16, 0xFFFF8E7A));
+        }
+        if (shown == 0) overlayList.addView(label("No apps found with that permission. The floating button is probably part of the screen's own system; look for \"Assistive Touch\" in the screen maker's Settings.", 16, 0xFFA9B4C0));
     }
 
     private boolean accessOn() {
@@ -133,6 +193,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        showOverlayApps();
         handler.removeCallbacks(tick);
         handler.post(tick);
     }
