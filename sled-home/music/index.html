@@ -94,9 +94,9 @@
 // The music apps keep their own downloads for no-signal riding; this page stores no music.
 // It talks to the small "Sled Helper" app installed on the screen, because Android does not let a web page
 // see or control other apps directly.
-const VERSION = '2.0';
+const VERSION = '2.1';
 const HELPER = 'http://127.0.0.1:8765';
-const HELPER_DOWNLOAD = '';           // web address of the Sled Helper install file, once it has been built
+const HELPER_DOWNLOAD = 'https://github.com/basementfabco/BFCO-MAPS/releases/latest/download/sled-helper.apk';           // web address of the Sled Helper install file, once it has been built
 let DEF = {};                         // defaults chosen in Settings > Defaults
 try { DEF = JSON.parse(localStorage.getItem('sled-defaults') || '{}') || {}; } catch (e) {}
 const APPS = { spotify: { pkg: 'com.spotify.music', name: 'Spotify' }, ytmusic: { pkg: 'com.google.android.apps.youtube.music', name: 'YouTube Music' } };

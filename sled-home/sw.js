@@ -1,6 +1,6 @@
 // Keeps a copy of the app itself on the device so it opens with no cell signal.
 // The Buddy Map app in the buddy-map folder keeps its own copy.
-const CACHE = 'sled-home-v9';
+const CACHE = 'sled-home-v10';
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'music/index.html', 'cardo/index.html'])).then(() => self.skipWaiting()));
 });
