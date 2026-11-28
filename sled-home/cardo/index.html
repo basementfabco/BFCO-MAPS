@@ -93,6 +93,31 @@
   #cards { flex: 1 1 0; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; align-content: start; }
   #cards .row { grid-column: 1 / -1; }
   .card b { font-size: 21px; } .card span, .card li { font-size: 17px; }
+  :root { --ink: #071318; --surface: #0D1D25; --raised: #142B36; --line: #23424E; --hair: rgba(170,210,225,0.13);
+    --snow: #EEF4F6; --frost: #8FA9B3; --blaze: #FF8A1F; --ok: #58D68D; --warn: #FFB454; --bad: #FF7B6B;
+    --display: "sans-serif-condensed", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;
+    --body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  /* ===== premium pass ===== */
+  :root { --panel: var(--surface); --card: var(--surface); --line: var(--hair); --text: var(--snow); --dim: var(--frost); --accent: var(--blaze); --accent2: var(--blaze); }
+  html, body { background: var(--ink); font-family: var(--body); }
+  :focus-visible { outline: 2px solid var(--blaze); outline-offset: 2px; }
+  #app { gap: 14px; padding: max(16px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); }
+  .rb { width: 64px; height: 64px; border-radius: 14px; background: var(--surface); border: 1px solid var(--hair); } .rb svg { width: 27px; height: 27px; stroke-width: 1.8; }
+  .rb:active, .btn:active, .cb:active { transform: none; background: var(--raised); }
+  h1 { font-family: var(--display); font-size: 40px; font-weight: 700; letter-spacing: -0.3px; line-height: 1; }
+  .btn { height: 62px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); font-size: 18px; font-weight: 600; }
+  .btn.go { background: var(--blaze); color: #111; border-color: transparent; }
+  .segb { border-radius: 12px; background: var(--surface); border: 1px solid var(--line); color: var(--snow); font-weight: 600; } .segb.on { box-shadow: none; }
+  #note { color: #5F7882; font-size: 13px; }
+  .card { border-radius: 14px; background: var(--surface); border: 1px solid var(--hair); padding: 20px 22px; }
+  .card b { font-family: var(--display); font-size: 25px; font-weight: 700; line-height: 1.1; margin-bottom: 8px; }
+  .card span, .card li { font-size: 17px; line-height: 1.5; color: #B4C8D0; }
+  #cards { gap: 12px; }
+  .segb.on { color: var(--snow); }
+  @media (max-width: 700px), (orientation: portrait) {
+    #app { padding: max(10px, env(safe-area-inset-top)) 12px max(8px, env(safe-area-inset-bottom)); gap: 10px; }
+    .rb { width: 50px; height: 50px; border-radius: 12px; } h1 { font-size: 30px; } .card b { font-size: 22px; } .card span, .card li { font-size: 16px; }
+  }
 </style>
 </head>
 <body>
