@@ -363,7 +363,7 @@
             <div class="small" style="margin-top: 10px"><b>Names</b><br>Meshtastic&reg; is a registered trademark of Meshtastic LLC. Cardo, Spotify, YouTube Music and Carpuride are trademarks of their owners. This product works with them and is not made, sponsored or endorsed by them.</div>
             <div class="small" style="margin-top: 10px"><b>Use at your own risk</b><br>Provided as is, with no warranty. Not a safety or emergency device. Maps, trails, closures and rider positions may be wrong or out of date.</div>
           </div>
-          <div class="row"><button id="supportcopy" class="btn">Show details for support</button></div>
+          <div class="row"><button id="supportcopy" class="btn">Show details for support</button><button id="newowner" class="btn warn">Reset for a new owner</button></div>
           <pre id="supporttext" hidden style="white-space: pre-wrap; font: 13px/1.4 monospace; color: var(--frost); margin: 0; -webkit-user-select: text; user-select: text"></pre>
           <div class="card" id="installhelp" hidden><div class="cardbig">Install from the Chrome menu</div><div class="small">Tap the three dots at the top right of Chrome, then "Add to Home screen" or "Install app". If you do not see either, open this page in Chrome itself (not another browser) from its https web address.</div></div>
         </section>
@@ -389,7 +389,7 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '6.0';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '6.1';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 28, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -782,7 +782,8 @@ const view = welcomed ? { lat: START_VIEW.lat, lon: START_VIEW.lon, z: START_VIE
   if (DEF.startAt === 'last') { try { from = JSON.parse(localStorage.getItem('buddy-last-view') || 'null') || from; } catch (e) {} }
   if (from && isFinite(from.lat) && isFinite(from.lon) && isFinite(from.z)) { view.lat = from.lat; view.lon = from.lon; view.z = from.z; }
 }
-function rememberView() { try { localStorage.setItem('buddy-last-view', JSON.stringify({ lat: view.lat, lon: view.lon, z: view.z })); } catch (e) {} }
+let handingOver = false;
+function rememberView() { if (handingOver) return; try { localStorage.setItem('buddy-last-view', JSON.stringify({ lat: view.lat, lon: view.lon, z: view.z })); } catch (e) {} }
 window.addEventListener('pagehide', rememberView);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') rememberView(); });
 let follow = false;         // keep the map centred on me (turns on when the radio connects)
@@ -2186,6 +2187,19 @@ document.getElementById('supportcopy').addEventListener('click', async () => {
   const text = supportInfo(), out = document.getElementById('supporttext');
   out.textContent = text; out.hidden = false;
   try { await navigator.clipboard.writeText(text); setStatus('Copied. Paste it into a message to support.', 'ok'); } catch (e) { setStatus('Shown below. Take a photo of it for support.', ''); }
+});
+// Hand the screen to someone else: forget the group, names, waypoints, breadcrumbs and settings, and show the welcome again.
+// Saved map pictures and trails are kept (they are not personal, and they took time to download).
+document.getElementById('newowner').addEventListener('click', () => {
+  if (!confirm('Reset for a new owner? This forgets the buddy group, names, waypoints, breadcrumbs, home area and settings on this screen, and shows the welcome again. Saved maps and trails are kept. This cannot be undone.')) return;
+  try {
+    const drop = [];
+    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^(buddy-|sled-)/.test(k)) drop.push(k); }
+    drop.forEach((k) => localStorage.removeItem(k));
+  } catch (e) {}
+  crumbsDirty = false;                  // do not write the old breadcrumbs back on the way out
+  handingOver = true;                   // nor the last map position
+  location.replace(location.pathname + '?home=1');
 });
 document.getElementById('supportline').textContent = SUPPORT_NAME + (SUPPORT_URL ? ': ' + SUPPORT_URL.replace(/^https?:\/\//, '') : '');
 
