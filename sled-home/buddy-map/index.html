@@ -263,6 +263,29 @@
   #rbox[hidden] { display: none; }
   #rcard { width: min(760px, 100%); max-height: 100%; overflow-y: auto; padding: 22px; border-radius: 16px; background: var(--solid); border: 1px solid var(--line); box-shadow: 0 20px 60px rgba(0,0,0,0.6); display: flex; flex-direction: column; gap: 12px; }
   #rcard .btn { flex: 1 1 200px; min-height: 64px; font-size: 18px; }
+  /* ---- Setup, reworked for gloves: four big tabs, each a short list of sections that open one at a time ---- */
+  #tabs .stitle { display: none; } #tabs .tab .sm { display: none; }
+  #tabs { gap: 8px; } .tab { height: 76px; font-size: 21px; } .tab svg { width: 28px; height: 28px; }
+  #closeSetup { min-height: 72px; font-size: 21px; }
+  .pane { gap: 10px; } .pane + .pane { margin-top: 10px; }
+  .sechead { width: 100%; min-height: 76px; display: flex; align-items: center; gap: 14px; padding: 0 20px; border-radius: 12px; background: var(--raised); border: 1px solid var(--line); color: var(--snow); font-family: var(--display); font-size: 27px; font-weight: 700; text-align: left; }
+  .sechead::after { content: ""; margin-left: auto; width: 13px; height: 13px; border-right: 3px solid var(--frost); border-bottom: 3px solid var(--frost); transform: rotate(45deg) translate(-3px, -3px); flex-shrink: 0; }
+  .sechead.open { border-color: var(--blaze); background: var(--surface); } .sechead.open::after { transform: rotate(-135deg) translate(-3px, -3px); border-color: var(--blaze); }
+  .secbody { display: flex; flex-direction: column; gap: 14px; padding: 8px 2px 14px; } .secbody[hidden] { display: none; }
+  #setup .btn { min-height: 68px; font-size: 19px; }
+  #setup .tog { min-height: 62px; height: auto; width: 150px; font-size: 18px; } #setup .tog.wide { width: 260px; }
+  #setup .grow { padding: 12px; gap: 14px; min-height: 86px; } #setup .swatch { width: 58px; height: 58px; }
+  #setup .pname { font-size: 20px; } #setup .pdetail { font-size: 15px; }
+  #setup .grow input, .ridein { height: 62px; font-size: 20px; }
+  @media (max-width: 700px) {
+    #tabs { overflow: visible; gap: 6px; } #tabs .tab { flex: 1 1 0; min-width: 0; height: 64px; flex-direction: column; justify-content: center; gap: 3px; padding: 0 2px; font-size: 13px; text-align: center; } #tabs .tab svg { width: 24px; height: 24px; }
+    #tabs .tab span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    #closeSetup { min-height: 64px; font-size: 17px; }
+    .sechead { min-height: 68px; font-size: 22px; padding: 0 16px; }
+    #setup .btn { min-height: 62px; font-size: 17px; } #setup .tog { width: 118px; min-height: 58px; font-size: 16px; } #setup .tog.wide { width: 160px; }
+    #setup .swatch { width: 50px; height: 50px; } #tabs .tab .lg { display: none; } #tabs .tab .sm { display: inline; }
+    #marklist .grow, #crumblist .grow { flex-wrap: wrap; } #marklist .grow > div:nth-child(2), #crumblist .grow > div:nth-child(2) { flex: 1 1 calc(100% - 70px) !important; } #marklist .grow .tog, #crumblist .grow .tog { flex: 1 1 0; width: auto !important; }
+  }
 </style>
 </head>
 <body>
@@ -355,13 +378,10 @@
     <div id="setupbox">
       <div id="tabs">
         <div class="stitle">Setup</div>
-        <button class="tab on" data-tab="radio"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7 17 17l-5 4V3l5 4L7 17"/></svg>Connect</button>
-        <button class="tab" data-tab="group"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 19.500c.5-3.300 2.900-5 6-5s5.500 1.700 6 5"/><circle cx="17.500" cy="9" r="2.300"/><path d="M17.500 14.500c2 0 3.400 1.200 3.800 3.300"/></svg>Buddy group</button>
-        <button class="tab" data-tab="maps"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5 9-5z"/><path d="m3 13 9 5 9-5"/></svg>Maps</button>
-        <button class="tab" data-tab="trails"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20c0-6 5-5 7-8s-1-6 4-8"/><circle cx="5" cy="20" r="1.500"/><circle cx="17" cy="4" r="1.500"/></svg>Trails</button>
-        <button class="tab" data-tab="marks"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.200 7-11.500A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/></svg>Waypoints</button>
-        <button class="tab" data-tab="defaults"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Defaults</button>
-        <button class="tab" data-tab="app"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.500v.5"/></svg>App</button>
+        <button class="tab on" data-tab="radio"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7 17 17l-5 4V3l5 4L7 17"/></svg><span>Group</span></button>
+        <button class="tab" data-tab="maps"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5 9-5z"/><path d="m3 13 9 5 9-5"/></svg><span>Map</span></button>
+        <button class="tab" data-tab="marks"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.200 7-11.500A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/></svg><span class="lg">Pins &amp; tracks</span><span class="sm">Pins</span></button>
+        <button class="tab" data-tab="defaults"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span>Settings</span></button>
         <button id="closeSetup">Done</button>
       </div>
       <div id="panes">
@@ -371,28 +391,28 @@
           <div class="row"><button id="connect" class="btn go">Connect radio</button><button id="disconnect" class="btn warn" hidden>Disconnect</button></div>
           <div class="card"><div class="cardbig" id="posbig">My position: not known yet</div><div class="small" id="possub">The radio's GPS is used when it has one. If not, this screen's GPS is used.</div></div>
           <div class="row"><button id="usegps" class="btn">Use this screen's GPS</button><button id="sharegps" class="btn"></button></div>
-          <p>Every rider needs their own mesh radio, set to the same channel. Riders show up on the map by themselves once their radios report in. No cell signal needed.</p>
-          <h2 style="margin-top: 14px; padding-top: 18px; border-top: 1px solid var(--line)">Phone group</h2>
-          <p>For riders who have a phone but no radio. Everyone who enters the same ride code sees each other on the map and shares messages and pins, wherever there is cell signal or Wi-Fi. This is separate from the radios: radios keep working with no signal, this does not.</p>
+          <p>Riders appear by themselves once their radios are on the same channel. No cell signal needed.</p>
+          <h2>Phone group</h2>
+          <p>For riders with a phone but no radio. Everyone with the same ride code sees each other. Needs cell signal or Wi-Fi.</p>
           <div class="card"><div class="cardbig" id="ridehead">Not in a phone group</div><div class="small" id="ridesub">Enter your name and a ride code, then Join.</div></div>
           <input class="ridein" id="ridename" type="text" maxlength="24" placeholder="Your name" autocomplete="off" aria-label="Your name">
           <input class="ridein" id="ridecode" type="text" maxlength="24" placeholder="Ride code, 6 or more letters" autocomplete="off" autocapitalize="characters" aria-label="Ride code">
           <div class="row"><button id="ridejoin" class="btn go">Join</button><button id="ridenew" class="btn">Make a new code</button><button id="rideleave" class="btn warn" hidden>Leave the phone group</button></div>
-          <p class="small">While you are in a phone group, your name, position, messages and pins pass through the BFCO ride service so the others can see them. Positions are dropped after 6 hours and everything else within a day. Anyone who has the code can join, so share it only with your group. Keep this page open with the screen on: a phone cannot report from a pocket with the screen off.</p>
+          <p class="small">Keep the app open with the screen on. Your name, position, messages and pins pass through the BFCO ride service, and are deleted within a day. Share the code only with your group.</p>
         </section>
         <section class="pane" data-pane="group" hidden>
-          <h2>Buddy group</h2>
-          <p>Pick who is in your group, give them names you will recognise, and tap a colour ring to change it. Riders left out of the group are hidden from the map.</p>
+          <h2>Riders: names and colors</h2>
+          <p>Name each rider and tap the ring to change color. Riders left out are hidden from the map.</p>
           <div class="row"><button id="showall" class="btn">Showing: everyone I hear</button></div>
           <div id="grouplist" style="display: flex; flex-direction: column; gap: 10px"></div>
           <div class="row"><button id="demo" class="btn">Show demo riders</button></div>
         </section>
         <section class="pane" data-pane="maps" hidden>
-          <h2>Maps</h2>
-          <div class="stitle" style="padding: 0">Map to show (pick one)</div>
+          <h2>Map to show</h2>
           <div id="picker"></div>
-          <div class="stitle" style="padding: 8px 0 0">Extra layers on top (switch on or off)</div>
+          <h2>Extra layers</h2>
           <div id="layers" style="display: flex; flex-direction: column; gap: 10px"></div>
+          <h2>Saved maps for no signal</h2>
           <div class="row"><button id="save" class="btn go">Save the area on screen for no-signal use</button></div>
           <div class="card"><div class="small" id="storage">Checking saved space...</div></div>
           <div class="row"><button id="clearmaps" class="btn warn">Delete saved maps</button></div>
@@ -404,30 +424,30 @@
           <div class="row"><button id="cleartrails" class="btn warn">Remove all trails</button></div>
         </section>
         <section class="pane" data-pane="marks" hidden>
-          <h2>Waypoints</h2>
-          <p>Tap the pin button on the map to mark where you are. To mark somewhere else, slide the map until the small cross is on the spot, tap the pin button, and choose the middle of the map. Press and hold also works. With a radio connected, a waypoint can be sent to everyone in the group, and theirs show up here by themselves. Tap a waypoint on the map for more.</p>
+          <h2>Pins</h2>
+          <p>Tap the pin button on the map to mark a spot. Tap any pin on the map for its options.</p>
           <div class="row"><button id="markhere" class="btn go">Mark where I am now</button><button id="markshare" class="btn">Share waypoints and breadcrumbs as a file</button></div>
           <div id="marklist" style="display: flex; flex-direction: column; gap: 10px"></div>
           <div class="row"><button id="markhidemine" class="btn"></button><button id="markclearmine" class="btn warn">Remove my pins</button><button id="markclear" class="btn warn">Remove all waypoints</button></div>
-          <h2 style="margin-top: 10px">Breadcrumbs</h2>
+          <h2>Tracks (breadcrumbs)</h2>
           <div class="card"><div class="cardbig" id="crumbinfo">No breadcrumbs yet</div><div class="small">A dotted line is drawn behind you and behind each buddy as their radios report in, so you can see where everyone has been and find your way back.</div></div>
           <div id="crumblist" style="display: flex; flex-direction: column; gap: 10px"></div>
           <div class="row"><button id="crumbrec" class="btn">Recording: on</button><button id="crumbshare" class="btn">Send my track to the group</button><button id="crumbclear" class="btn warn">Erase all breadcrumbs</button></div>
         </section>
         <section class="pane" data-pane="defaults" hidden>
-          <h2>Defaults</h2>
-          <p>How each part of the sled screen starts up. Tap a button to step through its choices. Changes are kept on this screen.</p>
+          <h2>Start-up choices</h2>
+          <p>Tap a button to step through its choices.</p>
           <div id="defaults" style="display: flex; flex-direction: column; gap: 10px"></div>
         </section>
         <section class="pane" data-pane="app" hidden>
-          <h2>App</h2>
+          <h2>Version and install</h2>
           <div class="card"><div class="cardbig" id="version"></div><div class="small">The number goes up with every update, so you can tell which one is running.</div></div>
           <div class="row"><button id="install" class="btn go">Install as app</button><button id="awake" class="btn">Keep the screen awake</button></div>
-          <div class="stitle" style="padding: 8px 0 0">This screen</div>
+          <h2>Sled screen and helper</h2>
           <div class="row"><button id="stockhome" class="btn">Open the Carpuride's own home screen</button><button id="homechooser" class="btn">Choose which home screen it starts in</button></div>
           <div class="row"><button id="helpermenu" class="btn">Open the Sled Helper menu</button><a id="helperget" class="btn" href="https://github.com/basementfabco/BFCO-MAPS/releases/latest/download/sled-helper.apk" style="display: flex; align-items: center; justify-content: center">Download Sled Helper</a></div>
           <div class="small" id="helperinfo"></div>
-          <div class="stitle" style="padding: 8px 0 0">About</div>
+          <h2>About and help</h2>
           <div class="card">
             <div class="small"><b>Help and support</b><br><span id="supportline"></span></div>
             <div class="small" style="margin-top: 10px"><b>Your privacy</b><br>Your position, your group, your trails and your waypoints stay on this screen and on your radios. Nothing is sent to us, with one exception you switch on yourself: if you join a Phone group, your name, position, messages and pins pass through the BFCO ride service so that group can see them, and are deleted within a day. Map pictures and trails are fetched from the public map services below, which see the area being asked for, as any map website does.</div>
@@ -461,7 +481,7 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '7.0';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '7.1';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 28, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -1308,7 +1328,7 @@ function dataChanged() {
   }
   if (follow && here) { view.lat = here.lat; view.lon = here.lon; if (view.z < 11) view.z = 13; }
   renderList(); schedule();
-  if (!document.getElementById('setup').hidden && currentTab === 'group') renderGroup(false);
+  if (tabShows('group')) renderGroup(false);
   if (wantGroup && typeof params !== 'undefined') {
     let n = 0; riders.forEach((r) => { if (r.num !== myNum && r.lat !== null) n++; });
     if (n && here) { wantGroup = false; document.getElementById('fit').click(); }
@@ -1421,20 +1441,51 @@ document.getElementById('fit').addEventListener('click', () => {
 // ---------- Setup menu ----------
 const setupEl = document.getElementById('setup');
 let currentTab = 'radio';
-function showTab(name) {
-  currentTab = name;
-  document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('on', t.dataset.tab === name));
-  document.querySelectorAll('.pane').forEach((p) => { p.hidden = p.dataset.pane !== name; });
+// Four tabs; each holds one or more of the old pages, and every heading in a page is a bar that opens its section.
+const TAB_OF = { radio: 'radio', group: 'radio', maps: 'maps', trails: 'maps', marks: 'marks', defaults: 'defaults', app: 'defaults' };
+function tabShows(name) { return !setupEl.hidden && TAB_OF[currentTab] === TAB_OF[name]; }
+(function buildSections() {
+  document.querySelectorAll('.pane').forEach((pane) => {
+    const kids = [...pane.children]; let body = null;
+    kids.forEach((el) => {
+      if (el.tagName === 'H2') {
+        const head = document.createElement('button'); head.className = 'sechead'; head.textContent = el.textContent; head.dataset.pane = pane.dataset.pane;
+        body = document.createElement('div'); body.className = 'secbody'; body.hidden = true;
+        pane.replaceChild(head, el); head.after(body);
+        head.addEventListener('click', () => openSection(head, !head.classList.contains('open')));
+      } else if (body) body.appendChild(el);
+    });
+  });
+})();
+function openSection(head, open) {     // one section open at a time, so the page never becomes a long scroll
+  document.querySelectorAll('.sechead').forEach((h) => { const on = open && h === head; h.classList.toggle('open', on); h.nextElementSibling.hidden = !on; });
+  if (!open) return;
+  currentTab = head.dataset.pane; paintPane(currentTab);
+  const box = document.getElementById('panes'); box.scrollTop = Math.max(0, head.offsetTop - box.offsetTop - 6);
+}
+function paintPane(name) {
   if (name === 'group') renderGroup(true);
   if (name === 'maps') { buildPicker(); buildLayers(); showStorage(); }
   if (name === 'defaults') buildDefaults();
   if (name === 'marks') renderMarks();
   if (name === 'app') helperInfo();
+}
+function showTab(name, keepShut) {
+  const second = { phone: 'radio', tracks: 'marks' }[name];      // sections that sit second on their page
+  if (second) { showTab(second, true); openSection(document.querySelectorAll('.pane[data-pane="' + second + '"] .sechead')[1], true); return; }
+  if (!TAB_OF[name]) name = 'radio';
+  currentTab = name;
+  const tab = TAB_OF[name];
+  document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('on', t.dataset.tab === tab));
+  document.querySelectorAll('.pane').forEach((p) => { p.hidden = TAB_OF[p.dataset.pane] !== tab; if (!p.hidden) paintPane(p.dataset.pane); });
+  const first = document.querySelector('.pane[data-pane="' + name + '"] .sechead');
+  document.getElementById('panes').scrollTop = 0;
+  openSection(first, !keepShut);
   refreshChrome();
 }
 function openSetup(tab) { setupEl.hidden = false; showTab(tab || currentTab); }
 function closeSetup() { setupEl.hidden = true; statusEl.classList.remove('low'); renderList(); schedule(); }
-document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => showTab(t.dataset.tab)));
+document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => showTab(t.dataset.tab, true)));      // a tab opens as a short list of bars; tap one to open it
 document.getElementById('menu').addEventListener('click', () => openSetup());
 document.getElementById('pill').addEventListener('click', () => openSetup('radio'));
 document.getElementById('closeSetup').addEventListener('click', closeSetup);
@@ -2042,7 +2093,7 @@ function saveWaypoints() { try { localStorage.setItem('buddy-waypoints', JSON.st
 let hideMine = false; try { hideMine = localStorage.getItem('buddy-hidemine') === '1'; } catch (e) {}
 function isMine(wp) { return wp.from === 'me' || (myNum !== null && wp.from === myNum); }
 function wpVisible(wp) { return !wp.hidden && !(hideMine && isMine(wp)); }
-function marksChanged() { saveWaypoints(); schedule(); if (!setupEl.hidden && currentTab === 'marks') renderMarks(); }
+function marksChanged() { saveWaypoints(); schedule(); if (tabShows('marks')) renderMarks(); }
 const newId = () => 1 + Math.floor(Math.random() * 0xFFFFFFFE);
 function putWaypoint(w) {
   const i = waypoints.findIndex((o) => o.id === w.id);
@@ -2739,7 +2790,7 @@ function storeSharedTrack(tid, from, by, pts, quiet) {
   const d = new Date();
   crumbMeta[key] = { name: by + "'s track, " + d.toLocaleDateString([], { month: 'short', day: 'numeric' }) + ' ' + d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }), from, t: now };
   crumbSaveMeta(); crumbsDirty = true; saveCrumbs(); schedule();
-  if (!setupEl.hidden && currentTab === 'marks') renderMarks();
+  if (tabShows('marks')) renderMarks();
   if (!quiet && isNew) setStatus(by + ' sent their track. It is the dashed line; hide or erase it in Setup, Waypoints.', 'ok');
 }
 document.getElementById('crumbshare').addEventListener('click', async () => {
