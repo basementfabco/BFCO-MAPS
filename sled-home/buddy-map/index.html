@@ -348,7 +348,7 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '5.4';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '5.5';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 27, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -652,7 +652,10 @@ async function helperGps() {
     const r = await (await fetch('http://127.0.0.1:8765/gps', { signal: stop.signal, cache: 'no-store' })).json();
     if (r && r.ok) {
       helperGpsState = 'ok';
-      if (r.age < 30000) { phonePos = { lat: r.lat, lon: r.lon, src: 'helper', at: Date.now() }; dataChanged(); }
+      if (r.age < 30000) {
+        const moved = !phonePos || phonePos.src !== 'helper' || distMi(phonePos, r) * 1609 > 2;      // only redraw after moving a couple of yards
+        if (moved) { phonePos = { lat: r.lat, lon: r.lon, src: 'helper', at: Date.now() }; dataChanged(); } else phonePos.at = Date.now();
+      }
     } else {
       helperGpsState = (r && r.why) || 'none';
       if (helperGpsState !== 'waiting') helperGpsNext = Date.now() + 8000;
@@ -734,6 +737,36 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 let follow = false;         // keep the map centred on me (turns on when the radio connects)
 let layer = 'topo';          // id of the map being shown, from the MAPS list
 const trails = [];          // each trail is an array of [lat, lon]
+// Trails are kept on this screen as one compact file, so they are there with no signal and load fast.
+// The same piece of trail is only ever kept once, however many times an area is searched.
+const trailKeys = new Set();
+let trailSaveTimer = null;
+function trailKey(t) {
+  const a = t[0], b = t[t.length - 1], m = t[t.length >> 1], r = (v) => Math.round(v * 1e4);
+  return t.length + ':' + r(a[0]) + ',' + r(a[1]) + ':' + r(m[0]) + ',' + r(m[1]) + ':' + r(b[0]) + ',' + r(b[1]);
+}
+function addTrails(list, quiet) {       // returns how many were new
+  let added = 0;
+  for (const t of list) {
+    if (!t || t.length < 2) continue;
+    const k = trailKey(t);
+    if (trailKeys.has(k)) continue;
+    trailKeys.add(k); trails.push(t); added++;
+  }
+  if (added && !quiet) { clearTimeout(trailSaveTimer); trailSaveTimer = setTimeout(saveTrails, 600); }
+  return added;
+}
+async function saveTrails() {
+  try {
+    const store = await dataStore;
+    if (!store) return false;
+    const body = { v: 1, state: stateTrails, osm: osmTrails, t: trails.map((t) => { const p = new Array(t.length * 2); for (let i = 0; i < t.length; i++) { p[i * 2] = Math.round(t[i][0] * 1e5); p[i * 2 + 1] = Math.round(t[i][1] * 1e5); } return { c: t.closed ? 1 : 0, p }; }) };
+    await store.put('/__trails/all.json', new Response(JSON.stringify(body)));
+    for (const req of await store.keys()) if (req.url.indexOf('/__trails/') >= 0 && req.url.slice(-9) !== '/all.json') await store.delete(req);   // older, bulkier copies
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+    return true;
+  } catch (e) { return false; }
+}
 const canvas = document.getElementById('map');
 const ctx = canvas.getContext('2d');
 
@@ -833,6 +866,85 @@ function sharpBoost() {
   if (DEF.sharp === 'off') return 0;
   return (window.devicePixelRatio || 1) >= 1.5 ? 1 : 0;
 }
+function prepTrail(t) {                 // where this trail sits on the flat world map (0 to 1 each way), worked out once
+  const n = t.length, xs = new Float64Array(n), ys = new Float64Array(n);
+  let x0 = 2, x1 = -1, y0 = 2, y1 = -1;
+  for (let i = 0; i < n; i++) {
+    const p = project(t[i][0], t[i][1], 0);
+    const x = p.x / 256, y = p.y / 256;
+    xs[i] = x; ys[i] = y;
+    if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+  }
+  t._m = { xs, ys, x0, x1, y0, y1 };
+  return t._m;
+}
+let trailSheet = null;                  // { cv, z, x, y (centre on the flat world map), w, h, count, dpr }
+function paintTrails(g, w, h, cx, cy, z) {   // draw every trail that touches a w-by-h window centred on (cx, cy)
+  const ws = 256 * Math.pow(2, z), ox = w / 2 - cx * ws, oy = h / 2 - cy * ws, pad = 10 / ws;
+  const vx0 = -ox / ws - pad, vx1 = (w - ox) / ws + pad, vy0 = -oy / ws - pad, vy1 = (h - oy) / ws + pad;
+  const open = new Path2D(), shut = new Path2D();
+  let anyOpen = false, anyShut = false;
+  for (const t of trails) {
+    const m = t._m || prepTrail(t);
+    if (m.x1 < vx0 || m.x0 > vx1 || m.y1 < vy0 || m.y0 > vy1) continue;
+    const path = t.closed ? shut : open, xs = m.xs, ys = m.ys, n = xs.length;
+    if (t.closed) anyShut = true; else anyOpen = true;
+    let lx = xs[0] * ws + ox, ly = ys[0] * ws + oy;
+    path.moveTo(lx, ly);
+    for (let i = 1; i < n; i++) {         // points closer together than 2 dots are merged
+      const sx = xs[i] * ws + ox, sy = ys[i] * ws + oy;
+      if (i === n - 1 || Math.abs(sx - lx) + Math.abs(sy - ly) >= 2) { path.lineTo(sx, sy); lx = sx; ly = sy; }
+    }
+  }
+  g.lineJoin = 'round'; g.lineCap = 'round';
+  if (anyOpen) { g.strokeStyle = '#FFFFFF'; g.lineWidth = 7; g.stroke(open); g.strokeStyle = '#1F5FFF'; g.lineWidth = 4; g.stroke(open); }
+  if (anyShut) { g.setLineDash([10, 9]); g.strokeStyle = '#FFFFFF'; g.lineWidth = 7; g.stroke(shut); g.strokeStyle = '#C62828'; g.lineWidth = 4; g.stroke(shut); g.setLineDash([]); }
+}
+function drawTrailSheet(w, h, dpr, c0) {
+  const ws = 256 * Math.pow(2, view.z), cx = c0.x / ws, cy = c0.y / ws;      // where the screen centre sits on the flat world map
+  let sh = trailSheet;
+  const fits = sh && sh.count === trails.length && sh.dpr === dpr && sh.w >= w && sh.h >= h;
+  const sameZoom = fits && Math.abs(sh.z - view.z) < 0.001;
+  const inside = sameZoom && Math.abs(cx - sh.x) * ws <= (sh.w - w) / 2 && Math.abs(cy - sh.y) * ws <= (sh.h - h) / 2;
+  const moving = Date.now() - lastMove < 200;
+  if (!inside && !(fits && moving)) {     // make a fresh sheet (not while the map is mid-move: the old one is stretched for a moment instead)
+    const sw = Math.round(w * 1.5), shh = Math.round(h * 1.5);
+    const cv = (sh && sh.cv) || document.createElement('canvas');
+    if (cv.width !== Math.round(sw * dpr) || cv.height !== Math.round(shh * dpr)) { cv.width = Math.round(sw * dpr); cv.height = Math.round(shh * dpr); }
+    const g = cv.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, sw, shh);
+    paintTrails(g, sw, shh, cx, cy, view.z);
+    sh = trailSheet = { cv, z: view.z, x: cx, y: cy, w: sw, h: shh, count: trails.length, dpr };
+  }
+  const k = Math.pow(2, view.z - sh.z), sws = 256 * Math.pow(2, sh.z);          // slide (and, mid-zoom, stretch) the sheet into place
+  const left = w / 2 - (cx - sh.x) * sws * k - sh.w / 2 * k, top = h / 2 - (cy - sh.y) * sws * k - sh.h / 2 * k;
+  ctx.drawImage(sh.cv, left, top, sh.w * k, sh.h * k);
+}
+// Hybrid maps: the white lines-and-names picture and its dark edge are made once per map square and kept,
+// instead of being recalculated every time the map is redrawn.
+function face(rec, kind) {
+  if (!rec || !rec.img) return null;
+  if (rec[kind]) return rec[kind];
+  const size = kind === 'dark' ? 128 : 256;
+  const cv = document.createElement('canvas'); cv.width = cv.height = size;
+  const c = cv.getContext('2d');
+  if (kind === 'dark') {
+    c.fillStyle = '#FFFFFF'; c.fillRect(0, 0, size, size);
+    c.filter = 'grayscale(1) contrast(4) blur(' + (HYBRID_OUTLINE / 2) + 'px)';
+    c.globalCompositeOperation = 'multiply';
+    c.drawImage(rec.img, 0, 0, size, size); c.drawImage(rec.img, 0, 0, size, size);
+  } else {
+    c.fillStyle = '#000000'; c.fillRect(0, 0, size, size);
+    c.filter = 'grayscale(1) invert(1) contrast(4) brightness(1.4)';
+    c.drawImage(rec.img, 0, 0, size, size);
+    if (HYBRID_BOLD) {                  // thicken thin lettering
+      const o = HYBRID_BOLD; c.globalCompositeOperation = 'lighten';
+      c.drawImage(rec.img, o, 0, size, size); c.drawImage(rec.img, -o, 0, size, size); c.drawImage(rec.img, 0, o, size, size); c.drawImage(rec.img, 0, -o, size, size);
+    }
+  }
+  rec[kind] = cv;
+  return cv;
+}
 // ---------- Drawing the map ----------
 let pending = false;
 function schedule() { if (!pending) { pending = true; requestAnimationFrame(() => { pending = false; renderMap(); }); } }
@@ -849,8 +961,10 @@ function renderMap() {
 
   // map pictures
   ctx.imageSmoothingEnabled = true;
-  const drawTiles = (lyr, ox, oy) => {
+  const drawTiles = (lyr, ox, oy, kind) => {
   ox = ox || 0; oy = oy || 0;
+  const pic = kind ? (r) => face(r, kind) : (r) => r.img;
+  const unit = kind === 'dark' ? 0.5 : 1;                  // the dark-edge version is kept at half size
   const tz = Math.min(Math.round(view.z) + sharpBoost(), MAP_BY_ID[lyr].maxZ), scale = Math.pow(2, view.z - tz), size = 256 * scale;
   const c = project(view.lat, view.lon, tz);
   const left = c.x - w / 2 / scale, top = c.y - h / 2 / scale;
@@ -863,7 +977,7 @@ function renderMap() {
       if (tx < 0 || tx > maxIndex) continue;
       const dx = (tx * 256 - left) * scale + ox, dy = (ty * 256 - top) * scale + oy;
       const rec = touchTile(lyr, tz, tx, ty);
-      if (rec.img) { ctx.drawImage(rec.img, dx, dy, size + 0.5, size + 0.5); continue; }
+      if (rec.img) { ctx.drawImage(pic(rec), dx, dy, size + 0.5, size + 0.5); continue; }
       // not available yet: stretch a wider-area picture if we have one
       let filled = false;
       for (let up = 1; up <= 5 && tz - up >= 0; up++) {
@@ -871,8 +985,8 @@ function renderMap() {
         // while the real picture is still loading just look for a parent; once it has failed, go and fetch one
         const parent = rec.loading ? mem.get(lyr + '/' + pz + '/' + px + '/' + py) : touchTile(lyr, pz, px, py);
         if (parent && parent.img) {
-          const sub = 256 / f;
-          ctx.drawImage(parent.img, (tx - px * f) * sub, (ty - py * f) * sub, sub, sub, dx, dy, size + 0.5, size + 0.5);
+          const sub = 256 / f * unit;
+          ctx.drawImage(pic(parent), (tx - px * f) * sub, (ty - py * f) * sub, sub, sub, dx, dy, size + 0.5, size + 0.5);
           filled = true; break;
         }
         if (parent && parent.loading) break;
@@ -881,7 +995,7 @@ function renderMap() {
         const half = size / 2;
         for (let k = 0; k < 4; k++) {
           const kid = mem.get(lyr + '/' + (tz + 1) + '/' + (tx * 2 + (k & 1)) + '/' + (ty * 2 + (k >> 1)));
-          if (kid && kid.img) ctx.drawImage(kid.img, dx + (k & 1) * half, dy + (k >> 1) * half, half + 0.5, half + 0.5);
+          if (kid && kid.img) ctx.drawImage(pic(kid), dx + (k & 1) * half, dy + (k >> 1) * half, half + 0.5, half + 0.5);
         }
       }
     }
@@ -893,20 +1007,9 @@ function renderMap() {
     drawTiles(photo);
     ctx.fillStyle = 'rgba(0,0,0,' + HYBRID_DIM + ')'; ctx.fillRect(0, 0, w, h);      // dim the photo so white lettering stands out
     if ('filter' in ctx) {
-      const quick = Date.now() - lastMove < 180;            // while the map is moving, skip the costly finishing passes
-      if (HYBRID_OUTLINE && !quick) {                                   // dark soft edge behind every line and name
-        ctx.filter = 'grayscale(1) contrast(4) blur(' + HYBRID_OUTLINE + 'px)';
-        ctx.globalCompositeOperation = 'multiply';
-        drawTiles(lines); drawTiles(lines);
-      }
-      ctx.filter = 'grayscale(1) invert(1) contrast(4) brightness(1.4)';   // topo map as bright white lines and names on black
+      if (HYBRID_OUTLINE) { ctx.globalCompositeOperation = 'multiply'; drawTiles(lines, 0, 0, 'dark'); }   // dark soft edge behind every line and name
       ctx.globalCompositeOperation = 'screen';                // black adds nothing, white shows over the photo
-      drawTiles(lines);
-      if (HYBRID_BOLD && !quick) {                                      // draw again, nudged, to thicken thin lettering
-        const o = HYBRID_BOLD;
-        drawTiles(lines, o, 0); drawTiles(lines, 0, o); drawTiles(lines, -o, 0); drawTiles(lines, 0, -o);
-      }
-      ctx.filter = 'none';
+      drawTiles(lines, 0, 0, 'white');
     } else {
       ctx.globalCompositeOperation = 'multiply';
       drawTiles(lines);
@@ -923,24 +1026,9 @@ function renderMap() {
   const c0 = project(view.lat, view.lon, view.z);
   const toScreen = (lat, lon) => { const p = project(lat, lon, view.z); return { x: p.x - c0.x + w / 2, y: p.y - c0.y + h / 2 }; };
 
-  // trails: open ones solid blue, ones the state marks closed as red dashes
-  if (trails.length && layersOn.trails) {
-    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-    const stroke = (wanted, colour, width) => {
-      ctx.strokeStyle = colour; ctx.lineWidth = width;
-      for (const t of trails) {
-        if (!!t.closed !== wanted) continue;
-        ctx.beginPath();
-        for (let i = 0; i < t.length; i++) {
-          const p = toScreen(t[i][0], t[i][1]);
-          if (i) ctx.lineTo(p.x, p.y); else ctx.moveTo(p.x, p.y);
-        }
-        ctx.stroke();
-      }
-    };
-    stroke(false, '#FFFFFF', 7); stroke(false, '#1F5FFF', 4);
-    ctx.setLineDash([10, 9]); stroke(true, '#FFFFFF', 7); stroke(true, '#C62828', 4); ctx.setLineDash([]);
-  }
+  // trails: drawn once onto a spare sheet a bit bigger than the screen, then that sheet is simply slid around
+  // while you drag. It is redrawn only when the zoom changes, you slide past its edge, or the trails change.
+  if (trails.length && layersOn.trails) drawTrailSheet(w, h, dpr, c0);
 
   if (!follow) {
     ctx.strokeStyle = 'rgba(7,10,15,0.7)'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(w / 2 - 12, h / 2); ctx.lineTo(w / 2 + 12, h / 2); ctx.moveTo(w / 2, h / 2 - 12); ctx.lineTo(w / 2, h / 2 + 12); ctx.stroke();
@@ -1052,7 +1140,7 @@ function refreshChrome() {
   document.getElementById('posbig').textContent = 'My position: ' + (mine && mine.lat !== null ? 'from the radio' : (phonePos ? "from this screen's GPS" + (phonePos.src === 'helper' ? ' (through Sled Helper)' : '') : 'not known yet'));
   document.getElementById('possub').textContent = (mine && mine.lat !== null) || phonePos ? "The radio's GPS is used when it has one. If not, this screen's GPS is used." : (gpsHelp() || "The radio's GPS is used when it has one. If not, this screen's GPS is used, through Chrome or the Sled Helper app.");
   const open = trails.filter((t) => !t.closed).length, shut = trails.length - open;
-  document.getElementById('trailcount').textContent = trails.length ? trails.length + ' trail pieces loaded' + (shut ? ' (' + shut + ' marked closed)' : '') : 'No trails loaded';
+  document.getElementById('trailcount').textContent = trails.length ? trails.length + ' trail pieces saved on this screen' + (shut ? ' (' + shut + ' marked closed)' : '') : 'No trails saved yet';
 }
 let wantMe = (DEF.startAt === undefined || DEF.startAt === 'me');     // jump to my position the first time it is known
 function dataChanged() {
@@ -1494,12 +1582,10 @@ fileEl.addEventListener('change', async () => {
     try {
       const txt = await f.text();
       const got = parseTrails(txt);
-      got.forEach((t) => trails.push(t));
-      added += got.length;
+      added += addTrails(got);
       const pins = waypointsFromFile(txt);
       pins.forEach((w) => waypoints.push(w)); addedPins += pins.length;
       if (pins.length) marksChanged();
-      if (got.length && store) await store.put('/__trails/' + encodeURIComponent(f.name), new Response(txt));
     } catch (e) { /* skip a file we cannot read */ }
   }
   fileEl.value = '';
@@ -1512,16 +1598,27 @@ fileEl.addEventListener('change', async () => {
   try {
     const store = await dataStore;
     if (!store) return;
-    for (const req of await store.keys()) {
-      if (req.url.indexOf('/__trails/') < 0) continue;
-      const res = await store.match(req);
-      if (!res) continue;
-      const txt = await res.text();
-      if (req.url.slice(-8) === '.geojson') { trailsFromGeojson(JSON.parse(txt)).forEach((t) => trails.push(t)); stateTrails = true; }
-      else if (req.url.slice(-5) === '.json') { trailsFromOverpass(JSON.parse(txt)).forEach((t) => trails.push(t)); osmTrails = true; }
-      else parseTrails(txt).forEach((t) => trails.push(t));
+    const all = await store.match('/__trails/all.json');
+    if (all) {
+      const body = await all.json();
+      stateTrails = !!body.state; osmTrails = !!body.osm;
+      addTrails(body.t.map((o) => { const t = new Array(o.p.length / 2); for (let i = 0; i < t.length; i++) t[i] = [o.p[i * 2] / 1e5, o.p[i * 2 + 1] / 1e5]; if (o.c) t.closed = true; return t; }), true);
+    } else {                            // copies saved by older versions: read them once, then keep the compact file
+      let old = 0;
+      for (const req of await store.keys()) {
+        if (req.url.indexOf('/__trails/') < 0) continue;
+        const res = await store.match(req);
+        if (!res) continue;
+        const txt = await res.text(); old++;
+        try {
+          if (req.url.slice(-8) === '.geojson') { addTrails(trailsFromGeojson(JSON.parse(txt)), true); stateTrails = true; }
+          else if (req.url.slice(-5) === '.json') { addTrails(trailsFromOverpass(JSON.parse(txt)), true); osmTrails = true; }
+          else addTrails(parseTrails(txt), true);
+        } catch (e) {}
+      }
+      if (old) await saveTrails();
     }
-    showMapHealth(); schedule();
+    showMapHealth(); refreshChrome(); schedule();
   } catch (e) {}
 })();
 
@@ -1624,11 +1721,12 @@ async function findTrails(box, where) {
     const fc = await maineTrailsFor(box);
     const got = trailsFromGeojson(fc);
     if (got.length) {
-      got.forEach((t) => trails.push(t));
+      const fresh = addTrails(got, true);
       stateTrails = true; showMapHealth();
-      if (store) await store.put('/__trails/maine-' + tag + '.geojson', new Response(JSON.stringify(fc)));
+      const kept = await saveTrails();
       const shut = got.filter((t) => t.closed).length;
-      setStatus('Loaded ' + got.length + ' trail pieces from the State of Maine' + (shut ? ' (' + shut + ' marked closed, shown dashed)' : '') + '. Saved for use with no signal.', 'ok');
+      setStatus((fresh ? 'Added ' + fresh + ' new trail pieces' : 'These trails were already on this screen') + ' (State of Maine' + (shut ? ', ' + shut + ' marked closed' : '') + '). ' + (kept ? 'Saved on this screen: ' + trails.length + ' pieces in all.' : 'Could not save them on this screen.'), kept ? 'ok' : 'bad');
+      refreshChrome();
       finding = false; schedule(); return;
     }
     note = 'the State of Maine map has no trails in this view';
@@ -1638,10 +1736,11 @@ async function findTrails(box, where) {
     const data = await osmTrailsFor(box);
     const got = trailsFromOverpass(data);
     if (got.length) {
-      got.forEach((t) => trails.push(t));
+      const fresh = addTrails(got, true);
       osmTrails = true; showMapHealth();
-      if (store) await store.put('/__trails/osm-' + tag + '.json', new Response(JSON.stringify(data)));
-      setStatus('Loaded ' + got.length + ' trail pieces from OpenStreetMap. Saved for use with no signal.', 'ok');
+      const kept = await saveTrails();
+      setStatus((fresh ? 'Added ' + fresh + ' new trail pieces' : 'These trails were already on this screen') + ' (OpenStreetMap). ' + (kept ? 'Saved on this screen: ' + trails.length + ' pieces in all.' : 'Could not save them on this screen.'), kept ? 'ok' : 'bad');
+      refreshChrome();
     } else {
       setStatus('No snowmobile trails found here (' + note + '; OpenStreetMap has none either).', 'bad');
     }
@@ -1662,7 +1761,7 @@ document.getElementById('osm').addEventListener('click', () => {
 
 document.getElementById('cleartrails').addEventListener('click', async () => {
   if (!confirm('Remove all trails from the map?')) return;
-  trails.length = 0; stateTrails = false; osmTrails = false;
+  trails.length = 0; trailSheet = null; trailKeys.clear(); clearTimeout(trailSaveTimer); stateTrails = false; osmTrails = false;
   try { const store = await dataStore; if (store) for (const req of await store.keys()) if (req.url.indexOf('/__trails/') >= 0) await store.delete(req); } catch (e) {}
   try { localStorage.removeItem('buddy-trails-' + PRELOAD.name); } catch (e) {}
   showMapHealth(); refreshChrome(); schedule(); setStatus('Trails removed.', '');
@@ -1704,15 +1803,15 @@ function drawCrumbs(toScreen) {
     const who = crumbOwner(key);
     if (who && !inGroup(who)) return;
     const colour = who ? colorOf(who) : '#FF8A1F';
-    const path = () => {
-      ctx.beginPath();
-      for (let i = 0; i < pts.length; i++) {
-        const p = toScreen(pts[i][0], pts[i][1]);
-        if (i === 0 || pts[i][2] - pts[i - 1][2] > 900) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);   // a long silence starts a new piece
-      }
-    };
-    ctx.setLineDash([]); ctx.strokeStyle = 'rgba(7,10,15,0.5)'; ctx.lineWidth = 7; path(); ctx.stroke();
-    ctx.setLineDash([1, 10]); ctx.strokeStyle = colour; ctx.lineWidth = 5; path(); ctx.stroke();
+    const line = new Path2D();
+    let lx = 0, ly = 0;
+    for (let i = 0; i < pts.length; i++) {
+      const p = toScreen(pts[i][0], pts[i][1]);
+      if (i === 0 || pts[i][2] - pts[i - 1][2] > 900) { line.moveTo(p.x, p.y); lx = p.x; ly = p.y; }   // a long silence starts a new piece
+      else if (i === pts.length - 1 || Math.abs(p.x - lx) + Math.abs(p.y - ly) >= 3) { line.lineTo(p.x, p.y); lx = p.x; ly = p.y; }
+    }
+    ctx.setLineDash([]); ctx.strokeStyle = 'rgba(7,10,15,0.5)'; ctx.lineWidth = 7; ctx.stroke(line);
+    ctx.setLineDash([1, 10]); ctx.strokeStyle = colour; ctx.lineWidth = 5; ctx.stroke(line);
     ctx.setLineDash([]);
   });
 }
