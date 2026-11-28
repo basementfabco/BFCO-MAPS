@@ -56,7 +56,7 @@
   .tile.main .sub { font-size: 19px; margin-top: 6px; color: #B4C8D0; }
 
   /* utility row: one bar, four parts */
-  #bar { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: var(--surface); border: 1px solid var(--hair); border-radius: 14px; overflow: hidden; }
+  #bar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: var(--surface); border: 1px solid var(--hair); border-radius: 14px; overflow: hidden; }
   .barbtn { height: 64px; display: flex; align-items: center; justify-content: center; font-size: 19px; font-weight: 500; text-align: center; color: var(--snow); border-left: 1px solid var(--hair); }
   .barbtn:first-child { border-left: 0; }
   #foot { text-align: center; font-size: 13px; color: #5F7882; min-height: 16px; }
@@ -77,7 +77,7 @@
     .tile { padding: 0 16px; gap: 14px; } .tile.main { grid-row: auto; padding: 18px; } .tile.main::after { left: 18px; }
     .tile.main .big { font-size: 40px; } .tile.main .sub { font-size: 16px; }
     .big { font-size: 25px; } .sub { font-size: 14px; } .icon, .icon svg { width: 32px; height: 32px; }
-    .barbtn { height: 54px; font-size: 13px; padding: 0 2px; line-height: 1.15; }
+    .barbtn { height: 54px; font-size: 14px; }
   }
   @media (prefers-reduced-motion: reduce) { #dim { transition: none; } }
 </style>
@@ -90,7 +90,6 @@
   </div>
   <div id="tiles"></div>
   <div id="bar">
-    <a class="barbtn" id="appsBtn" href="#">Carpuride home</a>
     <a class="barbtn" href="apps/index.html">All apps</a>
     <button class="barbtn" id="dimBtn">Night dim</button>
     <button class="barbtn" id="lockBtn">Lock touch</button>
@@ -104,7 +103,7 @@
 <script>
 'use strict';
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const HOME_VERSION = '2.1';
+const HOME_VERSION = '2.2';
 // The four big buttons. "link" is where each one goes.
 //   A web address or folder opens that page (the Maps and Buddies buttons open the Buddy Map app).
 //   app:<package name> opens an app installed on the screen (the package name is on the app's Play Store page address, after "id=").
@@ -163,20 +162,12 @@ for (const t of TILES) {
 }
 
 // bottom row
-const appsBtn = document.getElementById('appsBtn'), setBtn = document.getElementById('setBtn');
-appsBtn.href = 'intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.HOME;end';
 // The Sled Helper app (if installed on the screen) can open other apps for us; a plain web page often cannot.
 async function helperOpen(query) {
   const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 1200);
   try { const r = await (await fetch('http://127.0.0.1:8765/open?' + query, { signal: stop.signal, cache: 'no-store' })).json(); return !!(r && r.ok); }
   catch (e) { return false; } finally { clearTimeout(timer); }
 }
-appsBtn.addEventListener('click', async (e) => {
-  e.preventDefault();
-  if (await helperOpen('what=home')) return;
-  if (!onAndroid) { say('That button only works on the sled screen.'); return; }
-  location.href = appsBtn.href;        // no helper: try the ordinary way
-});
 const dimEl = document.getElementById('dim'), dimBtn = document.getElementById('dimBtn');
 const dimSteps = [0, 0.35, 0.6]; let dimAt = [1, 2].indexOf(DEF.dim) >= 0 ? DEF.dim : 0;
 dimEl.style.opacity = dimSteps[dimAt]; if (dimAt) dimBtn.textContent = 'Night dim ' + dimAt;

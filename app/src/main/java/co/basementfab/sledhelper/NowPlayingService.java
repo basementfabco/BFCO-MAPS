@@ -11,6 +11,7 @@ import android.location.LocationManager;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
 import android.media.MediaMetadata;
 import android.media.session.MediaController;
@@ -31,7 +32,7 @@ import java.util.Map;
  * It does not read or keep any notifications.
  */
 public class NowPlayingService extends NotificationListenerService implements LocalServer.Api {
-    public static final String VERSION = "1.3";
+    public static final String VERSION = "1.4";
     public static final String PREFS = "sled";
     public static final String DEFAULT_ORIGIN = "https://bfcomaps.netlify.app";
     static volatile NowPlayingService live;
@@ -120,6 +121,26 @@ public class NowPlayingService extends NotificationListenerService implements Lo
         return "{\"ok\":true,\"lat\":" + l.getLatitude() + ",\"lon\":" + l.getLongitude()
                 + ",\"acc\":" + (l.hasAccuracy() ? Math.round(l.getAccuracy()) : -1)
                 + ",\"age\":" + age + ",\"always\":" + always + "}";
+    }
+
+    // ---------- Headset and volume ----------
+    String audioJson() {
+        AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+        String headset = "";
+        try {
+            for (AudioDeviceInfo d : am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) {
+                int t = d.getType();
+                if (t == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP || t == AudioDeviceInfo.TYPE_BLUETOOTH_SCO || t == 26 /* Bluetooth LE headset */) {
+                    CharSequence n = d.getProductName();
+                    headset = n == null || n.length() == 0 ? "Bluetooth headset" : n.toString();
+                    break;
+                }
+            }
+        } catch (Exception ignored) { }
+        int vol = am.getStreamVolume(AudioManager.STREAM_MUSIC), max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
+        boolean muted = false;
+        try { muted = am.isStreamMute(AudioManager.STREAM_MUSIC); } catch (Exception ignored) { }
+        return "{\"ok\":true,\"headset\":\"" + LocalServer.esc(headset) + "\",\"vol\":" + vol + ",\"max\":" + max + ",\"muted\":" + muted + "}";
     }
 
     /** The music app to talk to: whichever is playing, otherwise the most recent one. */
@@ -234,6 +255,18 @@ public class NowPlayingService extends NotificationListenerService implements Lo
 
         if ("/gps".equals(path)) return LocalServer.Reply.json(gpsJson());
         if ("/apps".equals(path)) return LocalServer.Reply.json(Apps.json(this));
+        if ("/audio".equals(path)) return LocalServer.Reply.json(audioJson());
+        if ("/vol".equals(path)) {
+            AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+            String what = q.get("do");
+            try {
+                if ("up".equals(what)) am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, 0);
+                else if ("down".equals(what)) am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, 0);
+                else if ("mute".equals(what)) am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_TOGGLE_MUTE, 0);
+                else return LocalServer.Reply.error(400, "unknown do");
+            } catch (Exception e) { return LocalServer.Reply.error(500, "Android would not change the volume: " + e.getMessage()); }
+            return LocalServer.Reply.json(audioJson());
+        }
 
         if ("/cmd".equals(path)) {
             String what = q.get("do");

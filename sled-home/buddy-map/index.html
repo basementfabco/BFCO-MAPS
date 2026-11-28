@@ -321,6 +321,9 @@
           <h2>App</h2>
           <div class="card"><div class="cardbig" id="version"></div><div class="small">The number goes up with every update, so you can tell which one is running.</div></div>
           <div class="row"><button id="install" class="btn go">Install as app</button><button id="awake" class="btn">Keep the screen awake</button></div>
+          <div class="stitle" style="padding: 8px 0 0">This screen</div>
+          <div class="row"><button id="stockhome" class="btn">Open the Carpuride's own home screen</button><button id="homechooser" class="btn">Choose which home screen it starts in</button></div>
+          <div class="row"><button id="helpermenu" class="btn">Open the Sled Helper menu</button></div>
           <div class="card" id="installhelp" hidden><div class="cardbig">Install from the Chrome menu</div><div class="small">Tap the three dots at the top right of Chrome, then "Add to Home screen" or "Install app". If you do not see either, open this page in Chrome itself (not another browser) from its https web address.</div></div>
         </section>
       </div>
@@ -331,7 +334,7 @@
 <script>
 'use strict';
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '5.0';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '5.1';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 27, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -1909,6 +1912,19 @@ function waypointsFromFile(xmlText) {   // waypoints inside a GPX or KML file so
 }
 
 document.addEventListener('contextmenu', (e) => { if (!(e.target && e.target.tagName === 'INPUT')) e.preventDefault(); });   // long press must not pop up a menu
+
+// ---------- Setup > App: things only the Sled Helper app can do for a web page ----------
+async function helperOpen(query, what) {
+  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 1500);
+  try {
+    const r = await (await fetch('http://127.0.0.1:8765/open?' + query, { signal: stop.signal, cache: 'no-store' })).json();
+    if (!r || !r.ok) setStatus(what + ': ' + ((r && r.why) || 'Sled Helper could not do that.'), 'bad');
+  } catch (e) { setStatus(what + ' needs the Sled Helper app. Install it, open it and do its Step 1.', 'bad'); }
+  finally { clearTimeout(timer); }
+}
+document.getElementById('stockhome').addEventListener('click', () => helperOpen('what=home', "Opening the Carpuride's home screen"));
+document.getElementById('homechooser').addEventListener('click', () => helperOpen('what=homechooser', 'Choosing the home screen'));
+document.getElementById('helpermenu').addEventListener('click', () => helperOpen('what=menu', 'Opening the Sled Helper menu'));
 
 // ---------- Demo riders (for checking the layout without a radio) ----------
 document.getElementById('demo').addEventListener('click', () => {

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#070A0F">
+<meta name="theme-color" content="#071318">
 <title>Cardo</title>
 <style>
   /* no text selection or pop-up menus from a long press: everything here is a button, not a document */
@@ -119,41 +119,117 @@
     .rb { width: 50px; height: 50px; border-radius: 12px; } h1 { font-size: 30px; } .card b { font-size: 22px; } .card span, .card li { font-size: 16px; }
   }
 </style>
+<style>
+  #main { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 12px; }
+  #left, #right { min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+  #right { overflow-y: auto; }
+  #head { display: flex; align-items: center; gap: 14px; }
+  #hdot { width: 12px; height: 12px; border-radius: 6px; background: #47616B; flex-shrink: 0; } #hdot.on { background: var(--ok); }
+  #hname { font-family: var(--display); font-size: 30px; font-weight: 700; line-height: 1.05; }
+  #hsub { font-size: 16px; color: var(--frost); margin-top: 2px; }
+  #volcard { flex: 1 1 0; display: flex; flex-direction: column; justify-content: center; gap: 14px; }
+  #volrow { display: flex; align-items: center; gap: 12px; }
+  #voltrack { flex: 1 1 0; height: 10px; border-radius: 5px; background: var(--raised); overflow: hidden; } #volfill { height: 10px; width: 0; background: var(--blaze); }
+  #volnum { font-family: var(--display); font-size: 30px; font-weight: 700; min-width: 3ch; text-align: right; font-variant-numeric: tabular-nums; }
+  .keys { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .key { height: 84px; border-radius: 14px; background: var(--raised); border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; font-size: 19px; font-weight: 600; color: var(--snow); gap: 10px; }
+  .key:active { background: #1B3A48; } .key svg { width: 34px; height: 34px; } .key.on { color: var(--blaze); border-color: var(--blaze); }
+  #song { font-size: 17px; color: #B4C8D0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card ul { margin: 6px 0 0; padding-left: 20px; }
+  #right .btn { flex: 0 0 auto; }
+  @media (max-width: 700px), (orientation: portrait) { #main { grid-template-columns: minmax(0, 1fr); overflow-y: auto; } #right { overflow: visible; } #volcard { flex: 0 0 auto; } .key { height: 66px; font-size: 16px; } #hname { font-size: 24px; } }
+</style>
 </head>
 <body>
 <div id="app">
   <div id="top">
     <a class="rb" href="../index.html" aria-label="Home"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11 12 4l8 7"/><path d="M6 10v9h12v-9"/></svg></a>
     <h1>Cardo</h1>
-    <a class="segb on" href="../music/index.html" style="display: flex; align-items: center">Go to Music</a>
   </div>
-  <div id="cards">
-        <div class="card"><b>How Cardo works with this screen</b><span>Pair your Cardo headset to this screen once, in the screen's Bluetooth settings, the same way you would pair it to a phone. After that, anything played here comes through your helmet speakers.</span></div>
-        <div class="card"><b>Headset buttons control this player</b><span>Play, pause, next and previous on the Cardo work on whatever is playing; the Music screen shows it. Volume is the roller on the headset or the slider here.</span></div>
-        <div class="card"><b>Intercom with your buddies</b><span>The rider-to-rider intercom runs inside the headsets themselves, not through this screen. Start it from the headset button or by voice. Music lowers by itself while someone talks.</span>
-          <ul><li>"Hey Cardo, call intercom"</li><li>"Hey Cardo, music on" / "music off"</li><li>"Hey Cardo, next track"</li><li>"Hey Cardo, volume up" / "volume down"</li><li>"Hey Cardo, battery status"</li></ul></div>
-        <div class="row"><a class="btn" id="cardoApp" href="#">Open the Cardo Connect app</a></div>
-        <div class="card"><span>Grouping headsets, intercom settings and firmware updates can only be done in Cardo's own app. Cardo does not let other apps change those.</span></div>
+  <div id="main">
+    <div id="left">
+      <div class="card" id="head"><span id="hdot"></span><div><div id="hname">Checking the headset...</div><div id="hsub"></div></div></div>
+      <div class="card" id="volcard">
+        <div id="volrow"><div id="voltrack"><div id="volfill"></div></div><div id="volnum">--</div></div>
+        <div class="keys">
+          <button class="key" id="vdown" aria-label="Volume down"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
+          <button class="key" id="vmute">Mute</button>
+          <button class="key" id="vup" aria-label="Volume up"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+        </div>
+        <div id="song"></div>
+        <div class="keys">
+          <button class="key" id="mprev" aria-label="Previous song"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2.500v14H6zM20 5v14L9.500 12z"/></svg></button>
+          <button class="key" id="mplay" aria-label="Play or pause"><svg id="mplayicon" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg></button>
+          <button class="key" id="mnext" aria-label="Next song"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M15.500 5H18v14h-2.500zM4 5v14l10.500-7z"/></svg></button>
+        </div>
+      </div>
+    </div>
+    <div id="right">
+      <a class="btn go" id="cardoApp" href="#">Intercom and groups (Cardo Connect)</a>
+      <a class="btn" id="btApp" href="#">Pair or switch headset (Bluetooth)</a>
+      <div class="card"><b>By voice, hands on the bars</b>
+        <ul><li>"Hey Cardo, call intercom"</li><li>"Hey Cardo, end call"</li><li>"Hey Cardo, music on" / "music off"</li><li>"Hey Cardo, next track"</li><li>"Hey Cardo, volume up" / "volume down"</li><li>"Hey Cardo, battery status"</li></ul></div>
+      <div class="card"><b>What this screen can and cannot do</b><span>Volume, music and the headset connection are handled right here. Starting the intercom, building a rider group and headset settings only work in Cardo's own app or on the headset itself. Cardo does not open those controls to other apps.</span></div>
+    </div>
   </div>
   <div id="note"></div>
 </div>
 <script>
 'use strict';
-const note = document.getElementById('note'), btn = document.getElementById('cardoApp');
+// Cardo: headset connection, volume and music, through the Sled Helper app.
+// Intercom and group controls belong to Cardo's own app; this page opens it.
+const HELPER = 'http://127.0.0.1:8765';
+const $ = (id) => document.getElementById(id);
 const onAndroid = /Android/i.test(navigator.userAgent);
-btn.href = 'intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=com.cardo.smartset;end';
-btn.addEventListener('click', async (e) => {
-  e.preventDefault();
-  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 1200);
-  try {                                 // the Sled Helper app can open Cardo Connect; a plain web page often cannot
-    const r = await (await fetch('http://127.0.0.1:8765/open?pkg=com.cardo.smartset', { signal: stop.signal, cache: 'no-store' })).json();
-    if (r && r.ok) return;
-    if (r && r.why) { note.textContent = 'Cardo Connect: ' + r.why; return; }
-  } catch (err) {} finally { clearTimeout(timer); }
-  if (!onAndroid) { note.textContent = 'That only works on the sled screen.'; return; }
-  note.textContent = 'If nothing opened, start Cardo Connect from the Carpuride app list.';
-  location.href = btn.href;
-});
+let found = false, noteTimer = null;
+function say(msg) { $('note').textContent = msg; clearTimeout(noteTimer); noteTimer = setTimeout(() => { $('note').textContent = ''; }, 7000); }
+async function ask(path) {
+  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 1800);
+  try { return await (await fetch(HELPER + path, { signal: stop.signal, cache: 'no-store' })).json(); } finally { clearTimeout(timer); }
+}
+function paintAudio(a) {
+  const on = !!a.headset;
+  $('hdot').classList.toggle('on', on);
+  $('hname').textContent = on ? a.headset : 'No headset connected';
+  $('hsub').textContent = on ? 'Connected. Sound from this screen plays in your helmet.' : 'Turn the headset on, or pair it with the Bluetooth button.';
+  const pct = a.max ? Math.round(a.vol / a.max * 100) : 0;
+  $('volfill').style.width = (a.muted ? 0 : pct) + '%';
+  $('volnum').textContent = a.muted ? 'Off' : pct + '%';
+  $('vmute').classList.toggle('on', !!a.muted); $('vmute').textContent = a.muted ? 'Unmute' : 'Mute';
+}
+function paintSong(s) {
+  $('song').textContent = s && s.active ? (s.title || 'Unknown song') + (s.artist ? ', ' + s.artist : '') : 'Nothing playing';
+  $('mplayicon').innerHTML = s && s.playing ? '<path d="M6 4h4.500v16H6zM13.500 4H18v16h-4.500z"/>' : '<path d="M7 4v16l13-8z"/>';
+}
+async function poll() {
+  if (document.visibilityState === 'hidden') return;
+  try {
+    const a = await ask('/audio');
+    if (a && a.ok) { found = true; paintAudio(a); } else throw new Error('old helper');
+    try { paintSong(await ask('/now')); } catch (e) {}
+  } catch (e) {
+    found = false;
+    $('hdot').classList.remove('on'); $('hname').textContent = 'Sled Helper is not answering';
+    $('hsub').textContent = 'Install or update the Sled Helper app and switch it on (its Step 1). Volume and music controls need it.';
+    $('volnum').textContent = '--'; $('song').textContent = '';
+  }
+}
+async function vol(what) { try { const a = await ask('/vol?do=' + what); if (a && a.ok) paintAudio(a); else if (a && a.why) say(a.why); } catch (e) { say('Could not reach Sled Helper.'); } }
+async function cmd(what) { try { await ask('/cmd?do=' + what); setTimeout(poll, 300); } catch (e) { say('Could not reach Sled Helper.'); } }
+$('vup').addEventListener('click', () => vol('up')); $('vdown').addEventListener('click', () => vol('down')); $('vmute').addEventListener('click', () => vol('mute'));
+$('mprev').addEventListener('click', () => cmd('prev')); $('mplay').addEventListener('click', () => cmd('toggle')); $('mnext').addEventListener('click', () => cmd('next'));
+function opener(id, query, fallback, name) {
+  $(id).href = fallback;
+  $(id).addEventListener('click', async (e) => {
+    e.preventDefault();
+    try { const r = await ask('/open?' + query); if (r && r.ok) return; if (r && r.why) { say(name + ': ' + r.why); return; } } catch (err) {}
+    if (!onAndroid) { say('That only works on the sled screen.'); return; }
+    say('If nothing opened, start ' + name + ' from All apps.'); location.href = fallback;
+  });
+}
+opener('cardoApp', 'pkg=com.cardo.smartset', 'intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=com.cardo.smartset;end', 'Cardo Connect');
+opener('btApp', 'what=bluetooth', 'intent:#Intent;action=android.settings.BLUETOOTH_SETTINGS;end', 'Bluetooth settings');
+setInterval(poll, 2000); document.addEventListener('visibilitychange', poll); poll();
 </script>
 </body>
 </html>
