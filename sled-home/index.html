@@ -84,9 +84,9 @@
   #recpill i { border-radius: 3px; }
 
   /* utility row: one bar, four parts */
-  #bar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: var(--surface); border: 1px solid var(--hair); border-radius: 14px; overflow: hidden; }
+  #bar { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); background: var(--surface); border: 1px solid var(--hair); border-radius: 14px; overflow: hidden; }
   .barbtn { height: 64px; display: flex; align-items: center; justify-content: center; font-size: 19px; font-weight: 500; text-align: center; color: var(--snow); border-left: 1px solid var(--hair); }
-  .barbtn:first-child { border-left: 0; } #allapps[hidden] + .barbtn { border-left: 0; } #bar:has(#allapps[hidden]) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .barbtn:first-child { border-left: 0; }
   #foot { text-align: center; font-size: 13px; color: #6B7378; min-height: 16px; }
 
   #dim { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity 0.3s; }
@@ -119,6 +119,7 @@
   </div>
   <div id="tiles"></div>
   <div id="bar">
+    <a class="barbtn" href="buddy-map/index.html?home=1&amp;dash=1">Dash</a>
     <a class="barbtn" id="allapps" href="apps/index.html">All apps</a>
     <button class="barbtn" id="dimBtn">Night dim</button>
     <button class="barbtn" id="lockBtn">Lock touch</button>
@@ -148,7 +149,7 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const HOME_VERSION = '3.1';
+const HOME_VERSION = '3.2';
 // The four big buttons. "link" is where each one goes.
 //   A web address or folder opens that page (the Maps and Buddies buttons open the Buddy Map app).
 //   app:<package name> opens an app installed on the screen (the package name is on the app's Play Store page address, after "id=").

@@ -312,6 +312,33 @@
   #mestats b { display: block; font-family: var(--display); font-size: 30px; font-weight: 700; line-height: 1.1; } #mestats span { font-size: 14px; color: var(--frost); }
   @media (max-width: 700px) { #guidebar { left: 8px; top: 70px; padding: 8px 8px 8px 10px; gap: 8px; } #guidearrow { width: 42px; height: 42px; } #guidedist { font-size: 28px; } #guidestop { min-height: 50px; padding: 0 12px; } #app:has(#guidebar:not([hidden])) #status { top: 142px; }
     #mestats { grid-template-columns: 1fr 1fr; } #alerthead { font-size: 27px; } #alerttext { font-size: 17px; } }
+  /* ---- Dash: speed and ride information in very large type ---- */
+  #dashbtn { width: auto; padding: 0 14px 0 12px; gap: 8px; }
+  #app:has(#dash:not([hidden])) #status { top: auto; bottom: 104px; z-index: 34; }
+  #dash { position: absolute; inset: 0; z-index: 20; background: #000; color: var(--snow); padding: 18px 22px; display: grid; gap: 14px;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); grid-template-rows: auto auto 1fr auto; grid-template-areas: "speed stats" "head stats" "riders riders" "btns btns"; }
+  #dash[hidden] { display: none; }
+  #dspeed { grid-area: speed; display: flex; align-items: baseline; gap: 14px; line-height: 0.82; }
+  #dmph { font-family: var(--display); font-size: clamp(120px, 34vh, 250px); font-weight: 700; letter-spacing: -4px; font-variant-numeric: tabular-nums; } #dspeed span { font-size: 30px; color: var(--frost); font-weight: 600; }
+  #dhead, #dguide { display: flex; align-items: center; gap: 14px; } #dhead { grid-area: head; } #dguide { grid-area: head; justify-self: end; padding: 8px 14px; border-radius: 12px; border: 2px solid var(--blaze); } #dguide[hidden] { display: none; }
+  #dneedle { width: 58px; height: 58px; transition: transform 0.3s; } #dgarrow { width: 50px; height: 50px; color: var(--blaze); transition: transform 0.3s; }
+  #dhead b, #dguide b { display: block; font-family: var(--display); font-size: 38px; font-weight: 700; line-height: 1; } #dhead span, #dguide span { font-size: 15px; color: var(--frost); }
+  #dstats { grid-area: stats; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-content: start; }
+  #dstats div { padding: 12px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--hair); }
+  #dstats b { display: block; font-family: var(--display); font-size: 36px; font-weight: 700; line-height: 1.05; font-variant-numeric: tabular-nums; } #dstats span { font-size: 15px; color: var(--frost); }
+  #driders { grid-area: riders; display: flex; gap: 10px; align-items: stretch; min-height: 0; overflow: hidden; }
+  .drider { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--hair); }
+  .drider svg { width: 40px; height: 40px; flex-shrink: 0; } .drider b { display: block; font-family: var(--display); font-size: 32px; font-weight: 700; line-height: 1; } .drider span { display: block; font-size: 16px; color: var(--frost); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .drider.stale { opacity: 0.5; }
+  .dnone { flex: 1; display: flex; align-items: center; padding: 0 14px; color: var(--frost); font-size: 18px; border-radius: 12px; border: 1px dashed var(--line); }
+  #dbtns { grid-area: btns; display: flex; gap: 10px; } #dbtns .btn { flex: 1 1 0; min-height: 72px; font-size: 21px; position: relative; }
+  #dmsgn { position: absolute; right: 10px; top: 8px; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 12px; background: var(--blaze); color: #111; font-size: 14px; font-weight: 800; line-height: 24px; }
+  @media (max-width: 700px) {
+    #dashbtn { padding: 0 9px; } #dashbtn .rblabel { display: none; }
+    #dash { padding: max(12px, env(safe-area-inset-top)) 12px 12px; gap: 10px; grid-template-columns: 1fr; grid-template-rows: auto auto auto 1fr auto; grid-template-areas: "speed" "head" "stats" "riders" "btns"; }
+    #dmph { font-size: clamp(110px, 22vh, 190px); } #dstats { grid-template-columns: 1fr 1fr 1fr; } #dstats b { font-size: 27px; } #dstats span { font-size: 13px; } #dstats div { padding: 9px 10px; }
+    #driders { flex-direction: column; } .drider b { font-size: 27px; } #dbtns { flex-wrap: wrap; } #dbtns .btn { flex: 1 1 40%; min-height: 62px; font-size: 18px; } #dguide { padding: 6px 10px; gap: 8px; } #dgarrow { width: 38px; height: 38px; } #dguide b { font-size: 28px; } #dhead b { font-size: 30px; } #dneedle { width: 46px; height: 46px; }
+    #dstats b { white-space: nowrap; font-size: 24px; }
+  }
 </style>
 </head>
 <body>
@@ -321,6 +348,7 @@
   <div id="topbar">
     <a id="home" class="rb" href="../index.html" aria-label="Home" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11 12 4l8 7"/><path d="M6 10v9h12v-9"/></svg></a>
     <button id="menu" class="rb" aria-label="Setup"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="rblabel">Setup</span></button>
+    <button id="dashbtn" class="rb" aria-label="Dash"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16a8 8 0 1 1 16 0"/><path d="M12 16l4-5"/></svg><span class="rblabel">Dash</span></button>
     <button id="pill" aria-label="Radio status"><span id="dot"></span><span id="pilltext">No radio</span></button>
   </div>
   <div id="zoom">
@@ -382,6 +410,18 @@
       <div class="row"><button id="rpin" class="btn">Drop a pin where they are</button><button id="rtrail" class="btn"></button></div>
       <div class="row"><button id="rname" class="btn">Change name or color</button><button id="rclose" class="btn">Close</button></div>
     </div>
+  </div>
+  <div id="dash" hidden>
+    <div id="dspeed"><b id="dmph">0</b><span>mph</span></div>
+    <div id="dhead"><svg id="dneedle" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 17 12H7z" fill="#FF5A4D"/><path d="M12 22 7 12h10z" fill="#F3F4F5"/></svg><div><b id="dcompass">--</b><span id="ddeg">heading</span></div></div>
+    <div id="dguide" hidden><svg id="dgarrow" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 20 21l-8-4.500L4 21z"/></svg><div><b id="dgdist"></b><span id="dgname"></span></div></div>
+    <div id="dstats">
+      <div><b id="dtrip">--</b><span>trip</span></div><div><b id="dtime">--</b><span>moving time</span></div>
+      <div><b id="dtop">--</b><span>top speed</span></div><div><b id="davg">--</b><span>average</span></div>
+      <div><b id="dalt">--</b><span>altitude</span></div><div><b id="dclock">--</b><span id="dlink">no radio</span></div>
+    </div>
+    <div id="driders"></div>
+    <div id="dbtns"><button id="dmap" class="btn go">Map</button><button id="dmsg" class="btn">Message<span id="dmsgn" hidden></span></button><button id="dpin" class="btn">Drop a pin</button><button id="dme" class="btn">My ride</button></div>
   </div>
   <div id="guidebar" hidden>
     <svg id="guidearrow" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 20 21l-8-4.500L4 21z"/></svg>
@@ -537,7 +577,7 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '7.3';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '7.4';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 28, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -697,6 +737,7 @@ function applyPosition(r, bytes, live) {
   const lat = i32(la.v) * 1e-7, lon = i32(lo.v) * 1e-7;
   if (lat === 0 && lon === 0) return;
   r.lat = lat; r.lon = lon;
+  if (p[3]) { const a = num(p, 3); if (a !== undefined && a > 0 && a < 9000) r.alt = a; }     // meters
   if (live && r.num !== myNum) addCrumb(r.num, lat, lon);     // breadcrumb for a buddy, from fresh reports only
 }
 function handleFromRadio(bytes) {
@@ -842,7 +883,7 @@ function startGps(asked) {
   if (gpsOn || !navigator.geolocation) return;
   gpsOn = true;
   navigator.geolocation.watchPosition(
-    (p) => { phonePos = { lat: p.coords.latitude, lon: p.coords.longitude, src: 'chrome', at: Date.now() }; dataChanged(); },
+    (p) => { phonePos = { lat: p.coords.latitude, lon: p.coords.longitude, src: 'chrome', at: Date.now(), alt: p.coords.altitude, mps: p.coords.speed }; dataChanged(); },
     (err) => {
       if (err && err.code === 1) { gpsOn = false; if (asked && helperGpsState !== 'ok') setStatus(helperGpsState === 'none' ? 'Chrome is not allowed to use location on this screen. The Sled Helper app can supply it instead (its Step 3), or use a radio with GPS.' : gpsHelp(), 'bad'); }
     }, { enableHighAccuracy: true, maximumAge: 5000 });
@@ -3156,6 +3197,49 @@ document.getElementById('wpguide').addEventListener('click', () => { const wp = 
 document.getElementById('meback').addEventListener('click', () => { closeMe(); startGuide({ kind: 'back' }); });
 document.getElementById('mehome').addEventListener('click', () => { closeMe(); startGuide({ kind: 'home' }); });
 setInterval(() => { if (guide) guidePaint(); }, 3000);
+
+// ---------- Dash: speed, heading, ride numbers and the nearest riders in very large type ----------
+const DARROW = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 20 21l-8-4.500L4 21z"/></svg>';
+let dashTimer = null;
+function dashSpeed() {                  // the device's own GPS speed when it is fresh, otherwise worked out from movement
+  const now = Date.now();
+  if (phonePos && typeof phonePos.mps === 'number' && phonePos.mps >= 0 && now - phonePos.at < 6000) return phonePos.mps * 2.23694;
+  if (speedMph !== null && now / 1000 - speedAt < 20) return speedMph;
+  return speedMph === null ? null : 0;
+}
+function dashPaint() {
+  const el = (id) => document.getElementById(id), here = me(), now = Math.floor(Date.now() / 1000);
+  const mph = dashSpeed(); el('dmph').textContent = mph === null ? '--' : '' + Math.round(mph);
+  if (heading !== null) { el('dcompass').textContent = compass(heading); el('ddeg').textContent = Math.round(heading) + '° heading'; el('dneedle').style.transform = 'rotate(' + Math.round(-heading) + 'deg)'; }
+  else { el('dcompass').textContent = '--'; el('ddeg').textContent = 'heading shows once you move'; }
+  el('dtrip').textContent = ride ? fmtDist(ride.miles) : '--'; el('dtime').textContent = ride ? fmtDur(ride.moving) : '--';
+  el('dtop').textContent = ride ? Math.round(ride.top) + ' mph' : '--'; el('davg').textContent = ride && ride.moving > 30 ? Math.round(ride.miles / (ride.moving / 3600)) + ' mph' : '--';
+  const mine = myNum !== null ? riders.get(myNum) : null, altM = mine && mine.alt ? mine.alt : (phonePos && typeof phonePos.alt === 'number' ? phonePos.alt : null);
+  el('dalt').textContent = altM === null ? '--' : Math.round(altM * 3.28084).toLocaleString() + ' ft';
+  el('dclock').textContent = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  el('dlink').textContent = linkState === 'live' ? 'radio connected' : (rideOn() && rideState === 'ok' ? 'phone group ' + rideCfg.code : (linkState === 'wait' ? 'radio connecting' : 'no radio'));
+  el('dlink').style.color = linkState === 'live' || (rideOn() && rideState === 'ok') ? 'var(--ok)' : 'var(--warn)';
+  const g = guide ? guideTarget() : null;
+  el('dguide').hidden = !g;
+  if (g && here) { el('dgdist').textContent = fmtDist(g.miles); el('dgname').textContent = (guide.kind === 'back' ? 'back to ' : 'to ') + guideName(); el('dgarrow').style.transform = 'rotate(' + Math.round(bearing(here, g) - (heading || 0)) + 'deg)'; }
+  const box = el('driders'), list = visibleRiders().filter((o) => o.d !== null).slice(0, window.innerWidth < 700 ? 2 : 4); box.textContent = '';
+  if (!list.length) { const d = document.createElement('div'); d.className = 'dnone'; d.textContent = here ? 'No riders on the map yet.' : 'Waiting for your position.'; box.appendChild(d); }
+  list.forEach((o) => {
+    const d = document.createElement('div'); d.className = 'drider' + (o.stale ? ' stale' : ''); d.innerHTML = DARROW; d.firstChild.style.color = colorOf(o.r);
+    d.firstChild.style.transform = 'rotate(' + Math.round(o.b - (heading || 0)) + 'deg)';      // which way they are, with your direction of travel at the top
+    const w = document.createElement('div'), b = document.createElement('b'), sp = document.createElement('span'); b.textContent = fmtDist(o.d); sp.textContent = nameOf(o.r) + ' · ' + fmtAge(o.age);
+    w.append(b, sp); d.appendChild(w); d.addEventListener('click', () => openRider(o.r)); box.appendChild(d);
+  });
+  el('dmsgn').hidden = !msgUnread; el('dmsgn').textContent = msgUnread > 9 ? '9+' : '' + msgUnread;
+}
+function openDash() { document.getElementById('dash').hidden = false; closeSetup(); startGps(false); dashPaint(); clearInterval(dashTimer); dashTimer = setInterval(dashPaint, 700); try { keepAwake(); } catch (e) {} try { localStorage.setItem('buddy-dash', '1'); } catch (e) {} }
+function closeDash() { document.getElementById('dash').hidden = true; clearInterval(dashTimer); try { localStorage.removeItem('buddy-dash'); } catch (e) {} schedule(); }
+document.getElementById('dashbtn').addEventListener('click', openDash);
+document.getElementById('dmap').addEventListener('click', closeDash);
+document.getElementById('dmsg').addEventListener('click', openMessages);
+document.getElementById('dpin').addEventListener('click', () => { const here = me(); if (!here) { setStatus('Waiting for your position.', ''); return; } openNewWaypoint(here.lat, here.lon); });
+document.getElementById('dme').addEventListener('click', openMe);
+if (params.get('dash') || (function () { try { return localStorage.getItem('buddy-dash') === '1' && !params.get('setup'); } catch (e) { return false; } })()) openDash();
 </script>
 </body>
 </html>
