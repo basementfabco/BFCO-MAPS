@@ -1,6 +1,8 @@
-// Keeps a copy of the app itself on the device so it opens with no cell signal.
+// Keeps a copy of the app itself on the device so it opens straight away, with or without signal.
 // Map pictures and trails are saved separately by the app, not here.
-const CACHE = 'buddy-map-v32';
+// The saved copy is shown at once and a fresh copy is fetched quietly for next time,
+// so a weak signal never holds up opening the app. An update shows the second time the app is opened.
+const CACHE = 'buddy-map-v33';
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png'])).then(() => self.skipWaiting()));
 });
@@ -11,12 +13,20 @@ self.addEventListener('activate', (e) => {
 });
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
-  if (new URL(e.request.url).origin !== self.location.origin) return;   // leave map pictures to the app
-  e.respondWith(
-    fetch(e.request).then((res) => {
-      const copy = res.clone();
-      caches.open(CACHE).then((c) => c.put(e.request, copy)).catch(() => {});
-      return res;
-    }).catch(() => caches.match(e.request, { ignoreSearch: true }).then((hit) => hit || caches.match('index.html')))
-  );
+  const u = new URL(e.request.url);
+  if (u.origin !== self.location.origin) return;
+  const plain = u.origin + u.pathname;                       // one saved copy per page, whatever follows the "?"
+  const fresh = () => fetch(e.request).then((res) => {
+    if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(plain, copy)).catch(() => {}); }
+    return res;
+  });
+  if (/helper\.json$/.test(u.pathname)) {                    // "is there a newer helper?" must not be answered from memory
+    e.respondWith(fresh().catch(() => caches.match(plain).then((hit) => hit || Response.error())));
+    return;
+  }
+  e.respondWith(caches.match(plain).then((hit) => {
+    const net = fresh().catch(() => null);
+    if (hit) { e.waitUntil(net); return hit; }
+    return net.then((res) => res || caches.match(new URL('index.html', self.registration.scope).href).then((h) => h || Response.error()));
+  }));
 });

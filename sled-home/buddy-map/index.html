@@ -101,6 +101,15 @@
   .tog.wide { width: 250px; color: var(--text); }
   .tog.on { background: rgba(91,228,155,0.16); border-color: rgba(91,228,155,0.55); color: var(--good); }
   .small { font-size: 14px; color: var(--dim); }
+  #welcome { position: absolute; inset: 0; z-index: 28; background: rgba(0,0,0,0.72); display: flex; align-items: center; justify-content: center; padding: 14px; }
+  #welcard { width: min(820px, 100%); max-height: 100%; overflow-y: auto; padding: 24px; border-radius: 16px; background: var(--solid); border: 1px solid var(--line); }
+  #wel1, #wel2 { display: flex; flex-direction: column; gap: 14px; }
+  #welcard p { margin: 0; font-size: 17px; line-height: 1.5; color: var(--dim); max-width: 64ch; }
+  #welstates { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
+  #welstates .btn { min-height: 54px; flex: none; }
+  #homebar { position: absolute; left: 14px; right: 14px; bottom: 14px; z-index: 27; display: flex; align-items: center; gap: 12px; padding: 12px 14px 12px 18px; border-radius: 14px; background: var(--panel); border: 1px solid var(--blaze); box-shadow: 0 8px 22px rgba(0,0,0,0.5); }
+  #homebar span { flex: 1 1 0; font-size: 18px; font-weight: 600; }
+  #homebar .btn { flex: 0 0 auto; padding: 0 20px; }
   #wpbox { position: absolute; inset: 0; z-index: 25; background: rgba(4,6,9,0.6); display: flex; align-items: center; justify-content: center; padding: 14px; }
   #wpcard { width: min(760px, 100%); max-height: 100%; overflow-y: auto; padding: 20px; border-radius: 24px; background: var(--solid); border: 1px solid var(--line); box-shadow: 0 20px 60px rgba(0,0,0,0.6); display: flex; flex-direction: column; gap: 10px; }
   #wpnew, #wpold { display: flex; flex-direction: column; gap: 10px; }
@@ -205,6 +214,7 @@
   /* notes move to the bottom while a sheet is open, so they never cover what you are reading */
   #app:has(#setup:not([hidden])) #status, #app:has(#wpbox:not([hidden])) #status { top: auto; bottom: 22px; }
   @media (max-width: 700px), (orientation: portrait) {
+    #homebar { flex-wrap: wrap; left: 8px; right: 8px; bottom: 8px; } #homebar span { flex-basis: 100%; font-size: 15px; }
     #topbar { max-width: calc(100% - 74px); } .rb { width: 50px; height: 50px; } .rb svg { width: 23px; height: 23px; }
     #pill { height: 50px; padding: 0 14px 0 12px; font-size: 15px; } #status { top: 70px; }
     .rider { padding: 7px 12px 7px 7px; border-radius: 12px; } .badge { width: 42px; height: 42px; }
@@ -240,6 +250,26 @@
   <div id="list"></div>
   <input id="file" type="file" accept=".gpx,.kml,application/gpx+xml,application/vnd.google-earth.kml+xml" multiple hidden>
 
+  <div id="welcome" hidden>
+    <div id="welcard">
+      <div id="wel1">
+        <div class="cardbig">Welcome</div>
+        <p>This screen shows your riding group on a map using radios, with no cell signal needed. It is an aid, not a safety device: positions can be late or wrong, and maps and trail data can be out of date. Stop before you use the screen, obey trail signs and closures, and never rely on it alone to find your way or your group.</p>
+        <div class="row"><button id="welok" class="btn go">I understand</button></div>
+      </div>
+      <div id="wel2" hidden>
+        <div class="cardbig">Where do you ride?</div>
+        <p>Pick a state to jump the map there. Next you will slide it to your own riding area.</p>
+        <div class="row"><button id="welhere" class="btn go">Use where I am now</button></div>
+        <div id="welstates"></div>
+      </div>
+    </div>
+  </div>
+  <div id="homebar" hidden>
+    <span>Slide and zoom the map to your home riding area.</span>
+    <button id="homeset" class="btn go">Make this my home area</button>
+    <button id="homeskip" class="btn">Skip</button>
+  </div>
   <div id="wpbox" hidden>
     <div id="wpcard">
       <div class="cardbig" id="wptitle">New waypoint</div>
@@ -325,6 +355,16 @@
           <div class="row"><button id="stockhome" class="btn">Open the Carpuride's own home screen</button><button id="homechooser" class="btn">Choose which home screen it starts in</button></div>
           <div class="row"><button id="helpermenu" class="btn">Open the Sled Helper menu</button><a id="helperget" class="btn" href="https://github.com/basementfabco/BFCO-MAPS/releases/latest/download/sled-helper.apk" style="display: flex; align-items: center; justify-content: center">Download Sled Helper</a></div>
           <div class="small" id="helperinfo"></div>
+          <div class="stitle" style="padding: 8px 0 0">About</div>
+          <div class="card">
+            <div class="small"><b>Help and support</b><br><span id="supportline"></span></div>
+            <div class="small" style="margin-top: 10px"><b>Your privacy</b><br>Your position, your group, your trails and your waypoints stay on this screen and on your radios. Nothing is sent to us. Map pictures and trails are fetched from the public map services below, which see the area being asked for, as any map website does.</div>
+            <div class="small" style="margin-top: 10px"><b>Map and trail credits</b><br>Topo, satellite, terrain and lidar: U.S. Geological Survey, The National Map and 3D Elevation Program. High-detail aerial: USDA NAIP. New Hampshire aerial: NH GRANIT (not for legal use). Maine aerial: Maine GeoLibrary. Maine snowmobile trails: Maine Bureau of Parks and Lands. Other trails: &copy; OpenStreetMap contributors, openstreetmap.org/copyright. Public land: Bureau of Land Management. Forest trails: USDA Forest Service.</div>
+            <div class="small" style="margin-top: 10px"><b>Names</b><br>Meshtastic&reg; is a registered trademark of Meshtastic LLC. Cardo, Spotify, YouTube Music and Carpuride are trademarks of their owners. This product works with them and is not made, sponsored or endorsed by them.</div>
+            <div class="small" style="margin-top: 10px"><b>Use at your own risk</b><br>Provided as is, with no warranty. Not a safety or emergency device. Maps, trails, closures and rider positions may be wrong or out of date.</div>
+          </div>
+          <div class="row"><button id="supportcopy" class="btn">Show details for support</button></div>
+          <pre id="supporttext" hidden style="white-space: pre-wrap; font: 13px/1.4 monospace; color: var(--frost); margin: 0; -webkit-user-select: text; user-select: text"></pre>
           <div class="card" id="installhelp" hidden><div class="cardbig">Install from the Chrome menu</div><div class="small">Tap the three dots at the top right of Chrome, then "Add to Home screen" or "Install app". If you do not see either, open this page in Chrome itself (not another browser) from its https web address.</div></div>
         </section>
       </div>
@@ -349,8 +389,8 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '5.6';          // shown in Setup > App; goes up with every update
-const APP_DATE = 'Nov 27, 2026';
+const APP_VERSION = '6.0';          // shown in Setup > App; goes up with every update
+const APP_DATE = 'Nov 28, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
 //   maxZ  = closest zoom the source is worth showing at (higher = more detail)
@@ -416,6 +456,9 @@ const HYBRID_BOLD = 1;              // how much to thicken the white lines and n
 const HYBRID_OUTLINE = 3;           // width of the dark edge around lines and names, in pixels (0 = off)
 // If a satellite picture will not load from the first source, the app tries this second one.
 const SAT_BACKUP = ['USGSImageryOnly', 'USGSImageryTopo'];
+// WHO TO CONTACT FOR HELP (shown in Setup, App, About)
+const SUPPORT_NAME = 'Basement Fab Co.';
+const SUPPORT_URL = 'https://basementfabco.netlify.app';
 const START_VIEW = { lat: 44.966, lon: -70.643, z: 11 };   // Rangeley, Maine: where the map opens
 // Area saved automatically the first time the app opens with internet.
 const PRELOAD = { name: 'Rangeley, Maine', south: 44.75, north: 45.15, west: -71.00, east: -70.30, minZ: 8, maxZ: 14 };
@@ -726,7 +769,14 @@ function unproject(x, y, z) {
 }
 
 // ---------- Map view state ----------
-const view = { lat: START_VIEW.lat, lon: START_VIEW.lon, z: START_VIEW.z };
+let welcomed = true;                    // false on a brand-new screen: show the welcome and start on the whole country
+try {
+  welcomed = !!localStorage.getItem('buddy-welcomed');
+  if (!welcomed && (localStorage.getItem('buddy-map-choice') || localStorage.getItem('buddy-group') || localStorage.getItem('buddy-preload-' + PRELOAD.name))) {
+    welcomed = true; localStorage.setItem('buddy-welcomed', '1');       // a screen that was already in use before the welcome existed
+  }
+} catch (e) {}
+const view = welcomed ? { lat: START_VIEW.lat, lon: START_VIEW.lon, z: START_VIEW.z } : { lat: 44.5, lon: -93, z: 4 };
 {                                       // where the map opens: my saved home area, or where I left off
   let from = DEF.home || null;
   if (DEF.startAt === 'last') { try { from = JSON.parse(localStorage.getItem('buddy-last-view') || 'null') || from; } catch (e) {} }
@@ -795,7 +845,8 @@ function touchTile(lyr, z, x, y) {
   const key = lyr + '/' + z + '/' + x + '/' + y;
   const hit = mem.get(key);
   if (hit) {
-    if (hit.img || hit.loading) return hit;
+    if (hit.img) { mem.delete(key); mem.set(key, hit); return hit; }      // used just now: move to the back of the forget-first queue
+    if (hit.loading) return hit;
     if (Date.now() - hit.miss < 30000) return hit;      // do not hammer a missing picture
   }
   const rec = { loading: true };
@@ -1702,7 +1753,7 @@ function trailsFromOverpass(data) {
 async function osmTrailsFor(box) {
   const b = [box.s, box.w, box.n, box.e].map((v) => v.toFixed(5)).join(',');
   const q = '[out:json][timeout:60];(relation["route"="snowmobile"](' + b + ');way["snowmobile"~"^(designated|yes|permissive)$"](' + b + '););out geom;';
-  const servers = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
+  const servers = ['https://overpass.private.coffee/api/interpreter', 'https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];   // first one says commercial use is welcome
   let why = '';
   for (const sv of servers) {
     try { return await getJson(sv + '?data=' + encodeURIComponent(q), 'jsonp'); } catch (e) { why = (e && e.message) || 'failed'; }
@@ -1718,21 +1769,25 @@ async function findTrails(box, where) {
   const tag = [box.s, box.w, box.n, box.e].map((v) => v.toFixed(4)).join('_');
   const store = await dataStore;
   let note = '';
+  const inMaine = box.n > 42.9 && box.s < 47.6 && box.e > -71.2 && box.w < -66.8;
+  if (!inMaine) note = 'the State of Maine trail map only covers Maine';
+  if (inMaine) {
   try {
-    setStatus('Looking for snowmobile trails ' + where + ' (State of Maine map)...', '');
-    const fc = await maineTrailsFor(box);
-    const got = trailsFromGeojson(fc);
-    if (got.length) {
-      const fresh = addTrails(got, true);
-      stateTrails = true; showMapHealth();
-      const kept = await saveTrails();
-      const shut = got.filter((t) => t.closed).length;
-      setStatus((fresh ? 'Added ' + fresh + ' new trail pieces' : 'These trails were already on this screen') + ' (State of Maine' + (shut ? ', ' + shut + ' marked closed' : '') + '). ' + (kept ? 'Saved on this screen: ' + trails.length + ' pieces in all.' : 'Could not save them on this screen.'), kept ? 'ok' : 'bad');
-      refreshChrome();
-      finding = false; schedule(); return;
-    }
-    note = 'the State of Maine map has no trails in this view';
-  } catch (e) { note = 'State of Maine map: ' + ((e && e.message) || 'failed'); }
+      setStatus('Looking for snowmobile trails ' + where + ' (State of Maine map)...', '');
+      const fc = await maineTrailsFor(box);
+      const got = trailsFromGeojson(fc);
+      if (got.length) {
+        const fresh = addTrails(got, true);
+        stateTrails = true; showMapHealth();
+        const kept = await saveTrails();
+        const shut = got.filter((t) => t.closed).length;
+        setStatus((fresh ? 'Added ' + fresh + ' new trail pieces' : 'These trails were already on this screen') + ' (State of Maine' + (shut ? ', ' + shut + ' marked closed' : '') + '). ' + (kept ? 'Saved on this screen: ' + trails.length + ' pieces in all.' : 'Could not save them on this screen.'), kept ? 'ok' : 'bad');
+        refreshChrome();
+        finding = false; schedule(); return;
+      }
+      note = 'the State of Maine map has no trails in this view';
+    } catch (e) { note = 'State of Maine map: ' + ((e && e.message) || 'failed'); }
+  }
   try {
     setStatus('Looking for snowmobile trails ' + where + ' (OpenStreetMap)...', '');
     const data = await osmTrailsFor(box);
@@ -2081,6 +2136,59 @@ document.getElementById('stockhome').addEventListener('click', () => helperOpen(
 document.getElementById('homechooser').addEventListener('click', () => helperOpen('what=homechooser', 'Choosing the home screen'));
 document.getElementById('helpermenu').addEventListener('click', () => helperOpen('what=menu', 'Opening the Sled Helper menu'));
 
+// ---------- Welcome: first time on a new screen ----------
+const STATES = [['Alaska', 64.2, -149.5, 5], ['California', 39.3, -120.2, 7], ['Colorado', 39.0, -106.3, 7], ['Idaho', 44.4, -114.6, 6], ['Illinois', 42.2, -89.3, 7], ['Indiana', 41.3, -86.2, 7],
+  ['Iowa', 42.6, -93.5, 7], ['Maine', 45.4, -69.2, 7], ['Massachusetts', 42.4, -72.6, 8], ['Michigan', 45.3, -85.5, 6], ['Minnesota', 46.7, -94.3, 6], ['Montana', 46.9, -110.4, 6],
+  ['Nebraska', 41.5, -99.8, 7], ['Nevada', 39.3, -119.8, 7], ['New Hampshire', 44.0, -71.5, 8], ['New York', 43.6, -75.2, 7], ['North Dakota', 47.5, -100.5, 7], ['Ohio', 41.3, -82.0, 7],
+  ['Oregon', 44.0, -121.5, 7], ['Pennsylvania', 41.4, -78.0, 7], ['South Dakota', 44.3, -103.6, 7], ['Utah', 40.6, -111.3, 7], ['Vermont', 44.2, -72.7, 8], ['Washington', 47.4, -121.0, 7],
+  ['Wisconsin', 45.3, -89.8, 7], ['Wyoming', 43.5, -109.5, 6]];
+const welcomeEl = document.getElementById('welcome'), homebarEl = document.getElementById('homebar');
+function welcomeStep(n) {
+  document.getElementById('wel1').hidden = n !== 1; document.getElementById('wel2').hidden = n !== 2;
+  welcomeEl.hidden = n > 2; homebarEl.hidden = n !== 3;
+}
+function startWelcome() {
+  if (welcomed || demoMode) return;
+  const box = document.getElementById('welstates'); box.textContent = '';
+  for (const st of STATES) {
+    const b = document.createElement('button'); b.className = 'btn'; b.textContent = st[0];
+    b.addEventListener('click', () => { wantMe = false; setFollow(false); view.lat = st[1]; view.lon = st[2]; view.z = st[3]; schedule(); welcomeStep(3); });
+    box.appendChild(b);
+  }
+  welcomeStep(1);
+}
+document.getElementById('welok').addEventListener('click', () => welcomeStep(2));
+document.getElementById('welhere').addEventListener('click', () => {
+  const here = me();
+  if (!here) { setStatus('This screen does not know where it is yet. Pick your state instead.', 'bad'); return; }
+  wantMe = false; setFollow(false); view.lat = here.lat; view.lon = here.lon; view.z = 10; schedule(); welcomeStep(3);
+});
+function finishWelcome() { welcomed = true; try { localStorage.setItem('buddy-welcomed', '1'); } catch (e) {} welcomeStep(4); }
+document.getElementById('homeskip').addEventListener('click', () => { finishWelcome(); setStatus('You can set a home area any time in Setup, under Defaults.', ''); });
+document.getElementById('homeset').addEventListener('click', async () => {
+  if (view.z < 8) { setStatus('Zoom in closer on where you ride, then tap again.', 'bad'); return; }
+  setDef('home', { lat: view.lat, lon: view.lon, z: view.z });
+  finishWelcome();
+  if (!navigator.onLine) { setStatus('Home area set. Connect to Wi-Fi and use Setup, then Maps, to save it for riding with no signal.', 'ok'); return; }
+  const nw = latLonAt(0, 0), se = latLonAt(canvas.clientWidth, canvas.clientHeight);
+  await findTrails({ s: se.lat, w: nw.lon, n: nw.lat, e: se.lon }, 'in your home area');      // trails first (quick), then the map pictures
+  document.getElementById('save').click();
+});
+
+// ---------- About, credits and support ----------
+function supportInfo() {
+  const el = document.getElementById('helperinfo');
+  return ['Buddy Map ' + APP_VERSION + ' (' + APP_DATE + ')', el && el.textContent ? el.textContent.split('.')[0] : '', 'Map: ' + layer + ', layers on: ' + OVERLAYS.filter((o) => layersOn[o.id]).map((o) => o.id).join(' '),
+    'Trails saved: ' + trails.length + ', waypoints: ' + waypoints.length + ', radios heard: ' + riders.size, 'Radio: ' + linkState + ', position from: ' + ((myNum !== null && riders.get(myNum) && riders.get(myNum).lat !== null) ? 'radio' : (phonePos ? phonePos.src : 'none')),
+    'Screen: ' + canvas.clientWidth + 'x' + canvas.clientHeight + ' at ' + (window.devicePixelRatio || 1) + 'x', navigator.userAgent].filter(Boolean).join('\n');
+}
+document.getElementById('supportcopy').addEventListener('click', async () => {
+  const text = supportInfo(), out = document.getElementById('supporttext');
+  out.textContent = text; out.hidden = false;
+  try { await navigator.clipboard.writeText(text); setStatus('Copied. Paste it into a message to support.', 'ok'); } catch (e) { setStatus('Shown below. Take a photo of it for support.', ''); }
+});
+document.getElementById('supportline').textContent = SUPPORT_NAME + (SUPPORT_URL ? ': ' + SUPPORT_URL.replace(/^https?:\/\//, '') : '');
+
 // ---------- Demo riders (for checking the layout without a radio) ----------
 document.getElementById('demo').addEventListener('click', () => {
   demoMode = true;
@@ -2129,7 +2237,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
 }
 document.getElementById('version').textContent = 'Buddy Map version ' + APP_VERSION + ' \u00b7 ' + APP_DATE;
 renderList(); schedule();
-setTimeout(async () => { await preloadTrails(); await preload(); }, 1500);
+startWelcome();
 </script>
 </body>
 </html>
