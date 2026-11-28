@@ -419,14 +419,24 @@
   html[data-skin] #dot.wait { background: var(--warn); } html[data-skin] #dot.live { background: var(--ok); }
   /* Message and Pin: the two things you reach for most, big and in the corner */
   html[data-skin] .rbl2 { display: inline; font-family: var(--display); font-style: var(--ital); font-size: 25px; font-weight: var(--dw); }
-  html[data-skin] #msg, html[data-skin] #pin { position: fixed; bottom: max(14px, env(safe-area-inset-bottom)); z-index: 5; height: 68px; gap: 10px; padding: 0 12px; clip-path: var(--cut); }
-  html[data-skin] #msg { right: max(14px, env(safe-area-inset-right)); width: 182px; background: var(--blaze); color: var(--onacc); border-color: transparent; }
-  html[data-skin] #pin { right: calc(max(14px, env(safe-area-inset-right)) + 190px); width: 122px; }
+  .lblnew, #menubox[hidden] { display: none; } html[data-skin] .lblold { display: none; } html[data-skin] .lblnew { display: inline; }
+  html[data-skin] #home, html[data-skin] #fit, html[data-skin] #layer { display: none; }
+  html[data-skin] { --bw: calc((100vw - 52px) / 4); }
+  html[data-skin] #menu, html[data-skin] #dashbtn, html[data-skin] #msg, html[data-skin] #pin { position: fixed; bottom: max(14px, env(safe-area-inset-bottom)); z-index: 5; width: var(--bw); height: 68px; gap: 10px; padding: 0 12px; clip-path: var(--cut); border: 1px solid var(--hair); }
+  html[data-skin] #menu { left: 14px; } html[data-skin] #dashbtn { left: calc(22px + var(--bw)); } html[data-skin] #pin { left: calc(30px + var(--bw) * 2); } html[data-skin] #msg { left: calc(38px + var(--bw) * 3); }
+  html[data-skin] #msg { background: var(--blaze); color: var(--onacc); border-color: transparent; }
+  html[data-skin] #menu svg, html[data-skin] #dashbtn svg { width: 28px; height: 28px; flex-shrink: 0; } html[data-skin] #menu .rblabel, html[data-skin] #dashbtn .rblabel { font-size: 25px; }
+  #menubox { position: absolute; inset: 0; z-index: 25; background: rgba(0,0,0,0.66); display: flex; align-items: center; justify-content: center; padding: 14px; }
+  #menucard { width: min(760px, 100%); max-height: 100%; overflow-y: auto; padding: 22px; border-radius: var(--rad-lg); background: var(--solid); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px; }
+  #menucard .btn { flex: 1 1 200px; min-height: 76px; font-size: 23px; }
+  html[data-look="daylight"] #menubox { background: rgba(20,28,36,0.5); }
+  html[data-skin] #pill { width: 158px; justify-content: flex-start; }
+  html[data-skin] #status.low { bottom: 96px; }
   html[data-skin] #msg:active { filter: brightness(0.88); background: var(--blaze); }
   html[data-skin] #msg svg, html[data-skin] #pin svg { width: 28px; height: 28px; flex-shrink: 0; }
   html[data-skin] #msgbadge { right: auto; left: 8px; top: 8px; background: var(--onacc); color: var(--blaze); }
   /* riders: slim chips */
-  html[data-skin] #list { right: 336px; gap: 8px; padding: 0 4px 14px 14px; align-items: flex-end; }
+  html[data-skin] #list { top: 14px; bottom: auto; left: 180px; right: 86px; gap: 8px; padding: 0; align-items: flex-start; }
   html[data-skin] .rider { min-width: 0; max-width: 330px; height: 58px; padding: 0 16px 0 7px; gap: 10px; background: var(--panel); border: 1px solid var(--hair); border-radius: var(--rad-chip); clip-path: var(--cut-sm); box-shadow: none; }
   html[data-skin] .rider:active { background: var(--raised); }
   html[data-skin] .badge { width: 42px; height: 42px; border-width: 3px; background: var(--ink); color: var(--snow); font-size: 13px; }
@@ -435,6 +445,7 @@
   html[data-skin] .dist { font-family: var(--display); font-style: var(--ital); font-size: 25px; font-weight: var(--dw); gap: 6px; } html[data-skin] .dist svg { width: 22px; height: 22px; }
   html[data-skin] .rider.hint { height: auto; min-height: 58px; max-width: 520px; padding: 8px 18px; } html[data-skin] .hint .name { font-family: var(--body); font-style: normal; font-size: 16px; font-weight: 500; max-width: none; }
   html[data-skin] #credit { bottom: 90px; }
+  html[data-skin] #topbar { max-width: 170px; }
   /* notes, guidance, banners */
   :where(html[data-skin]) #status { top: 84px; }
   html[data-skin] #status { background: var(--surface); border: 1px solid var(--line); border-radius: var(--rad-lg); color: var(--snow); }
@@ -480,7 +491,7 @@
   #areabar { position: absolute; left: 14px; right: 14px; bottom: 14px; display: flex; align-items: center; gap: 12px; padding: 12px 14px 12px 18px; border-radius: var(--rad-lg); background: var(--solid); border: 2px solid var(--blaze); pointer-events: auto; } #areabar[hidden] { display: none; }
   #areawords { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px; } #areawords b { font-family: var(--display); font-style: var(--ital); font-size: 26px; font-weight: 700; line-height: 1.05; } #areawords span { font-size: 16px; color: var(--frost); }
   #areabar .btn { flex: 0 0 auto; min-height: 66px; padding: 0 22px; font-size: 21px; }
-  #app.picking #topbar, #app.picking #list, #app.picking #msg, #app.picking #pin, #app.picking #ctr, #app.picking #fit, #app.picking #layer, #app.picking #guidebar, #app.picking #credit { display: none !important; }
+  #app.picking #topbar, #app.picking #list, #app.picking #msg, #app.picking #pin, #app.picking #menu, #app.picking #dashbtn, #app.picking #ctr, #app.picking #fit, #app.picking #layer, #app.picking #guidebar, #app.picking #credit { display: none !important; }
   #app.picking #homebar { z-index: 27; }
   #app:has(#areapick:not([hidden])) #status { top: 14px; bottom: auto; z-index: 30; }
   @media (max-width: 700px), (orientation: portrait) {
@@ -526,15 +537,16 @@
   @media (max-width: 700px), (orientation: portrait) {
     html[data-skin] #topbar { gap: 6px; } html[data-skin] #zoom { gap: 6px; }
     html[data-skin] .rb, html[data-skin] #pill { height: 48px; } html[data-skin] .rb { width: 48px; } html[data-skin] .rb svg { width: 22px; height: 22px; }
-    html[data-skin] #menu { padding: 0 12px 0 10px; } html[data-skin] #dashbtn { padding: 0 12px; } html[data-skin] .rblabel { font-size: 17px; }
     html[data-skin] #pill { padding: 0 13px 0 11px; font-size: 16px; }
-    html[data-skin] #list { right: 0; padding: 0 8px max(8px, env(safe-area-inset-bottom)); gap: 6px; }
+    html[data-skin] #list { top: max(8px, env(safe-area-inset-top)); left: 132px; right: 62px; gap: 6px; }
+    html[data-skin] #pill { width: 116px; } html[data-skin] #topbar { max-width: 124px; } html[data-skin] .rider { height: 48px; }
     html[data-skin] .rider { height: 52px; padding: 0 13px 0 6px; } html[data-skin] .badge { width: 38px; height: 38px; } html[data-skin] .name { font-size: 18px; max-width: 120px; } html[data-skin] .dist { font-size: 21px; }
     html[data-skin] .rider.hint { min-height: 52px; }
-    html[data-skin] #msg, html[data-skin] #pin { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 62px); height: 58px; }
-    html[data-skin] #msg { right: max(8px, env(safe-area-inset-right)); width: 150px; } html[data-skin] #pin { right: calc(max(8px, env(safe-area-inset-right)) + 156px); width: 100px; }
-    html[data-skin] .rbl2 { font-size: 21px; } html[data-skin] #msg svg, html[data-skin] #pin svg { width: 24px; height: 24px; }
-    html[data-skin] #credit { bottom: 134px; }
+    html[data-skin] { --bw: calc((100vw - 34px) / 4); }
+    html[data-skin] #menu, html[data-skin] #dashbtn, html[data-skin] #msg, html[data-skin] #pin { bottom: max(8px, env(safe-area-inset-bottom)); height: 62px; flex-direction: column; gap: 2px; padding: 0 2px; clip-path: var(--cut-sm); }
+    html[data-skin] #menu { left: 8px; } html[data-skin] #dashbtn { left: calc(14px + var(--bw)); } html[data-skin] #pin { left: calc(20px + var(--bw) * 2); } html[data-skin] #msg { left: calc(26px + var(--bw) * 3); }
+    html[data-skin] .rbl2, html[data-skin] #menu .rblabel, html[data-skin] #dashbtn .rblabel { font-size: 16px; display: inline; } html[data-skin] #msg svg, html[data-skin] #pin svg, html[data-skin] #menu svg, html[data-skin] #dashbtn svg { width: 22px; height: 22px; }
+    html[data-skin] #credit { bottom: 78px; } html[data-skin] #status.low { bottom: 82px; } #menucard .btn { min-height: 64px; font-size: 19px; }
     :where(html[data-skin]) #status { top: 66px; } html[data-skin] #guidebar { top: 64px; } :where(html[data-skin]) #app:has(#guidebar:not([hidden])) #status { top: 132px; }
     :where(html[data-skin]) #app:has(#setup:not([hidden])) #status, :where(html[data-skin]) #app:has(#wpbox:not([hidden])) #status, :where(html[data-skin]) #app:has(#msgbox:not([hidden])) #status { top: auto; bottom: 22px; }
     :where(html[data-skin]) #app:has(#dash:not([hidden])) #status { top: auto; bottom: 100px; }
@@ -564,7 +576,7 @@
   <div id="vignette"></div>
   <div id="topbar">
     <a id="home" class="rb" href="../index.html" aria-label="Home" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11 12 4l8 7"/><path d="M6 10v9h12v-9"/></svg></a>
-    <button id="menu" class="rb" aria-label="Setup"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="rblabel">Setup</span></button>
+    <button id="menu" class="rb" aria-label="Setup"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="rblabel"><span class="lblold">Setup</span><span class="lblnew">Menu</span></span></button>
     <button id="dashbtn" class="rb" aria-label="Dash"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16a8 8 0 1 1 16 0"/><path d="M12 16l4-5"/></svg><span class="rblabel">Dash</span></button>
     <button id="pill" aria-label="Radio status"><span id="dot"></span><span id="pilltext">No radio</span></button>
   </div>
@@ -631,6 +643,13 @@
       <div class="row"><button id="rpin" class="btn">Drop a pin where they are</button><button id="rtrail" class="btn"></button></div>
       <div class="row"><button id="ricon" class="btn">Change icon</button><button id="rname" class="btn">Change name or color</button><button id="rclose" class="btn">Close</button></div>
       <div class="iconpick" id="ricons" hidden></div>
+    </div>
+  </div>
+  <div id="menubox" hidden>
+    <div id="menucard">
+      <div class="cardbig">Menu</div>
+      <div class="row"><button id="mnsetup" class="btn go">Setup</button><button id="mnmap" class="btn">Choose map</button></div>
+      <div class="row"><button id="mnfit" class="btn">Show the whole group</button><button id="mnhome" class="btn">Home screen</button><button id="mnclose" class="btn">Close</button></div>
     </div>
   </div>
   <div id="pbox" hidden>
@@ -820,7 +839,7 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '8.2';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '8.3';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 28, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -1612,7 +1631,7 @@ function renderMap() {
   if (here) marker(toScreen(here.lat, here.lon), ACC, 'Me', myIcon, heading, false, true);
 
   if (turned) {                          // small compass: the red tip points north
-    const nx = 44, ny = h - (listEl.offsetHeight + 96);
+    const nx = 44, ny = h - (bottomH() + 96);
     ctx.save(); ctx.translate(nx, ny);
     ctx.fillStyle = 'rgba(7,10,15,0.8)'; ctx.beginPath(); ctx.arc(0, 0, 24, 0, Math.PI * 2); ctx.fill();
     ctx.rotate(-mapRot);
@@ -1626,7 +1645,7 @@ function renderMap() {
   const miPerPx = 156543.03392 * Math.cos(view.lat * RAD) / Math.pow(2, view.z) / 1609.344;
   const nice = [0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10, 20, 50, 100, 200];
   const pick = nice.find((v) => v / miPerPx >= 90) || nice[nice.length - 1];
-  const bw = pick / miPerPx, bx = 20, by = h - (listEl.offsetHeight + 30);
+  const bw = pick / miPerPx, bx = 20, by = h - (bottomH() + 30);
   ctx.fillStyle = 'rgba(7,10,15,0.8)'; ctx.fillRect(bx - 8, by - 28, Math.max(bw, 70) + 16, 38);
   ctx.strokeStyle = '#F2F5F7'; ctx.lineWidth = 3; ctx.lineCap = 'butt';
   ctx.beginPath(); ctx.moveTo(bx, by - 6); ctx.lineTo(bx, by); ctx.lineTo(bx + bw, by); ctx.lineTo(bx + bw, by - 6); ctx.stroke();
@@ -1953,9 +1972,23 @@ const LOOKS = [
   { id: 'daylight',  name: 'Daylight',  detail: 'Dark lettering on light panels, for bright sun.', ink: '#EEF0F2', acc: '#C2410C', pan: '#FFFFFF', txt: '#0E1318', r: '5px', c: 'none' },
   { id: 'classic',   name: 'Classic',   detail: 'The original look and layout.',                   ink: '#040506', acc: '#FF8A1F', pan: '#1A1D20', txt: '#F3F4F5', r: '5px', c: 'none' }
 ];
+// ---------- Menu: the less-used buttons live here in the new layout, so the map keeps only what you reach for while riding ----------
+const newLayout = () => document.documentElement.hasAttribute('data-skin');
+function bottomH() { return newLayout() ? document.getElementById('msg').offsetHeight + 14 : listEl.offsetHeight; }      // room taken at the bottom of the map
+function closeMenu() { document.getElementById('menubox').hidden = true; }
+function openMenu() { document.getElementById('mnhome').hidden = document.getElementById('home').hidden; document.getElementById('menubox').hidden = false; }
+document.getElementById('menu').addEventListener('click', (e) => { if (!newLayout()) return; e.stopImmediatePropagation(); openMenu(); }, true);
+document.getElementById('menubox').addEventListener('click', (e) => { if (e.target.id === 'menubox') closeMenu(); });
+document.getElementById('mnclose').addEventListener('click', closeMenu);
+document.getElementById('mnsetup').addEventListener('click', () => { closeMenu(); openSetup(); });
+document.getElementById('mnmap').addEventListener('click', () => { closeMenu(); document.getElementById('layer').click(); });
+document.getElementById('mnfit').addEventListener('click', () => { closeMenu(); document.getElementById('fit').click(); });
+document.getElementById('mnhome').addEventListener('click', () => { location.href = document.getElementById('home').href; });
+function menuLabel() { document.getElementById('menu').setAttribute('aria-label', newLayout() ? 'Menu' : 'Setup'); }
+menuLabel();
 function setLook(id) {
   const name = window.sledLook ? window.sledLook(id) : id;
-  setDef('look', name); readAccent(); schedule(); renderList();
+  setDef('look', name); readAccent(); menuLabel(); schedule(); renderList();
   if (!document.getElementById('dash').hidden) dashPaint();
   return name;
 }
@@ -3699,7 +3732,7 @@ function drawGuide(toScreen) {
 }
 function drawSpeed() {                  // small speed readout, bottom right above the rider strip
   if (DEF.showSpeed === false || speedMph === null || Date.now() / 1000 - speedAt > 30 || speedMph < 2) return;
-  const h = canvas.clientHeight, x = 78, y = h - (listEl.offsetHeight + 125);       // beside the compass, clear of the buttons
+  const h = canvas.clientHeight, x = 78, y = h - (bottomH() + 125);       // beside the compass, clear of the buttons
   ctx.fillStyle = 'rgba(7,10,15,0.85)'; ctx.beginPath(); ctx.rect(x, y, 82, 58); ctx.fill();
   ctx.fillStyle = '#F2F5F7'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '700 30px system-ui, sans-serif'; ctx.fillText('' + Math.round(speedMph), x + 41, y + 22);
   ctx.font = '600 13px system-ui, sans-serif'; ctx.fillStyle = '#9BA3A8'; ctx.fillText('mph', x + 41, y + 46);
