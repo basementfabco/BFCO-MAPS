@@ -55,6 +55,30 @@
   .tile.main .big { font-size: 58px; letter-spacing: -0.5px; line-height: 0.95; }
   .tile.main .sub { font-size: 19px; margin-top: 6px; color: #C2C8CC; }
 
+  /* cameras tile: live picture, record button, optional full screen */
+  #camtile { cursor: pointer; overflow: hidden; }
+  #camvideo, #camname, #camtools { display: none; }
+  #camrec { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); height: 56px; padding: 0 18px; border-radius: 28px; background: rgba(15,17,19,0.9); border: 1.5px solid var(--line);
+    display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 700; color: var(--snow); font-variant-numeric: tabular-nums; }
+  #camrec i, #recpill i { width: 16px; height: 16px; border-radius: 8px; background: #E5484D; flex-shrink: 0; }
+  #camrec.on { border-color: #E5484D; } #camrec.on i { border-radius: 3px; }
+  #camtile.live { padding: 0; background: #000; }
+  #camtile.live .icon, #camtile.live .words { display: none; }
+  #camtile.live #camvideo { display: block; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  #camtile.live #camname { display: block; position: absolute; left: 10px; top: 8px; padding: 4px 9px; border-radius: 7px; background: rgba(0,0,0,0.6); font-size: 14px; font-weight: 600; }
+  #camtile.live #camtools { display: flex; gap: 6px; position: absolute; left: 10px; bottom: 8px; }
+  .camt { height: 40px; padding: 0 12px; border-radius: 9px; background: rgba(0,0,0,0.6); border: 1px solid var(--hair); font-size: 14px; font-weight: 600; color: var(--snow); }
+  #camtile.live #camrec { top: auto; bottom: 8px; right: 10px; transform: none; height: 48px; }
+  #camtile.full { position: fixed; inset: 0; z-index: 40; border-radius: 0; border: 0; }
+  #camtile.full #camvideo { object-fit: contain; }
+  #camtile.full #camrec { height: 64px; right: 20px; bottom: 20px; font-size: 19px; } #camtile.full #camtools { left: 20px; bottom: 20px; } #camtile.full .camt { height: 56px; font-size: 17px; padding: 0 18px; }
+  /* another screen opened on top of this one while a recording runs */
+  #framebox { position: fixed; inset: 0; z-index: 30; background: var(--ink); }
+  #frame { width: 100%; height: 100%; border: 0; display: block; }
+  #recpill { position: fixed; z-index: 35; left: 50%; bottom: 10px; transform: translateX(-50%); height: 46px; padding: 0 18px; border-radius: 23px; background: rgba(15,17,19,0.94); border: 1.5px solid #E5484D;
+    display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 700; color: var(--snow); font-variant-numeric: tabular-nums; }
+  #recpill i { border-radius: 3px; }
+
   /* utility row: one bar, four parts */
   #bar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: var(--surface); border: 1px solid var(--hair); border-radius: 14px; overflow: hidden; }
   .barbtn { height: 64px; display: flex; align-items: center; justify-content: center; font-size: 19px; font-weight: 500; text-align: center; color: var(--snow); border-left: 1px solid var(--hair); }
@@ -78,6 +102,7 @@
     .tile.main .big { font-size: 40px; } .tile.main .sub { font-size: 16px; }
     .big { font-size: 25px; } .sub { font-size: 14px; } .icon, .icon svg { width: 32px; height: 32px; }
     .barbtn { height: 54px; font-size: 14px; }
+    #camrec { height: 46px; padding: 0 14px; font-size: 15px; } #camtile.live #camrec { height: 42px; }
   }
   @media (prefers-reduced-motion: reduce) { #dim { transition: none; } }
 </style>
@@ -97,6 +122,8 @@
   </div>
   <div id="foot"></div>
 </div>
+<div id="framebox" hidden><iframe id="frame" title="Sled Home screen" allow="bluetooth; geolocation; camera; fullscreen"></iframe></div>
+<button id="recpill" hidden><i></i><span id="recpilltext"></span></button>
 <div id="dim"></div>
 <div id="lock"><div class="big">Touch is locked</div><div class="sub">Press and hold anywhere for 2 seconds to unlock</div><div id="hold"><div id="holdfill"></div></div></div>
 
@@ -117,7 +144,7 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const HOME_VERSION = '2.4';
+const HOME_VERSION = '2.5';
 // The four big buttons. "link" is where each one goes.
 //   A web address or folder opens that page (the Maps and Buddies buttons open the Buddy Map app).
 //   app:<package name> opens an app installed on the screen (the package name is on the app's Play Store page address, after "id=").
@@ -143,6 +170,7 @@ function say(msg) { foot.textContent = msg; clearTimeout(footTimer); footTimer =
 function appLink(pkg) { return 'intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=' + pkg + ';end'; }
 const onAndroid = /Android/i.test(navigator.userAgent);
 
+if (window.top !== window.self) { try { window.parent.postMessage('sled-home-close', location.origin); } catch (e) {} }
 // Defaults chosen in Settings > Defaults
 let DEF = {};
 try { DEF = JSON.parse(localStorage.getItem('sled-defaults') || '{}') || {}; } catch (e) {}
@@ -150,17 +178,26 @@ try { DEF = JSON.parse(localStorage.getItem('sled-defaults') || '{}') || {}; } c
   const go = { maps: 'buddy-map/index.html?home=1&show=group', buddies: 'buddy-map/index.html?home=1&show=group', music: 'music/index.html', cardo: 'cardo/index.html' }[DEF.open];
   let fresh = true;
   try { fresh = !sessionStorage.getItem('sled-started'); sessionStorage.setItem('sled-started', '1'); } catch (e) { fresh = false; }
-  if (go && fresh) location.replace(go);
+  if (go && fresh && window.top === window.self) location.replace(go);
 }
 const tilesEl = document.getElementById('tiles');
 for (const t of TILES) {
+  if (t.icon === 'cameras') {
+    const d = document.createElement('div'); d.className = 'tile'; d.id = 'camtile';
+    d.innerHTML = '<span class="icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + ICONS.cameras + '</svg></span>' +
+      '<span class="words"><span class="big">Cameras</span><span class="sub">Tap to turn on. Record from here.</span></span>' +
+      '<video id="camvideo" autoplay muted playsinline></video><span id="camname"></span>' +
+      '<span id="camtools"><button id="camswap" class="camt" hidden>Switch</button><button id="cambig" class="camt">Full screen</button></span>' +
+      '<button id="camrec" aria-label="Record"><i></i><span id="camrectext">Record</span></button>';
+    tilesEl.appendChild(d);
+    continue;
+  }
   const a = document.createElement('a');
   a.className = 'tile' + (t.main ? ' main' : '');
   const isApp = t.link.indexOf('app:') === 0;
   a.href = !t.link ? '#' : (isApp ? appLink(t.link.slice(4)) : t.link);
   a.addEventListener('click', (e) => {
-    if (false) {}
-    else if (!t.link) { e.preventDefault(); say(t.title + ' is not set up yet.'); }
+    if (!t.link) { e.preventDefault(); say(t.title + ' is not set up yet.'); }
     else if (isApp && !onAndroid) { e.preventDefault(); say(t.title + ' opens an app on the sled screen. It only works there, not on this device.'); }
   });
   const ic = document.createElement('span'); ic.className = 'icon';
@@ -246,6 +283,116 @@ else {
 }
 
 foot.textContent = baseFoot;
+// ---------- Cameras tile: live view and recording right in the tile ----------
+// Recording keeps going while you use Maps, Music, Cardo or All apps, because while a recording is running
+// those screens open on top of this page instead of replacing it. A red timer stays on top; tap it to stop.
+const CAM_MAX_MINUTES = 10;            // each clip is saved after this long and the next one starts by itself
+const camTile = document.getElementById('camtile'), camVideo = document.getElementById('camvideo');
+const camRec = document.getElementById('camrec'), camRecText = document.getElementById('camrectext');
+const camSwap = document.getElementById('camswap'), camBig = document.getElementById('cambig');
+const recPill = document.getElementById('recpill'), recPillText = document.getElementById('recpilltext');
+const frameBox = document.getElementById('framebox'), frame = document.getElementById('frame');
+let camStream = null, camList = [], camAt = 0, camRecorder = null, camChunks = [], camStarted = 0, camTicker = null, camCap = null, camKeepGoing = false;
+const camFmt = (ms) => { const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); };
+const camStamp = () => { const d = new Date(), p = (n) => ('0' + n).slice(-2); return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds()); };
+function camName(i) { const l = (camList[i] && camList[i].label) || ''; return /front/i.test(l) ? 'Front' : (/back|rear/i.test(l) ? 'Rear' : 'Camera ' + (i + 1)); }
+async function camOpen(deviceId) {
+  const video = { width: { ideal: 1920 }, height: { ideal: 1080 } };
+  if (deviceId) video.deviceId = { exact: deviceId };
+  return navigator.mediaDevices.getUserMedia({ video, audio: false });
+}
+async function camStart() {
+  if (camStream) return true;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { say('This browser cannot use cameras. Open Sled Home in Chrome from its https address.'); return false; }
+  try { camStream = await camOpen(); }
+  catch (e) {
+    if (e && e.name === 'NotAllowedError') say('Chrome is not allowed to use the cameras. Android Settings, Apps, Chrome, Permissions: allow Camera. The floating button can also block the question.');
+    else if (e && (e.name === 'NotFoundError' || e.name === 'OverconstrainedError')) say('This screen does not share its cameras with other apps. Use its own camera app from All apps.');
+    else say('The cameras could not start: ' + ((e && e.message) || e));
+    return false;
+  }
+  try { camList = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'videoinput'); } catch (e) { camList = []; }
+  const id = camStream.getVideoTracks()[0] && camStream.getVideoTracks()[0].getSettings().deviceId;
+  camAt = Math.max(0, camList.findIndex((d) => d.deviceId === id));
+  camShow();
+  return true;
+}
+function camShow() {
+  camVideo.srcObject = camStream; camTile.classList.add('live');
+  document.getElementById('camname').textContent = camName(camAt);
+  camSwap.hidden = camList.length < 2;
+}
+camSwap.addEventListener('click', async (e) => {
+  e.stopPropagation();
+  if (camRecorder) { say('Stop the recording before switching cameras.'); return; }
+  const next = (camAt + 1) % camList.length;
+  try {
+    const s = await camOpen(camList[next].deviceId);
+    camStream.getTracks().forEach((t) => t.stop()); camStream = s; camAt = next; camShow();
+  } catch (err) { say('That camera could not be opened.'); }
+});
+camBig.addEventListener('click', (e) => { e.stopPropagation(); camTile.classList.toggle('full'); camBig.textContent = camTile.classList.contains('full') ? 'Small' : 'Full screen'; });
+function camSave(recorder) {
+  const type = (recorder && recorder.mimeType) || 'video/webm', ext = type.indexOf('mp4') >= 0 ? 'mp4' : 'webm';
+  const blob = new Blob(camChunks, { type }); camChunks = [];
+  if (!blob.size) return;
+  const name = 'sled-' + camName(camAt).toLowerCase().replace(/\s+/g, '') + '-' + camStamp() + '.' + ext;
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  say('Saved ' + name + ' (' + Math.max(1, Math.round(blob.size / 1048576)) + ' MB) to Downloads.');
+}
+function camPaint() {
+  const on = !!camRecorder, t = on ? camFmt(Date.now() - camStarted) : '';
+  camRec.classList.toggle('on', on); camRecText.textContent = on ? 'Stop ' + t : 'Record';
+  recPill.hidden = !on || frameBox.hidden; recPillText.textContent = 'Recording ' + t + '  —  tap to stop';
+}
+function camBegin() {
+  const want = ['video/mp4;codecs=avc1', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find((t) => MediaRecorder.isTypeSupported(t));
+  try { camRecorder = new MediaRecorder(camStream, want ? { mimeType: want, videoBitsPerSecond: 4000000 } : undefined); }
+  catch (e) { camRecorder = null; say('Recording could not start: ' + ((e && e.message) || e)); return; }
+  camChunks = []; camStarted = Date.now();
+  camRecorder.addEventListener('dataavailable', (e) => { if (e.data && e.data.size) camChunks.push(e.data); });
+  camRecorder.addEventListener('stop', () => {
+    clearInterval(camTicker); clearTimeout(camCap);
+    const done = camRecorder; camRecorder = null;
+    camSave(done);
+    if (camKeepGoing && camStream) camBegin();            // the clip reached its length: carry straight on with the next one
+    else { camPaint(); }
+  });
+  camRecorder.start(2000);
+  camTicker = setInterval(camPaint, 500);
+  camCap = setTimeout(() => { if (camRecorder) camRecorder.stop(); }, CAM_MAX_MINUTES * 60000);
+  camPaint();
+}
+function camStop() { camKeepGoing = false; if (camRecorder) camRecorder.stop(); }
+async function camToggle() {
+  if (camRecorder) { camStop(); return; }
+  if (!window.MediaRecorder) { say('This browser cannot record video.'); return; }
+  if (!(await camStart())) return;
+  camKeepGoing = true; camBegin();
+  if (camRecorder) say('Recording. It keeps going while you use the other screens.');
+}
+camRec.addEventListener('click', (e) => { e.stopPropagation(); camToggle(); });
+recPill.addEventListener('click', camStop);
+camTile.addEventListener('click', () => { if (!camStream) camStart(); });
+window.addEventListener('pagehide', () => { camKeepGoing = false; if (camRecorder) { try { camRecorder.stop(); } catch (e) {} } });
+if (navigator.permissions && navigator.permissions.query) {       // start the picture by itself only if Chrome already said yes
+  navigator.permissions.query({ name: 'camera' }).then((st) => { if (st.state === 'granted') camStart(); }).catch(() => {});
+}
+
+// While recording, the other screens open on top of this page so the recording is not cut off.
+function openOnTop(url) { frame.src = url; frameBox.hidden = false; camPaint(); }
+function closeOnTop() { frameBox.hidden = true; frame.src = 'about:blank'; camPaint(); }
+window.addEventListener('message', (e) => { if (e.origin === location.origin && e.data === 'sled-home-close') closeOnTop(); });
+document.addEventListener('click', (e) => {
+  if (!camRecorder) return;                                // not recording: links work the ordinary way
+  const a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+  if (!a || a.id === 'inst' || a.hasAttribute('download')) return;      // the saved clip itself is a download link: leave it alone
+  const href = a.getAttribute('href');
+  if (!href || href === '#' || /^(intent|spotify|https?|blob|data):/i.test(href)) return;
+  e.preventDefault(); openOnTop(href);
+}, true);
+
 // ---------- Install as a standalone app ----------
 let installEvent = null;
 const instBtn = document.getElementById('inst');
