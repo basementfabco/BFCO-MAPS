@@ -145,7 +145,7 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const HOME_VERSION = '2.7';
+const HOME_VERSION = '2.8';
 // The four big buttons. "link" is where each one goes.
 //   A web address or folder opens that page (the Maps and Buddies buttons open the Buddy Map app).
 //   app:<package name> opens an app installed on the screen (the package name is on the app's Play Store page address, after "id=").
@@ -407,6 +407,9 @@ document.addEventListener('click', (e) => {
   const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 1500);
   try { have = (await (await fetch('http://127.0.0.1:8765/ping', { signal: stop.signal, cache: 'no-store' })).json()).v || null; } catch (e) {} finally { clearTimeout(timer); }
   if (!onAndroid) return;                                   // the helper only installs on the sled screen
+  // A phone runs the map fine without the helper (and phones block installing it), so do not nag there.
+  // Phones are narrow on their short side; the sled screen is 600 or more.
+  if (!have && Math.min(screen.width, screen.height) < 550) return;
   if (!have) { chip.textContent = 'Get Sled Helper'; chip.hidden = false; }
   else if (newer(want.version, have)) { chip.textContent = 'Update Sled Helper'; chip.hidden = false; }
 })();
