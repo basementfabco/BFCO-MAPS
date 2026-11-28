@@ -100,6 +100,20 @@ public class MainActivity extends Activity {
             }
         }));
 
+        // ----- This screen's GPS -----
+        col.addView(label("Step 3: Share this screen's GPS with Sled Home", 22, white));
+        col.addView(label("Used when your radio has no GPS of its own. The position stays on this screen; it only goes to the radio group the same way a radio's own GPS would.", 16, grey));
+        gpsStatus = label("", 18, grey);
+        col.addView(gpsStatus);
+        col.addView(button("Allow location", new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                boolean fine = checkSelfPermission("android.permission.ACCESS_FINE_LOCATION") == PackageManager.PERMISSION_GRANTED;
+                if (!fine) requestPermissions(new String[] { "android.permission.ACCESS_FINE_LOCATION", "android.permission.ACCESS_COARSE_LOCATION" }, 1);
+                else requestPermissions(new String[] { "android.permission.ACCESS_BACKGROUND_LOCATION" }, 2);
+            }
+        }));
+        col.addView(label("Tap it twice: the first time choose \"While using the app\" and \"Precise\". The second time Android opens a settings page; choose \"Allow all the time\" there. All the time is needed because the helper works behind Sled Home, not on screen.", 16, grey));
+
         // ----- Floating buttons drawn over the screen by other apps -----
         col.addView(label("Floating button in the way?", 22, white));
         col.addView(label("Android does not let one app remove another app's floating button. Below are the apps on this screen that are allowed to draw on top of everything. The one that looks like it belongs to the screen maker is the likely one. Tap it, then turn off \"Display over other apps\", or tap Force stop or Disable.", 16, grey));
@@ -120,6 +134,7 @@ public class MainActivity extends Activity {
     }
 
     private LinearLayout overlayList;
+    private TextView gpsStatus;
 
     /** Lists the apps that may draw over other apps, most likely culprits first. */
     private void showOverlayApps() {
@@ -167,6 +182,11 @@ public class MainActivity extends Activity {
     }
 
     private void refresh() {
+        boolean fine = checkSelfPermission("android.permission.ACCESS_FINE_LOCATION") == PackageManager.PERMISSION_GRANTED;
+        boolean always = checkSelfPermission("android.permission.ACCESS_BACKGROUND_LOCATION") == PackageManager.PERMISSION_GRANTED;
+        if (!fine) { gpsStatus.setText("GPS sharing: OFF. Tap Allow location."); gpsStatus.setTextColor(0xFFFF8E7A); }
+        else if (!always) { gpsStatus.setText("GPS sharing: half done. Tap Allow location again and choose \"Allow all the time\"."); gpsStatus.setTextColor(0xFFFFC46B); }
+        else { gpsStatus.setText("GPS sharing: ON."); gpsStatus.setTextColor(0xFF5BE49B); }
         boolean on = accessOn();
         NowPlayingService svc = NowPlayingService.live;
         if (!on) {

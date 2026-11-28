@@ -191,7 +191,7 @@
           <h2>Radio</h2>
           <div class="card"><div class="cardbig" id="linkbig">No radio connected</div><div class="small" id="linksub">Connect the Meshtastic radio that rides with this screen.</div></div>
           <div class="row"><button id="connect" class="btn go">Connect radio</button><button id="disconnect" class="btn warn" hidden>Disconnect</button></div>
-          <div class="card"><div class="cardbig" id="posbig">My position: not known yet</div><div class="small">The app uses the radio's GPS when it has one. If not, it can use this screen's GPS.</div></div>
+          <div class="card"><div class="cardbig" id="posbig">My position: not known yet</div><div class="small" id="possub">The radio's GPS is used when it has one. If not, this screen's GPS is used.</div></div>
           <div class="row"><button id="usegps" class="btn">Use this screen's GPS</button></div>
           <p>Every rider needs their own Meshtastic radio, set to the same channel. Riders show up on the map by themselves once their radios report in. No cell signal needed.</p>
         </section>
@@ -247,7 +247,7 @@
 <script>
 'use strict';
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '4.1';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '4.2';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 27, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -513,14 +513,45 @@ function startGps(asked) {
   if (gpsOn || !navigator.geolocation) return;
   gpsOn = true;
   navigator.geolocation.watchPosition(
-    (p) => { phonePos = { lat: p.coords.latitude, lon: p.coords.longitude }; dataChanged(); },
+    (p) => { phonePos = { lat: p.coords.latitude, lon: p.coords.longitude, src: 'chrome', at: Date.now() }; dataChanged(); },
     (err) => {
-      if (err && err.code === 1) { gpsOn = false; if (asked) setStatus('Location is blocked on this screen. Hide the floating helper button, then tap Me again. A radio with GPS also works.', 'bad'); }
+      if (err && err.code === 1) { gpsOn = false; if (asked && helperGpsState !== 'ok') setStatus(helperGpsState === 'none' ? 'Chrome is not allowed to use location on this screen. The Sled Helper app can supply it instead (its Step 3), or use a radio with GPS.' : gpsHelp(), 'bad'); }
     }, { enableHighAccuracy: true, maximumAge: 5000 });
 }
 if (navigator.geolocation && navigator.permissions && navigator.permissions.query) {
   navigator.permissions.query({ name: 'geolocation' }).then((st) => { if (st.state === 'granted') startGps(false); }).catch(() => {});
 }
+// ---------- GPS through the Sled Helper app ----------
+// Order of trust for "where am I": the radio's own GPS, then Chrome's location, then the screen's GPS
+// handed over by the Sled Helper app (which does not depend on Chrome being allowed to ask).
+let helperGpsState = 'none', helperGpsNext = 0;      // 'ok', 'waiting', 'permission', 'background' or 'none' (helper not found)
+function gpsHelp() {
+  return helperGpsState === 'permission' ? 'Sled Helper is not allowed to use location yet. Open Sled Helper and do Step 3.'
+    : helperGpsState === 'background' ? 'Almost there: open Sled Helper, tap Allow location again and choose "Allow all the time".'
+    : helperGpsState === 'waiting' ? 'Sled Helper is waiting for a GPS fix. This needs a view of the sky and can take a minute.' : '';
+}
+async function helperGps() {
+  if (document.visibilityState === 'hidden' || Date.now() < helperGpsNext || demoMode) return;
+  const mine = myNum !== null ? riders.get(myNum) : null;
+  if (mine && mine.lat !== null) return;                                                        // the radio has GPS: nothing to do
+  if (phonePos && phonePos.src === 'chrome' && Date.now() - phonePos.at < 15000) return;          // Chrome's location is working
+  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 1500);
+  const before = helperGpsState;
+  try {
+    const r = await (await fetch('http://127.0.0.1:8765/gps', { signal: stop.signal, cache: 'no-store' })).json();
+    if (r && r.ok) {
+      helperGpsState = 'ok';
+      if (r.age < 30000) { phonePos = { lat: r.lat, lon: r.lon, src: 'helper', at: Date.now() }; dataChanged(); }
+    } else {
+      helperGpsState = (r && r.why) || 'none';
+      if (helperGpsState !== 'waiting') helperGpsNext = Date.now() + 8000;
+    }
+  } catch (e) { helperGpsState = 'none'; helperGpsNext = Date.now() + 20000; }                   // helper not installed or not switched on
+  finally { clearTimeout(timer); }
+  if (helperGpsState !== before) refreshChrome();
+}
+setInterval(helperGps, 2000);
+setTimeout(helperGps, 500);
 async function keepAwake() {
   try { if (navigator.wakeLock) await navigator.wakeLock.request('screen'); } catch (e) {}
 }
@@ -900,7 +931,8 @@ function refreshChrome() {
   document.getElementById('disconnect').hidden = linkState === 'off';
   document.getElementById('connect').textContent = linkState === 'off' ? 'Connect radio' : 'Connect a different radio';
   const mine = myNum !== null ? riders.get(myNum) : null;
-  document.getElementById('posbig').textContent = 'My position: ' + (mine && mine.lat !== null ? 'from the radio' : (phonePos ? "from this screen's GPS" : 'not known yet'));
+  document.getElementById('posbig').textContent = 'My position: ' + (mine && mine.lat !== null ? 'from the radio' : (phonePos ? "from this screen's GPS" + (phonePos.src === 'helper' ? ' (through Sled Helper)' : '') : 'not known yet'));
+  document.getElementById('possub').textContent = (mine && mine.lat !== null) || phonePos ? "The radio's GPS is used when it has one. If not, this screen's GPS is used." : (gpsHelp() || "The radio's GPS is used when it has one. If not, this screen's GPS is used, through Chrome or the Sled Helper app.");
   const open = trails.filter((t) => !t.closed).length, shut = trails.length - open;
   document.getElementById('trailcount').textContent = trails.length ? trails.length + ' trail pieces loaded' + (shut ? ' (' + shut + ' marked closed)' : '') : 'No trails loaded';
 }
@@ -1000,7 +1032,10 @@ document.getElementById('menu').addEventListener('click', () => openSetup());
 document.getElementById('pill').addEventListener('click', () => openSetup('radio'));
 document.getElementById('closeSetup').addEventListener('click', closeSetup);
 setupEl.addEventListener('click', (e) => { if (e.target === setupEl) closeSetup(); });
-document.getElementById('usegps').addEventListener('click', () => { startGps(true); setStatus("Asking for this screen's GPS...", ''); });
+document.getElementById('usegps').addEventListener('click', () => {
+  helperGpsNext = 0; helperGps(); startGps(true);
+  setStatus(helperGpsState === 'ok' ? "Using this screen's GPS through Sled Helper." : (gpsHelp() || "Asking for this screen's GPS..."), helperGpsState === 'ok' ? 'ok' : '');
+});
 document.getElementById('awake').addEventListener('click', async () => { await keepAwake(); setStatus('The screen will stay awake while the app is open.', 'ok'); });
 
 // --- Buddy group tab

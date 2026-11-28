@@ -4,6 +4,10 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Lets the helper list which apps are allowed to draw floating buttons over the screen. -->
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+    <!-- Lets the helper pass this screen's own GPS to Sled Home when the radio has no GPS. Stays on the device. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
     <!-- Lets the helper open other apps on request (Spotify, YouTube Music, Cardo Connect). -->
     <queries>
         <intent>

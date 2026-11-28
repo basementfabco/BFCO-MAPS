@@ -75,7 +75,7 @@
 <script>
 'use strict';
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const HOME_VERSION = '1.8';
+const HOME_VERSION = '1.9';
 // The four big buttons. "link" is where each one goes.
 //   A web address or folder opens that page (the Maps and Buddies buttons open the Buddy Map app).
 //   app:<package name> opens an app installed on the screen (the package name is on the app's Play Store page address, after "id=").
@@ -180,14 +180,27 @@ function startGps(asked) {
   if (gpsOn || !navigator.geolocation) return;
   gpsOn = true; gpsEl.textContent = 'GPS: checking';
   navigator.geolocation.watchPosition(() => { gpsEl.textContent = 'GPS: locked'; }, (err) => {
-    if (err && err.code === 1) { gpsOn = false; gpsEl.textContent = 'GPS: blocked'; if (asked) say('Location is blocked. Hide the floating helper button, then tap the GPS label again.'); }
+    if (err && err.code === 1) { gpsOn = false; gpsEl.textContent = 'GPS: blocked'; if (asked && !helperGpsOk) say('Chrome is not allowed to use location here. Open the Sled Helper app and do its Step 3, and the map will use that instead.'); if (helperGpsOk) gpsEl.textContent = 'GPS: locked'; }
     else gpsEl.textContent = 'GPS: no fix';
   }, { enableHighAccuracy: true, maximumAge: 10000 });
 }
+// The Sled Helper app can supply the screen's GPS when Chrome is not allowed to.
+let helperGpsOk = false;
+async function helperGpsCheck() {
+  if (document.visibilityState === 'hidden') return;
+  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 1500);
+  try {
+    const r = await (await fetch('http://127.0.0.1:8765/gps', { signal: stop.signal, cache: 'no-store' })).json();
+    helperGpsOk = !!(r && r.ok);
+    if (helperGpsOk) gpsEl.textContent = 'GPS: locked';
+    else if (r && r.why === 'waiting' && gpsEl.textContent !== 'GPS: locked') gpsEl.textContent = 'GPS: finding sky';
+  } catch (e) { helperGpsOk = false; } finally { clearTimeout(timer); }
+}
+setInterval(helperGpsCheck, 10000); setTimeout(helperGpsCheck, 800);
 if (!navigator.geolocation) gpsEl.textContent = 'GPS: not available';
 else {
   gpsEl.textContent = 'GPS: tap to check'; gpsEl.style.cursor = 'pointer';
-  gpsEl.addEventListener('click', () => startGps(true));
+  gpsEl.addEventListener('click', () => { helperGpsCheck(); startGps(true); });
   if (navigator.permissions && navigator.permissions.query) {
     navigator.permissions.query({ name: 'geolocation' }).then((st) => { if (st.state === 'granted') startGps(false); }).catch(() => {});
   }

@@ -3,7 +3,14 @@ package co.basementfab.sledhelper;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
+import android.location.Location;
+import android.location.LocationListener;
+import android.location.LocationManager;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.media.AudioManager;
 import android.media.MediaMetadata;
 import android.media.session.MediaController;
@@ -24,7 +31,7 @@ import java.util.Map;
  * It does not read or keep any notifications.
  */
 public class NowPlayingService extends NotificationListenerService implements LocalServer.Api {
-    public static final String VERSION = "1.1";
+    public static final String VERSION = "1.2";
     public static final String PREFS = "sled";
     public static final String DEFAULT_ORIGIN = "https://bfcomaps.netlify.app";
     static volatile NowPlayingService live;
@@ -48,12 +55,71 @@ public class NowPlayingService extends NotificationListenerService implements Lo
     public void onDestroy() {
         live = null;
         if (server != null) server.stop();
+        stopGps();
         super.onDestroy();
     }
 
     @Override
     public String allowedOrigin() {
         return getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("origin", DEFAULT_ORIGIN);
+    }
+
+    // ---------- This screen's own GPS, handed to Sled Home on request ----------
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private volatile Location lastFix;
+    private volatile long lastAsked;
+    private volatile boolean gpsRunning;
+    private final LocationListener gpsListener = new LocationListener() {
+        @Override public void onLocationChanged(Location l) { if (l != null) lastFix = l; }
+        @Override public void onStatusChanged(String provider, int status, Bundle extras) { }
+        @Override public void onProviderEnabled(String provider) { }
+        @Override public void onProviderDisabled(String provider) { }
+    };
+    private final Runnable gpsIdleCheck = new Runnable() {
+        @Override public void run() {
+            if (!gpsRunning) return;
+            if (SystemClock.elapsedRealtime() - lastAsked > 60000) stopGps();     // nobody has asked for a minute: rest the GPS
+            else main.postDelayed(this, 15000);
+        }
+    };
+
+    boolean hasPermission(String name) { return checkSelfPermission(name) == PackageManager.PERMISSION_GRANTED; }
+
+    private void startGps() {
+        if (gpsRunning) return;
+        gpsRunning = true;
+        main.post(new Runnable() {
+            @Override public void run() {
+                LocationManager lm = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
+                for (String provider : new String[] { LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER }) {
+                    try {
+                        Location known = lm.getLastKnownLocation(provider);
+                        if (known != null && lastFix == null) lastFix = known;
+                        lm.requestLocationUpdates(provider, 1000L, 0f, gpsListener, Looper.getMainLooper());
+                    } catch (Exception ignored) { }      // that source is missing or not allowed on this screen
+                }
+                main.postDelayed(gpsIdleCheck, 15000);
+            }
+        });
+    }
+
+    private void stopGps() {
+        gpsRunning = false;
+        try { ((LocationManager) getSystemService(Context.LOCATION_SERVICE)).removeUpdates(gpsListener); } catch (Exception ignored) { }
+    }
+
+    String gpsJson() {
+        if (!hasPermission("android.permission.ACCESS_FINE_LOCATION") && !hasPermission("android.permission.ACCESS_COARSE_LOCATION"))
+            return "{\"ok\":false,\"why\":\"permission\"}";
+        boolean always = hasPermission("android.permission.ACCESS_BACKGROUND_LOCATION");
+        lastAsked = SystemClock.elapsedRealtime();
+        startGps();
+        Location l = lastFix;
+        if (l == null) return "{\"ok\":false,\"why\":\"" + (always ? "waiting" : "background") + "\"}";
+        long age = Math.max(0, (SystemClock.elapsedRealtimeNanos() - l.getElapsedRealtimeNanos()) / 1000000L);
+        return "{\"ok\":true,\"lat\":" + l.getLatitude() + ",\"lon\":" + l.getLongitude()
+                + ",\"acc\":" + (l.hasAccuracy() ? Math.round(l.getAccuracy()) : -1)
+                + ",\"age\":" + age + ",\"always\":" + always + "}";
     }
 
     /** The music app to talk to: whichever is playing, otherwise the most recent one. */
@@ -159,6 +225,8 @@ public class NowPlayingService extends NotificationListenerService implements Lo
 
         // everything below changes something, so it must come from the Sled Home web address
         if (!trusted) return LocalServer.Reply.error(403, "this web address is not allowed to control Sled Helper");
+
+        if ("/gps".equals(path)) return LocalServer.Reply.json(gpsJson());
 
         if ("/cmd".equals(path)) {
             String what = q.get("do");
