@@ -1,0 +1,6 @@
+{
+  "name": "bfco-ride-service",
+  "private": true,
+  "type": "module",
+  "dependencies": { "@netlify/blobs": "^8.1.0" }
+}

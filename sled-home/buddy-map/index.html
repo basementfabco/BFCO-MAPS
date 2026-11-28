@@ -252,6 +252,8 @@
     #msgquick { grid-template-columns: 1fr 1fr; gap: 8px; } #msgquick button { min-height: 76px; font-size: 21px; }
     #msgbtext { font-size: 24px; } .msghead .btn { min-height: 52px; }
   }
+  .ridein { width: 100%; height: 60px; padding: 0 14px; border-radius: 10px; background: var(--ink); border: 1px solid var(--line); color: var(--snow); font-size: 20px; font-weight: 600; user-select: text; -webkit-user-select: text; }
+  #ridecode { text-transform: uppercase; letter-spacing: 0.06em; } #ridecode::placeholder { text-transform: none; letter-spacing: 0; }
 </style>
 </head>
 <body>
@@ -341,6 +343,7 @@
         <button class="tab" data-tab="trails"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20c0-6 5-5 7-8s-1-6 4-8"/><circle cx="5" cy="20" r="1.500"/><circle cx="17" cy="4" r="1.500"/></svg>Trails</button>
         <button class="tab" data-tab="marks"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.200 7-11.500A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/></svg>Waypoints</button>
         <button class="tab" data-tab="defaults"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Defaults</button>
+        <button class="tab" data-tab="phone"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 17.5h2"/></svg>Phone group</button>
         <button class="tab" data-tab="app"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.500v.5"/></svg>App</button>
         <button id="closeSetup">Done</button>
       </div>
@@ -391,6 +394,15 @@
           <p>How each part of the sled screen starts up. Tap a button to step through its choices. Changes are kept on this screen.</p>
           <div id="defaults" style="display: flex; flex-direction: column; gap: 10px"></div>
         </section>
+        <section class="pane" data-pane="phone" hidden>
+          <h2>Phone group</h2>
+          <p>For riders who have a phone but no radio. Everyone who enters the same ride code sees each other on the map and shares messages and pins, wherever there is cell signal or Wi-Fi. This is separate from the radios: radios keep working with no signal, this does not.</p>
+          <div class="card"><div class="cardbig" id="ridehead">Not in a phone group</div><div class="small" id="ridesub">Enter your name and a ride code, then Join.</div></div>
+          <input class="ridein" id="ridename" type="text" maxlength="24" placeholder="Your name" autocomplete="off" aria-label="Your name">
+          <input class="ridein" id="ridecode" type="text" maxlength="24" placeholder="Ride code, 6 or more letters" autocomplete="off" autocapitalize="characters" aria-label="Ride code">
+          <div class="row"><button id="ridejoin" class="btn go">Join</button><button id="ridenew" class="btn">Make a new code</button><button id="rideleave" class="btn warn" hidden>Leave the phone group</button></div>
+          <p class="small">While you are in a phone group, your name, position, messages and pins pass through the BFCO ride service so the others can see them. Positions are dropped after 6 hours and everything else within a day. Anyone who has the code can join, so share it only with your group. Keep this page open with the screen on: a phone cannot report from a pocket with the screen off.</p>
+        </section>
         <section class="pane" data-pane="app" hidden>
           <h2>App</h2>
           <div class="card"><div class="cardbig" id="version"></div><div class="small">The number goes up with every update, so you can tell which one is running.</div></div>
@@ -402,7 +414,7 @@
           <div class="stitle" style="padding: 8px 0 0">About</div>
           <div class="card">
             <div class="small"><b>Help and support</b><br><span id="supportline"></span></div>
-            <div class="small" style="margin-top: 10px"><b>Your privacy</b><br>Your position, your group, your trails and your waypoints stay on this screen and on your radios. Nothing is sent to us. Map pictures and trails are fetched from the public map services below, which see the area being asked for, as any map website does.</div>
+            <div class="small" style="margin-top: 10px"><b>Your privacy</b><br>Your position, your group, your trails and your waypoints stay on this screen and on your radios. Nothing is sent to us, with one exception you switch on yourself: if you join a Phone group, your name, position, messages and pins pass through the BFCO ride service so that group can see them, and are deleted within a day. Map pictures and trails are fetched from the public map services below, which see the area being asked for, as any map website does.</div>
             <div class="small" style="margin-top: 10px"><b>Map and trail credits</b><br>Topo, satellite, terrain and lidar: U.S. Geological Survey, The National Map and 3D Elevation Program. High-detail aerial: USDA NAIP. New Hampshire aerial: NH GRANIT (not for legal use). Maine aerial: Maine GeoLibrary. Maine snowmobile trails: Maine Bureau of Parks and Lands. Other trails: &copy; OpenStreetMap contributors, openstreetmap.org/copyright. Public land: Bureau of Land Management. Forest trails: USDA Forest Service.</div>
             <div class="small" style="margin-top: 10px"><b>Names</b><br>Cardo, Spotify, YouTube Music and Carpuride are trademarks of their owners. This product works with them and is not made, sponsored or endorsed by them.</div>
             <div class="small" style="margin-top: 10px"><b>Use at your own risk</b><br>Provided as is, with no warranty. Not a safety or emergency device. Maps, trails, closures and rider positions may be wrong or out of date.</div>
@@ -433,7 +445,7 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '6.4';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '6.5';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 28, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -563,6 +575,12 @@ function num(m, f) {
 // ---------- Rider data ----------
 const riders = new Map();   // node number -> { num, name, short, lat, lon, heard }
 let myNum = null;
+// phone group state (the rest of it is at the end of this file)
+let rideCfg = { code: '', name: '', id: '', since: '' }, rideState = 'off', rideQueue = [], rideTimer = null, rideBusy = false, rideFirst = true;
+const rideNums = new Set();            // map entries that exist only because of the phone group
+try { const c = JSON.parse(localStorage.getItem('buddy-ride') || 'null'); if (c && c.id) rideCfg = Object.assign(rideCfg, c); } catch (e) {}
+if (!rideCfg.id) rideCfg.id = Array.from(crypto.getRandomValues(new Uint8Array(9)), (b) => (b % 36).toString(36)).join('') + 'x';
+function rideOn() { return !!rideCfg.code; }
 let phonePos = null;        // from the screen's own GPS, used if the radio has no position
 let demoMode = false;
 
@@ -1197,7 +1215,7 @@ function renderList() {
     const w = document.createElement('span'); w.className = 'who';
     const n = document.createElement('div'); n.className = 'name';
     n.textContent = linkState === 'live' || demoMode ? 'Listening for riders. They appear here as their radios report in.'
-      : 'No radio connected. Tap here to set up your radio and group.';
+      : (rideOn() ? 'In phone group ' + rideCfg.code + '. Waiting for the others to join.' : 'No radio connected. Tap here to set up your radio and group.');
     w.appendChild(n); e.appendChild(w);
     e.addEventListener('click', () => openSetup(linkState === 'live' ? 'group' : 'radio'));
     listEl.appendChild(e);
@@ -1229,9 +1247,9 @@ function renderList() {
 function refreshChrome() {
   const n = visibleRiders().length;
   const dot = document.getElementById('dot');
-  dot.className = linkState === 'live' || demoMode ? 'live' : (linkState === 'wait' ? 'wait' : '');
+  dot.className = linkState === 'live' || demoMode || (rideOn() && rideState === 'ok') ? 'live' : (linkState === 'wait' ? 'wait' : '');
   document.getElementById('pilltext').textContent = demoMode ? 'Demo riders' :
-    (linkState === 'live' ? (n ? n + (n === 1 ? ' rider' : ' riders') : 'Radio on') : (linkState === 'wait' ? 'Connecting' : 'No radio'));
+    (linkState === 'live' ? (n ? n + (n === 1 ? ' rider' : ' riders') : 'Radio on') : (linkState === 'wait' ? 'Connecting' : (rideOn() ? (n ? n + (n === 1 ? ' rider' : ' riders') : 'Phone group') : 'No radio')));
   document.getElementById('linkbig').textContent = linkState === 'live' ? 'Connected to ' + ((device && device.name) || 'radio') : (linkState === 'wait' ? 'Connecting...' : 'No radio connected');
   document.getElementById('linksub').textContent = linkState === 'live' ? 'Hearing ' + Math.max(0, riders.size - 1) + ' other radio' + (riders.size - 1 === 1 ? '' : 's') + '.' : 'Connect the mesh radio that rides with this screen.';
   document.getElementById('disconnect').hidden = linkState === 'off';
@@ -1957,7 +1975,9 @@ function waypointMessage(w, expire) {   // ToRadio { packet { to everyone, decod
   return new Uint8Array(pbw.bytes(1, pkt));
 }
 function sendWaypoint(w, expire) {
-  if (linkState !== 'live' || !chTo) return Promise.resolve(false);
+  const viaPhones = rideOn();
+  if (viaPhones) rideSend(expire ? { k: 'unpin', pid: w.id } : { k: 'pin', pid: w.id, name: w.name || 'Waypoint', lat: w.lat, lon: w.lon, icon: w.icon || 0 });
+  if (linkState !== 'live' || !chTo) return Promise.resolve(viaPhones);
   const msg = waypointMessage(w, expire);
   chain = chain.then(() => chTo.writeValue(msg));
   return chain.then(() => true).catch((e) => { setStatus('Could not send the waypoint: ' + (e && e.message ? e.message : e), 'bad'); return false; });
@@ -2335,12 +2355,16 @@ function textMessage(str) {             // ToRadio { packet { to everyone, decod
 }
 async function sendMessage(str) {
   str = ('' + str).trim(); if (!str) return false;
-  if (linkState !== 'live' || !chTo) { setStatus('No radio connected, so the message was not sent. Open Setup, Radio to connect.', 'bad'); return false; }
+  const viaRadio = linkState === 'live' && !!chTo, viaPhones = rideOn();
+  if (!viaRadio && !viaPhones) { setStatus('No radio connected and no phone group joined, so the message was not sent. Open Setup to connect.', 'bad'); return false; }
   const entry = { t: Math.floor(Date.now() / 1000), mine: true, text: str, ok: true };
-  const bytes = textMessage(str);
-  chain = chain.then(() => chTo.writeValue(bytes));
-  let ok = true;
-  try { await chain; } catch (e) { ok = false; chain = Promise.resolve(); }
+  let ok = viaPhones;
+  if (viaPhones) rideSend({ k: 'msg', text: str.slice(0, 200) });
+  if (viaRadio) {
+    const bytes = textMessage(str);
+    chain = chain.then(() => chTo.writeValue(bytes));
+    try { await chain; ok = true; } catch (e) { chain = Promise.resolve(); }
+  }
   entry.ok = ok; msgLog.push(entry); msgKeep(); msgPaintLog();
   if (ok) { setStatus('Sent to the group: ' + str, 'ok'); closeMessages(); }
   else setStatus('The radio did not take the message. Check it is still connected, then try again.', 'bad');
@@ -2355,8 +2379,14 @@ function msgBeep() {                    // two short tones, heard through the he
 }
 function gotMessage(bytes, from) {      // words heard from another radio
   const str = text(bytes).trim(); if (!str || from === myNum) return;
-  const name = nameOf(rider(from));
-  msgLog.push({ t: Math.floor(Date.now() / 1000), from, name, text: str }); msgKeep();
+  showMessage(from, nameOf(rider(from)), str, false);
+}
+// One place for a message from anyone, by radio or by phone group. The same message arriving both ways is shown once.
+function showMessage(from, name, str, quiet) {
+  const now = Math.floor(Date.now() / 1000);
+  if (msgLog.slice(-12).some((m) => !m.mine && m.text === str && m.from === from && now - m.t < 180)) return;
+  msgLog.push({ t: now, from, name, text: str }); msgKeep();
+  if (quiet) { msgPaintLog(); return; }
   if (msgEl('msgbox').hidden) { msgUnread++; msgPaintBadge(); } else msgPaintLog();
   msgEl('msgbfrom').textContent = name; msgEl('msgbtext').textContent = str; msgEl('msgbanner').hidden = false;
   clearTimeout(msgBannerTimer); msgBannerTimer = setTimeout(() => { msgEl('msgbanner').hidden = true; }, 25000);
@@ -2428,6 +2458,94 @@ document.getElementById('sharegps').addEventListener('click', () => {
   paintShareGps(); if (shareGps) { startGps(true); sharedAt = 0; sharedPos = null; maybeSharePosition(); }
 });
 paintShareGps();
+
+// ---------- Phone group: riders with no radio share position, messages and pins by a ride code ----------
+// A separate, optional path. It talks to the BFCO ride service over the internet and does nothing until a
+// ride code is joined. Radio riders and phone riders end up on the same map.
+const RIDE_URL = 'https://bfcoride.netlify.app/api/ride';
+const RIDE_EVERY_MS = 15000;
+function rideUrl() { let u = RIDE_URL; try { const t = localStorage.getItem('buddy-rideurl'); if (t && /^http:\/\/(localhost|127\.0\.0\.1):\d+\//.test(t)) u = t; } catch (e) {} return u; }     // the override is for testing on this device only
+function rideSave() { try { localStorage.setItem('buddy-ride', JSON.stringify(rideCfg)); } catch (e) {} }
+function rideNum(id) { let h = 0; for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0; return 0x100000000 + h; }     // above every radio number, so they never clash
+function rideSend(ev) { if (!rideOn()) return; rideQueue.push(ev); if (rideQueue.length > 40) rideQueue.shift(); setTimeout(rideTick, 250); }
+function ridePaint() {
+  const on = rideOn(), el = (id) => document.getElementById(id);
+  el('ridehead').textContent = on ? 'Phone group ' + rideCfg.code : 'Not in a phone group';
+  el('ridesub').textContent = !on ? 'Enter your name and a ride code, then Join.'
+    : rideState === 'ok' ? (rideNums.size ? rideNums.size + ' other rider' + (rideNums.size === 1 ? '' : 's') + ' in the group by phone.' : 'Connected. Nobody else has joined by phone yet. Give them the code ' + rideCfg.code + '.')
+    : rideState === 'bad' ? 'No signal right now. It keeps trying by itself.' : 'Connecting...';
+  el('rideleave').hidden = !on; el('ridejoin').textContent = on ? 'Change' : 'Join';
+  if (document.activeElement !== el('ridecode')) el('ridecode').value = rideCfg.code;
+  if (document.activeElement !== el('ridename')) el('ridename').value = rideCfg.name;
+}
+async function rideTick(extra) {
+  if ((!rideOn() && !extra) || rideBusy) return;
+  rideBusy = true;
+  const here = me(), sending = rideQueue.slice(0, 10);
+  const body = Object.assign({ ride: rideCfg.code, id: rideCfg.id, name: rideCfg.name || 'Rider', node: myNum || 0, since: rideCfg.since, events: sending }, here ? { lat: here.lat, lon: here.lon } : {}, extra || {});
+  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 9000);
+  try {
+    const res = await fetch(rideUrl(), { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(body), signal: stop.signal, cache: 'no-store' });
+    const out = await res.json();
+    if (!out || !out.ok) throw new Error((out && out.why) || 'refused');
+    rideQueue.splice(0, sending.length);
+    if (rideOn()) { rideApply(out); rideState = 'ok'; }
+  } catch (e) { if (rideOn()) rideState = 'bad'; }
+  finally { clearTimeout(timer); rideBusy = false; }
+  ridePaint(); refreshChrome();
+}
+function rideApply(out) {
+  const skew = Math.floor(Date.now() / 1000) - (out.now || 0), seen = new Set(), nowS = Math.floor(Date.now() / 1000);
+  (out.riders || []).forEach((p) => {
+    if (p.id === rideCfg.id || typeof p.lat !== 'number') return;
+    const viaRadio = p.node && riders.has(p.node) && !rideNums.has(p.node) ? riders.get(p.node) : null;
+    const when = (p.t || 0) + skew;
+    if (viaRadio) {                      // this rider also has a radio we hear: use whichever report is newer
+      if (!viaRadio.name) viaRadio.name = p.name;
+      if (viaRadio.heard && viaRadio.heard >= when - 5) return;
+      if (viaRadio.lat !== p.lat || viaRadio.lon !== p.lon) addCrumb(viaRadio.num, p.lat, p.lon);
+      viaRadio.lat = p.lat; viaRadio.lon = p.lon; viaRadio.heard = when; if (!viaRadio.name) viaRadio.name = p.name;
+      return;
+    }
+    const n = rideNum(p.id), r = rider(n); seen.add(n); rideNums.add(n);
+    if (r.lat !== p.lat || r.lon !== p.lon) addCrumb(n, p.lat, p.lon);
+    r.name = p.name; r.short = (p.name || '?').slice(0, 2).toUpperCase(); r.lat = p.lat; r.lon = p.lon; r.heard = when; r.phone = true;
+  });
+  rideNums.forEach((n) => { if (!seen.has(n)) { riders.delete(n); rideNums.delete(n); } });
+  (out.events || []).forEach((e) => {
+    if (e.key && e.key > rideCfg.since) rideCfg.since = e.key;
+    if (e.id === rideCfg.id) return;                      // my own, coming back
+    const from = e.node && riders.has(e.node) && !rideNums.has(e.node) ? e.node : rideNum(e.id);
+    const old = nowS - ((e.t || 0) + skew) > 120;
+    if (e.k === 'msg') showMessage(from, e.by || 'Rider', e.text, old || rideFirst && old);
+    else if (e.k === 'pin') {
+      const had = waypoints.find((w) => w.id === e.pid);
+      if (!had || had.lat !== e.lat || had.lon !== e.lon || had.name !== e.name) { putWaypoint({ id: e.pid, name: e.name, lat: e.lat, lon: e.lon, icon: e.icon || 0, from, t: (e.t || 0) + skew }); if (!old) setStatus('New waypoint from ' + (e.by || 'a rider') + ': ' + e.name, 'ok'); }
+    } else if (e.k === 'unpin') { if (waypoints.some((w) => w.id === e.pid)) { dropWaypoint(e.pid); if (!old) setStatus('A waypoint was removed by ' + (e.by || 'a rider'), ''); } }
+  });
+  rideFirst = false; rideSave(); dataChanged();
+}
+function rideStart() { clearInterval(rideTimer); if (!rideOn()) return; rideState = 'wait'; rideFirst = true; startGps(true); rideTimer = setInterval(() => { if (document.visibilityState !== 'hidden') rideTick(); }, RIDE_EVERY_MS); rideTick(); }
+function rideLeave(tell) {
+  if (rideOn() && tell) rideTick({ leave: true });
+  clearInterval(rideTimer); rideNums.forEach((n) => riders.delete(n)); rideNums.clear();
+  rideCfg.code = ''; rideCfg.since = ''; rideState = 'off'; rideQueue = []; rideSave(); ridePaint(); dataChanged();
+}
+document.getElementById('ridejoin').addEventListener('click', () => {
+  const code = document.getElementById('ridecode').value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 24), name = document.getElementById('ridename').value.trim().slice(0, 24);
+  if (!name) { setStatus('Type your name first, so the others know who you are.', 'bad'); return; }
+  if (code.length < 6) { setStatus('The ride code needs at least 6 letters or numbers.', 'bad'); return; }
+  if (rideOn() && code !== rideCfg.code) rideLeave(true);
+  rideCfg.code = code; rideCfg.name = name; rideCfg.since = rideCfg.since || ''; rideSave(); ridePaint(); rideStart();
+  setStatus('Joined phone group ' + code + '. Share that code with your riders.', 'ok');
+});
+document.getElementById('ridenew').addEventListener('click', () => {
+  const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';      // no look-alikes (0/O, 1/I)
+  document.getElementById('ridecode').value = Array.from(crypto.getRandomValues(new Uint8Array(7)), (b) => abc[b % abc.length]).join('');
+});
+document.getElementById('rideleave').addEventListener('click', () => { rideLeave(true); setStatus('Left the phone group.', ''); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && rideOn()) rideTick(); });
+ridePaint(); rideStart();
 </script>
 </body>
 </html>

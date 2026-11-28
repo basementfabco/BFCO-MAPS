@@ -1,0 +1,6 @@
+# BFCO ride service. Published from the "ride-live" branch only, so ordinary pushes do not cost a deploy.
+[build]
+  publish = "public"
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
