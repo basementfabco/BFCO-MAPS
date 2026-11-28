@@ -348,7 +348,7 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '5.3';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '5.4';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 27, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -358,6 +358,8 @@ const ME = 'https://gis.maine.gov/arcgis/rest/services/imageryBaseMapsEarthCover
 const ME_Q = '/ImageServer/exportImage?bbox={bbox}&bboxSR=3857&imageSR=3857&size=256,256&format=jpg&bandIds=0,1,2&f=image';
 const US = 'https://basemap.nationalmap.gov/arcgis/rest/services/';
 const TILE = '/MapServer/tile/{z}/{y}/{x}';
+// Laser-surveyed ground shape, drawn on request by the USGS at any zoom (about 3 ft detail where surveys exist).
+const LIDAR = 'https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox={bbox}&bboxSR=3857&imageSR=3857&size=256,256&format=jpg&renderingRule=' + encodeURIComponent('{"rasterFunction":"Hillshade Gray"}') + '&f=image';
 const MAPS = [
   // ----- whole country -----
   { id: 'topo',    name: 'Topo map',              detail: 'Whole US. Roads, names, contour lines.',                   maxZ: 16, credit: 'USGS The National Map',
@@ -372,6 +374,12 @@ const MAPS = [
   { id: 'naiphyb', name: 'High-detail hybrid',    detail: 'Whole US. High-detail aerial with white roads and names.', parts: ['naip', 'topo'] },
   { id: 'relief',  name: 'Terrain',               detail: 'Whole US. Shaded hills and valleys, no clutter.',          maxZ: 16, credit: 'USGS 3D Elevation Program',
     url: US + 'USGSShadedReliefOnly' + TILE },
+  { id: 'lidar',   name: 'Lidar terrain',         detail: 'Whole US. Bare ground from laser surveys: every bump, ditch and old road. No trees.', maxZ: 17, credit: 'USGS 3D Elevation Program',
+    url: LIDAR },
+  // ----- New Hampshire only -----
+  { id: 'nh6',     name: 'NH aerial 6 inch',      detail: 'All of New Hampshire, spring 2021-22. The sharpest photos here, about 8x Satellite.', maxZ: 20, credit: 'NH GRANIT',
+    url: 'https://nhgeodata.unh.edu/image/rest/services/ImageServices/NH_2021_2022_6in_RGB/ImageServer/exportImage?bbox={bbox}&bboxSR=3857&imageSR=3857&size=256,256&format=jpg&bandIds=0,1,2&f=image' },
+  { id: 'nhhyb',   name: 'NH hybrid',             detail: 'NH aerial 6 inch with white roads and names.',             parts: ['nh6', 'topo'] },
   // ----- Maine only -----
   { id: 'me2018',  name: 'Maine aerial 2018',     detail: 'All of Maine, summer.',                                    maxZ: 18, credit: 'Maine GeoLibrary, USDA NAIP',
     url: ME + 'orthoNaip2018ImgSvc' + ME_Q },
@@ -389,6 +397,8 @@ const OVERLAYS = [
   { id: 'marks',    name: 'Waypoints',              detail: 'Spots you or your buddies have marked.', on: true },
   { id: 'shade',    name: 'Hill shading',           detail: 'Whole US. Adds 3D-looking terrain to any map.',     maxZ: 15, blend: 'multiply', alpha: 0.6, credit: 'USGS 3DEP',
     url: US + 'USGSShadedReliefOnly' + TILE },
+  { id: 'fineshade', name: 'Fine hill shading (lidar)', detail: 'Whole US. Laser-survey terrain over any map. Sharper than Hill shading, slower.', maxZ: 17, blend: 'multiply', alpha: 0.75, credit: 'USGS 3DEP',
+    url: LIDAR },
   { id: 'water',    name: 'Lakes and streams',      detail: 'Whole US. Blue water lines and names.',             maxZ: 16, alpha: 1, credit: 'USGS NHD',
     url: US + 'USGSHydroCached' + TILE },
   { id: 'land',     name: 'Public land',            detail: 'Whole US. Colour tint for federal and state land.', maxZ: 14, blend: 'multiply', alpha: 0.6, credit: 'BLM',
@@ -816,6 +826,13 @@ function showMapHealth() {
   }
 }
 
+// Screens that pack more dots per inch (most phones) get map pictures one level finer, drawn at half size,
+// so lines and lettering are crisp instead of stretched. Settings > Defaults > Map sharpness can force it on or off.
+function sharpBoost() {
+  if (DEF.sharp === 'on') return 1;
+  if (DEF.sharp === 'off') return 0;
+  return (window.devicePixelRatio || 1) >= 1.5 ? 1 : 0;
+}
 // ---------- Drawing the map ----------
 let pending = false;
 function schedule() { if (!pending) { pending = true; requestAnimationFrame(() => { pending = false; renderMap(); }); } }
@@ -834,7 +851,7 @@ function renderMap() {
   ctx.imageSmoothingEnabled = true;
   const drawTiles = (lyr, ox, oy) => {
   ox = ox || 0; oy = oy || 0;
-  const tz = Math.min(Math.round(view.z), MAP_BY_ID[lyr].maxZ), scale = Math.pow(2, view.z - tz), size = 256 * scale;
+  const tz = Math.min(Math.round(view.z) + sharpBoost(), MAP_BY_ID[lyr].maxZ), scale = Math.pow(2, view.z - tz), size = 256 * scale;
   const c = project(view.lat, view.lon, tz);
   const left = c.x - w / 2 / scale, top = c.y - h / 2 / scale;
   const maxIndex = Math.pow(2, tz) - 1;
@@ -1184,6 +1201,7 @@ const DEFAULT_ROWS = [
   { key: 'map',        name: 'Map shown at start',            detail: 'Which map the Maps button opens with.',            start: 'last', opts: () => [['last', 'Last one used']].concat(MAPS.map((m) => [m.id, m.name])) },
   { key: 'startAt',    name: 'Map opens at',                  detail: 'Where I am waits for GPS, then zooms to you and follows.', start: 'me', opts: () => [['me', 'Where I am'], ['home', 'Home area'], ['last', 'Where I left off']] },
   { action: 'home',    name: 'Home area',                     detail: () => DEF.home ? 'Set to a spot you chose.' : 'Rangeley, Maine (built in).', label: 'Use map on screen' },
+  { key: 'sharp',      name: 'Map sharpness',                 detail: 'Extra sharp uses finer map pictures: crisper, but lettering is smaller and it loads more.', start: 'auto', opts: () => [['auto', 'Automatic'], ['on', 'Extra sharp'], ['off', 'Standard']] },
   { key: 'follow',     name: 'Follow me when the radio connects', detail: 'Keeps the map centred on your sled.',          start: true,   opts: () => YESNO },
   { head: 'Buddies' },
   { key: 'buddiesFit', name: 'Open zoomed out to the whole group', detail: 'Fits every rider on screen as soon as they report in.', start: false, opts: () => YESNO },
@@ -1218,6 +1236,7 @@ function buildDefaults() {
         const nextOpt = opts[(cur() + 1) % opts.length];
         setDef(d.key, nextOpt[0]); paint();
         if (d.key === 'stale') { STALE_SECONDS = nextOpt[0] * 60; renderList(); schedule(); }
+        if (d.key === 'sharp') schedule();
       });
       paint();
     }
