@@ -6,6 +6,9 @@
 <meta name="theme-color" content="#070A0F">
 <title>Cardo</title>
 <style>
+  /* no text selection or pop-up menus from a long press: everything here is a button, not a document */
+  html { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  input { -webkit-user-select: text; user-select: text; }
   :root { --panel: rgba(24,33,44,0.9); --card: #18212C; --line: rgba(255,255,255,0.09); --text: #F2F5F7; --dim: #9FB0C0; --accent: #FF9A2E; --accent2: #FFC46B; --bad: #FF8E7A; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   [hidden] { display: none !important; }

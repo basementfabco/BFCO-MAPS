@@ -1,6 +1,6 @@
 // Keeps a copy of the app itself on the device so it opens with no cell signal.
 // Map pictures and trails are saved separately by the app, not here.
-const CACHE = 'buddy-map-v24';
+const CACHE = 'buddy-map-v25';
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png'])).then(() => self.skipWaiting()));
 });
