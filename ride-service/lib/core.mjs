@@ -26,6 +26,11 @@ function cleanEvent(e) {
     if (!okNum(e.lat, -90, 90) || !okNum(e.lon, -180, 180) || !okNum(e.pid, 1, 0xFFFFFFFF)) return null;
     return { k: 'pin', pid: Math.floor(e.pid), name: clean(e.name, 30) || 'Waypoint', lat: e.lat, lon: e.lon, icon: okNum(e.icon, 0, 0xFFFFFFFF) ? Math.floor(e.icon) : 0 };
   }
+  if (e.k === 'track') {
+    if (!okNum(e.tid, 1, 0xFFFFFFFF) || !Array.isArray(e.pts)) return null;
+    const pts = e.pts.filter((q) => Array.isArray(q) && okNum(q[0], -90, 90) && okNum(q[1], -180, 180)).slice(0, 200).map((q) => [+q[0].toFixed(5), +q[1].toFixed(5)]);
+    return pts.length >= 2 ? { k: 'track', tid: Math.floor(e.tid), pts } : null;
+  }
   if (e.k === 'unpin') return okNum(e.pid, 1, 0xFFFFFFFF) ? { k: 'unpin', pid: Math.floor(e.pid) } : null;
   return null;
 }

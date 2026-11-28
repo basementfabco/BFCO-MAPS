@@ -312,7 +312,7 @@
       </div>
       <div id="wpold" hidden>
         <div class="row"><button id="wpgo" class="btn go">Show on map</button><button id="wpresend" class="btn">Send to group</button></div>
-        <div class="row"><button id="wpdel" class="btn warn">Remove here</button><button id="wpdelall" class="btn warn">Remove for everyone</button><button id="wpclose" class="btn">Close</button></div>
+        <div class="row"><button id="wphide" class="btn">Hide on map</button><button id="wpdel" class="btn warn">Remove here</button><button id="wpdelall" class="btn warn">Remove for everyone</button><button id="wpclose" class="btn">Close</button></div>
       </div>
     </div>
   </div>
@@ -384,10 +384,11 @@
           <p>Tap the pin button on the map to mark where you are. To mark somewhere else, slide the map until the small cross is on the spot, tap the pin button, and choose the middle of the map. Press and hold also works. With a radio connected, a waypoint can be sent to everyone in the group, and theirs show up here by themselves. Tap a waypoint on the map for more.</p>
           <div class="row"><button id="markhere" class="btn go">Mark where I am now</button><button id="markshare" class="btn">Share waypoints and breadcrumbs as a file</button></div>
           <div id="marklist" style="display: flex; flex-direction: column; gap: 10px"></div>
-          <div class="row"><button id="markclear" class="btn warn">Remove all waypoints</button></div>
+          <div class="row"><button id="markhidemine" class="btn"></button><button id="markclearmine" class="btn warn">Remove my pins</button><button id="markclear" class="btn warn">Remove all waypoints</button></div>
           <h2 style="margin-top: 10px">Breadcrumbs</h2>
           <div class="card"><div class="cardbig" id="crumbinfo">No breadcrumbs yet</div><div class="small">A dotted line is drawn behind you and behind each buddy as their radios report in, so you can see where everyone has been and find your way back.</div></div>
-          <div class="row"><button id="crumbrec" class="btn">Recording: on</button><button id="crumbclear" class="btn warn">Erase breadcrumbs</button></div>
+          <div id="crumblist" style="display: flex; flex-direction: column; gap: 10px"></div>
+          <div class="row"><button id="crumbrec" class="btn">Recording: on</button><button id="crumbshare" class="btn">Send my track to the group</button><button id="crumbclear" class="btn warn">Erase all breadcrumbs</button></div>
         </section>
         <section class="pane" data-pane="defaults" hidden>
           <h2>Defaults</h2>
@@ -445,7 +446,7 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '6.5';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '6.6';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 28, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -635,6 +636,7 @@ function handleFromRadio(bytes) {
       if (port === 3) applyPosition(r, payload, true);   // POSITION_APP
       if (port === 1) gotMessage(payload, from);         // TEXT_MESSAGE_APP
       if (port === 8) gotWaypoint(payload, from);        // WAYPOINT_APP
+      if (port === 256) gotTrackPart(payload, from);     // PRIVATE_APP: a track sent by this app
       if (port === 4) applyUser(r, payload);       // NODEINFO_APP
     } catch (e) { /* ignore a packet we cannot read */ }
   }
@@ -1918,13 +1920,27 @@ function saveCrumbs() {
 setInterval(saveCrumbs, 20000);
 window.addEventListener('pagehide', saveCrumbs);
 function crumbMiles(pts) { let mi = 0; for (let i = 1; i < pts.length; i++) mi += distMi({ lat: pts[i - 1][0], lon: pts[i - 1][1] }, { lat: pts[i][0], lon: pts[i][1] }); return mi; }
-function crumbOwner(key) { return key === 'me' ? null : (riders.get(+key) || { num: +key, name: null, short: null }); }
+let crumbHidden = new Set(), crumbMeta = {};      // which tracks are hidden, and names for tracks other riders sent us
+try { crumbHidden = new Set(JSON.parse(localStorage.getItem('buddy-crumbs-hidden') || '[]')); } catch (e) {}
+try { crumbMeta = JSON.parse(localStorage.getItem('buddy-crumbmeta') || '{}') || {}; } catch (e) {}
+function crumbSaveMeta() { try { localStorage.setItem('buddy-crumbs-hidden', JSON.stringify([...crumbHidden])); localStorage.setItem('buddy-crumbmeta', JSON.stringify(crumbMeta)); } catch (e) {} }
+function crumbShared(key) { return ('' + key).indexOf('shared:') === 0; }
+function crumbOwner(key) {
+  if (key === 'me') return null;
+  const n = crumbShared(key) ? (crumbMeta[key] && crumbMeta[key].from) : +key;
+  return riders.get(n) || { num: typeof n === 'number' && isFinite(n) ? n : 0, name: null, short: null };
+}
+function crumbTitle(key) {
+  if (key === 'me') return 'My track';
+  if (crumbShared(key)) return (crumbMeta[key] && crumbMeta[key].name) || 'Shared track';
+  return nameOf(crumbOwner(key)) + ' (seen live)';
+}
 function drawCrumbs(toScreen) {
   ctx.lineJoin = 'round'; ctx.lineCap = 'round';
   crumbs.forEach((pts, key) => {
-    if (pts.length < 2) return;
+    if (pts.length < 2 || crumbHidden.has(key)) return;
     const who = crumbOwner(key);
-    if (who && !inGroup(who)) return;
+    if (who && !crumbShared(key) && !inGroup(who)) return;
     const colour = who ? colorOf(who) : '#FF8A1F';
     const line = new Path2D();
     let lx = 0, ly = 0;
@@ -1934,7 +1950,7 @@ function drawCrumbs(toScreen) {
       else if (i === pts.length - 1 || Math.abs(p.x - lx) + Math.abs(p.y - ly) >= 3) { line.lineTo(p.x, p.y); lx = p.x; ly = p.y; }
     }
     ctx.setLineDash([]); ctx.strokeStyle = 'rgba(7,10,15,0.5)'; ctx.lineWidth = 7; ctx.stroke(line);
-    ctx.setLineDash([1, 10]); ctx.strokeStyle = colour; ctx.lineWidth = 5; ctx.stroke(line);
+    ctx.setLineDash(crumbShared(key) ? [10, 9] : [1, 10]); ctx.strokeStyle = colour; ctx.lineWidth = 5; ctx.stroke(line);     // a track someone sent is dashed; live breadcrumbs are dotted
     ctx.setLineDash([]);
   });
 }
@@ -1946,11 +1962,14 @@ const emoji = (cp) => cp ? String.fromCodePoint(cp) + '️' : '';
 let waypoints = [];                     // [{ id, name, lat, lon, icon, from, t }]
 try { const was = JSON.parse(localStorage.getItem('buddy-waypoints') || '[]'); if (Array.isArray(was)) waypoints = was.filter((w) => w && isFinite(w.lat) && isFinite(w.lon)); } catch (e) {}
 function saveWaypoints() { try { localStorage.setItem('buddy-waypoints', JSON.stringify(waypoints)); } catch (e) {} }
+let hideMine = false; try { hideMine = localStorage.getItem('buddy-hidemine') === '1'; } catch (e) {}
+function isMine(wp) { return wp.from === 'me' || (myNum !== null && wp.from === myNum); }
+function wpVisible(wp) { return !wp.hidden && !(hideMine && isMine(wp)); }
 function marksChanged() { saveWaypoints(); schedule(); if (!setupEl.hidden && currentTab === 'marks') renderMarks(); }
 const newId = () => 1 + Math.floor(Math.random() * 0xFFFFFFFE);
 function putWaypoint(w) {
   const i = waypoints.findIndex((o) => o.id === w.id);
-  if (i >= 0) waypoints[i] = w; else waypoints.push(w);
+  if (i >= 0) { if (w.hidden === undefined && waypoints[i].hidden) w.hidden = true; waypoints[i] = w; } else waypoints.push(w);
   marksChanged();
 }
 function dropWaypoint(id) { waypoints = waypoints.filter((w) => w.id !== id); marksChanged(); }
@@ -2001,6 +2020,7 @@ function gotWaypoint(bytes, from) {     // a waypoint heard from another radio
 function drawWaypoints(toScreen, w, h) {
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   for (const wp of waypoints) {
+    if (!wpVisible(wp)) continue;
     const p = toScreen(wp.lat, wp.lon);
     if (p.x < -60 || p.y < -60 || p.x > w + 60 || p.y > h + 60) continue;
     ctx.fillStyle = 'rgba(7,10,15,0.5)'; ctx.beginPath(); ctx.arc(p.x, p.y + 3, 22, 0, Math.PI * 2); ctx.fill();
@@ -2018,6 +2038,7 @@ function waypointAt(px, py) {           // which waypoint, if any, is under a ta
   const w = canvas.clientWidth, h = canvas.clientHeight, c0 = project(view.lat, view.lon, view.z);
   let best = null, bestD = 30;
   for (const wp of waypoints) {
+    if (!wpVisible(wp)) continue;
     const p = project(wp.lat, wp.lon, view.z), d = Math.hypot(p.x - c0.x + w / 2 - px, p.y - c0.y + h / 2 - py);
     if (d < bestD) { best = wp; bestD = d; }
   }
@@ -2077,8 +2098,10 @@ function openWaypoint(wp) {
   const here = me();
   document.getElementById('wpinfo').textContent = 'Marked by ' + whoMade(wp) + (here ? ' · ' + fmtDist(distMi(here, wp)) + ' ' + compass(bearing(here, wp)) + ' of you' : '');
   document.getElementById('wpnew').hidden = true; document.getElementById('wpold').hidden = false;
-  document.getElementById('wpresend').hidden = linkState !== 'live';
-  document.getElementById('wpdelall').hidden = linkState !== 'live';
+  const canSend = linkState === 'live' || rideOn();
+  document.getElementById('wpresend').hidden = !canSend;
+  document.getElementById('wpdelall').hidden = !canSend;
+  document.getElementById('wphide').textContent = wp.hidden ? 'Show on map' : 'Hide on map';
   wpBox.hidden = false;
 }
 function closeWaypointBox() { wpBox.hidden = true; wpDraft = null; wpShown = null; }
@@ -2114,7 +2137,7 @@ function renderMarks() {
     const ic = document.createElement('div'); ic.className = 'swatch'; ic.style.setProperty('--c', '#FFFFFF'); ic.style.cssText += ';display:flex;align-items:center;justify-content:center;font-size:22px'; ic.textContent = emoji(wp.icon);
     const words = document.createElement('div'); words.style.cssText = 'flex: 1 1 0; min-width: 0';
     const n = document.createElement('div'); n.className = 'pname'; n.textContent = wp.name;
-    const d = document.createElement('div'); d.className = 'pdetail'; d.textContent = 'By ' + whoMade(wp) + (here ? ' · ' + fmtDist(distMi(here, wp)) + ' ' + compass(bearing(here, wp)) : '');
+    const d = document.createElement('div'); d.className = 'pdetail'; d.textContent = (wpVisible(wp) ? '' : 'Hidden · ') + 'By ' + whoMade(wp) + (here ? ' · ' + fmtDist(distMi(here, wp)) + ' ' + compass(bearing(here, wp)) : '');
     words.append(n, d);
     const go = document.createElement('button'); go.className = 'tog'; go.style.color = 'var(--text)'; go.textContent = 'Show';
     go.addEventListener('click', () => goToWaypoint(wp));
@@ -2125,13 +2148,33 @@ function renderMarks() {
   const mine = crumbs.get('me') || [];
   let others = 0; crumbs.forEach((pts, k) => { if (k !== 'me' && pts.length > 1) others++; });
   document.getElementById('crumbinfo').textContent = mine.length > 1 ? 'My breadcrumbs: ' + fmtDist(crumbMiles(mine)) + (others ? ', plus ' + others + ' buddy trail' + (others === 1 ? '' : 's') : '') : (others ? others + ' buddy trail' + (others === 1 ? '' : 's') + ' recorded' : 'No breadcrumbs yet');
+  const cl = document.getElementById('crumblist'); cl.textContent = '';
+  crumbs.forEach((pts, key) => {
+    if (pts.length < 2) return;
+    const who = crumbOwner(key), hid = crumbHidden.has(key);
+    const row = document.createElement('div'); row.className = 'grow';
+    const sw = document.createElement('div'); sw.className = 'swatch'; sw.style.setProperty('--c', who ? colorOf(who) : '#FF8A1F');
+    const words = document.createElement('div'); words.style.cssText = 'flex: 1 1 0; min-width: 0';
+    const n = document.createElement('div'); n.className = 'pname'; n.textContent = crumbTitle(key);
+    const d = document.createElement('div'); d.className = 'pdetail'; d.textContent = fmtDist(crumbMiles(pts)) + (hid ? ' · hidden' : '');
+    words.append(n, d);
+    const tog = document.createElement('button'); tog.className = 'tog'; tog.style.color = 'var(--text)'; tog.textContent = hid ? 'Show' : 'Hide';
+    tog.addEventListener('click', () => { if (hid) crumbHidden.delete(key); else crumbHidden.add(key); crumbSaveMeta(); renderMarks(); schedule(); });
+    const del = document.createElement('button'); del.className = 'tog'; del.style.width = '84px'; del.textContent = 'Erase';
+    del.addEventListener('click', () => {
+      if (!confirm('Erase "' + crumbTitle(key) + '" from this screen?')) return;
+      crumbs.delete(key); crumbHidden.delete(key); delete crumbMeta[key]; crumbSaveMeta(); crumbsDirty = true; saveCrumbs(); renderMarks(); schedule();
+    });
+    row.append(sw, words, tog, del); cl.appendChild(row);
+  });
+  document.getElementById('markhidemine').textContent = 'My pins on the map: ' + (hideMine ? 'hidden' : 'shown');
   const rec = document.getElementById('crumbrec'); rec.textContent = crumbsOn ? 'Recording: on' : 'Recording: off'; rec.classList.toggle('on', crumbsOn);
 }
 document.getElementById('markhere').addEventListener('click', () => { closeSetup(); dropPinHere(); });
 document.getElementById('crumbrec').addEventListener('click', () => { crumbsOn = !crumbsOn; try { localStorage.setItem('buddy-crumbs-on', crumbsOn ? '1' : '0'); } catch (e) {} renderMarks(); });
 document.getElementById('crumbclear').addEventListener('click', () => {
   if (!confirm('Erase all breadcrumbs (yours and your buddies\') from this screen?')) return;
-  crumbs.clear(); crumbsDirty = true; saveCrumbs(); renderMarks(); schedule(); setStatus('Breadcrumbs erased.', '');
+  crumbs.clear(); crumbHidden.clear(); crumbMeta = {}; crumbSaveMeta(); crumbsDirty = true; saveCrumbs(); renderMarks(); schedule(); setStatus('Breadcrumbs erased.', '');
 });
 document.getElementById('markclear').addEventListener('click', () => {
   if (!confirm('Remove every waypoint from this screen? Your buddies keep theirs.')) return;
@@ -2146,7 +2189,7 @@ function buildGpx() {
   crumbs.forEach((pts, key) => {
     if (pts.length < 2) return;
     const who = crumbOwner(key);
-    x += '  <trk><name>' + xmlEsc(who ? nameOf(who) + ' breadcrumbs' : 'My breadcrumbs') + '</name><trkseg>\n';
+    x += '  <trk><name>' + xmlEsc(crumbTitle(key)) + '</name><trkseg>\n';
     for (const p of pts) x += '    <trkpt lat="' + p[0] + '" lon="' + p[1] + '"><time>' + new Date(p[2] * 1000).toISOString() + '</time></trkpt>\n';
     x += '  </trkseg></trk>\n';
   });
@@ -2521,7 +2564,8 @@ function rideApply(out) {
     else if (e.k === 'pin') {
       const had = waypoints.find((w) => w.id === e.pid);
       if (!had || had.lat !== e.lat || had.lon !== e.lon || had.name !== e.name) { putWaypoint({ id: e.pid, name: e.name, lat: e.lat, lon: e.lon, icon: e.icon || 0, from, t: (e.t || 0) + skew }); if (!old) setStatus('New waypoint from ' + (e.by || 'a rider') + ': ' + e.name, 'ok'); }
-    } else if (e.k === 'unpin') { if (waypoints.some((w) => w.id === e.pid)) { dropWaypoint(e.pid); if (!old) setStatus('A waypoint was removed by ' + (e.by || 'a rider'), ''); } }
+    } else if (e.k === 'track') { if (!old || !crumbs.has('shared:' + e.tid)) storeSharedTrack(e.tid, from, e.by || 'A rider', e.pts, old); }
+    else if (e.k === 'unpin') { if (waypoints.some((w) => w.id === e.pid)) { dropWaypoint(e.pid); if (!old) setStatus('A waypoint was removed by ' + (e.by || 'a rider'), ''); } }
   });
   rideFirst = false; rideSave(); dataChanged();
 }
@@ -2546,6 +2590,97 @@ document.getElementById('ridenew').addEventListener('click', () => {
 document.getElementById('rideleave').addEventListener('click', () => { rideLeave(true); setStatus('Left the phone group.', ''); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && rideOn()) rideTick(); });
 ridePaint(); rideStart();
+
+// ---------- Hide or remove my own pins ----------
+document.getElementById('markhidemine').addEventListener('click', () => {
+  hideMine = !hideMine; try { localStorage.setItem('buddy-hidemine', hideMine ? '1' : '0'); } catch (e) {}
+  renderMarks(); schedule(); setStatus(hideMine ? 'Your own pins are hidden on this map. Your buddies still see them.' : 'Your own pins are showing again.', '');
+});
+document.getElementById('markclearmine').addEventListener('click', async () => {
+  const mine = waypoints.filter(isMine);
+  if (!mine.length) { setStatus('You have no pins of your own on this screen.', ''); return; }
+  const tell = linkState === 'live' || rideOn();
+  if (!confirm('Remove your ' + mine.length + ' pin' + (mine.length === 1 ? '' : 's') + (tell ? ' from this screen and from your group\'s maps?' : ' from this screen? (Nothing is connected, so your group keeps theirs.)'))) return;
+  waypoints = waypoints.filter((w) => !isMine(w)); marksChanged();
+  if (tell) for (const w of mine.slice(-12)) { await sendWaypoint(w, 1); await new Promise((r) => setTimeout(r, linkState === 'live' ? 1500 : 0)); }     // spaced out so the radios are not flooded
+  setStatus('Your pins were removed' + (tell ? ' for the whole group.' : ' from this screen.'), 'ok');
+});
+document.getElementById('wphide').addEventListener('click', () => {
+  const wp = wpShown; if (!wp) return;
+  wp.hidden = !wp.hidden; closeWaypointBox(); marksChanged();
+  setStatus(wp.hidden ? '"' + wp.name + '" is hidden on this map. Find it again in Setup, Waypoints.' : '"' + wp.name + '" is showing again.', '');
+});
+
+// ---------- Send my breadcrumb track to the group ----------
+// By phone group it goes as one piece. By radio it goes as up to 3 small packets on the port set aside for
+// private apps, so only this app shows it. The track is thinned to at most 141 points first.
+const TRACK_PER_PART = 47, TRACK_PARTS = 3;
+function thinTrack(pts, max) {
+  if (pts.length <= max) return pts.map((p) => [p[0], p[1]]);
+  const out = []; for (let i = 0; i < max; i++) { const p = pts[Math.round(i * (pts.length - 1) / (max - 1))]; out.push([p[0], p[1]]); } return out;
+}
+function trackPackets(tid, pts) {
+  const parts = Math.ceil(pts.length / TRACK_PER_PART), out = [];
+  for (let part = 0; part < parts; part++) {
+    const chunk = pts.slice(part * TRACK_PER_PART, (part + 1) * TRACK_PER_PART);
+    const b = new Uint8Array(16 + (chunk.length - 1) * 4), dv = new DataView(b.buffer);
+    b[0] = 0xB7; b[1] = 1; dv.setUint32(2, tid, true); b[6] = part; b[7] = parts;
+    let la = Math.round(chunk[0][0] * 1e5), lo = Math.round(chunk[0][1] * 1e5);
+    dv.setInt32(8, la, true); dv.setInt32(12, lo, true);
+    for (let i = 1; i < chunk.length; i++) {         // steps of about 11 m from the point before
+      const dla = Math.max(-32767, Math.min(32767, Math.round((chunk[i][0] * 1e5 - la) / 10))), dlo = Math.max(-32767, Math.min(32767, Math.round((chunk[i][1] * 1e5 - lo) / 10)));
+      dv.setInt16(16 + (i - 1) * 4, dla, true); dv.setInt16(18 + (i - 1) * 4, dlo, true); la += dla * 10; lo += dlo * 10;
+    }
+    const data = [...pbw.v(1, 256), ...pbw.bytes(2, [...b])];
+    const pkt = [...pbw.f32(2, 0xFFFFFFFF), ...pbw.bytes(4, data), ...pbw.f32(6, newId()), ...pbw.v(9, 3)];
+    out.push(new Uint8Array(pbw.bytes(1, pkt)));
+  }
+  return out;
+}
+const trackParts = new Map();          // pieces of a track still arriving by radio
+function gotTrackPart(bytes, from) {
+  if (from === myNum || bytes.length < 16 || bytes[0] !== 0xB7 || bytes[1] !== 1) return;
+  const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength), tid = dv.getUint32(2, true), part = bytes[6], parts = bytes[7];
+  if (!parts || parts > TRACK_PARTS || part >= parts) return;
+  const pts = []; let la = dv.getInt32(8, true), lo = dv.getInt32(12, true); pts.push([la / 1e5, lo / 1e5]);
+  for (let o = 16; o + 3 < bytes.length; o += 4) { la += dv.getInt16(o, true) * 10; lo += dv.getInt16(o + 2, true) * 10; pts.push([la / 1e5, lo / 1e5]); }
+  const key = from + ':' + tid, have = trackParts.get(key) || { parts, got: {}, at: Date.now() };
+  have.got[part] = pts; trackParts.set(key, have);
+  if (Object.keys(have.got).length < parts) return;
+  trackParts.delete(key);
+  let all = []; for (let i = 0; i < parts; i++) all = all.concat(have.got[i]);
+  storeSharedTrack(tid, from, nameOf(rider(from)), all, false);
+}
+function storeSharedTrack(tid, from, by, pts, quiet) {
+  if (!Array.isArray(pts)) return;
+  const good = pts.filter((p) => Array.isArray(p) && typeof p[0] === 'number' && typeof p[1] === 'number' && Math.abs(p[0]) <= 90 && Math.abs(p[1]) <= 180).slice(0, 200);
+  if (good.length < 2) return;
+  const key = 'shared:' + tid, now = Math.floor(Date.now() / 1000), isNew = !crumbs.has(key);
+  crumbs.set(key, good.map((p, i) => [p[0], p[1], now + i]));
+  const d = new Date();
+  crumbMeta[key] = { name: by + "'s track, " + d.toLocaleDateString([], { month: 'short', day: 'numeric' }) + ' ' + d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }), from, t: now };
+  crumbSaveMeta(); crumbsDirty = true; saveCrumbs(); schedule();
+  if (!setupEl.hidden && currentTab === 'marks') renderMarks();
+  if (!quiet && isNew) setStatus(by + ' sent their track. It is the dashed line; hide or erase it in Setup, Waypoints.', 'ok');
+}
+document.getElementById('crumbshare').addEventListener('click', async () => {
+  const mine = crumbs.get('me') || [];
+  if (mine.length < 2) { setStatus('There is no track of yours to send yet. It builds as you ride.', ''); return; }
+  const viaRadio = linkState === 'live' && !!chTo, viaPhones = rideOn();
+  if (!viaRadio && !viaPhones) { setStatus('No radio connected and no phone group joined, so there is nobody to send it to. "Share as a file" still works.', 'bad'); return; }
+  const pts = thinTrack(mine, TRACK_PER_PART * TRACK_PARTS), tid = newId();
+  if (viaPhones) rideSend({ k: 'track', tid, pts });
+  if (viaRadio) {
+    const packets = trackPackets(tid, pts);
+    setStatus('Sending your track to the group (' + packets.length + ' part' + (packets.length === 1 ? '' : 's') + ')...', '');
+    for (let i = 0; i < packets.length; i++) {
+      chain = chain.then(() => chTo.writeValue(packets[i]));
+      try { await chain; } catch (e) { chain = Promise.resolve(); setStatus('The radio did not take the track. Check it is still connected.', 'bad'); return; }
+      if (i < packets.length - 1) await new Promise((r) => setTimeout(r, 4000));       // leave the radio channel free between parts
+    }
+  }
+  setStatus('Your track (' + fmtDist(crumbMiles(mine)) + ') was sent to the group.', 'ok');
+});
 </script>
 </body>
 </html>
