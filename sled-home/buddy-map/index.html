@@ -259,6 +259,10 @@
   #ridecode { text-transform: uppercase; letter-spacing: 0.06em; } #ridecode::placeholder { text-transform: none; letter-spacing: 0; }
   #menu { width: auto; padding: 0 14px 0 12px; gap: 8px; } .rblabel { font-size: 17px; font-weight: 600; }
   @media (max-width: 700px) { #menu { padding: 0 10px 0 9px; gap: 6px; } .rblabel { font-size: 15px; } }
+  #rbox { position: absolute; inset: 0; z-index: 25; background: rgba(0,0,0,0.66); display: flex; align-items: center; justify-content: center; padding: 14px; }
+  #rbox[hidden] { display: none; }
+  #rcard { width: min(760px, 100%); max-height: 100%; overflow-y: auto; padding: 22px; border-radius: 16px; background: var(--solid); border: 1px solid var(--line); box-shadow: 0 20px 60px rgba(0,0,0,0.6); display: flex; flex-direction: column; gap: 12px; }
+  #rcard .btn { flex: 1 1 200px; min-height: 64px; font-size: 18px; }
 </style>
 </head>
 <body>
@@ -321,6 +325,15 @@
       </div>
     </div>
   </div>
+  <div id="rbox" hidden>
+    <div id="rcard">
+      <div class="cardbig" id="rtitle"></div>
+      <div class="small" id="rinfo"></div>
+      <div class="row"><button id="rgo" class="btn go">Center the map on them</button><button id="rmsg" class="btn">Message the group</button></div>
+      <div class="row"><button id="rpin" class="btn">Drop a pin where they are</button><button id="rtrail" class="btn"></button></div>
+      <div class="row"><button id="rname" class="btn">Change name or color</button><button id="rclose" class="btn">Close</button></div>
+    </div>
+  </div>
   <div id="msgbanner" hidden><b id="msgbfrom"></b><span id="msgbtext"></span></div>
   <div id="msgbox" hidden>
     <div id="msgcard">
@@ -342,24 +355,30 @@
     <div id="setupbox">
       <div id="tabs">
         <div class="stitle">Setup</div>
-        <button class="tab on" data-tab="radio"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7 17 17l-5 4V3l5 4L7 17"/></svg>Radio</button>
+        <button class="tab on" data-tab="radio"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7 17 17l-5 4V3l5 4L7 17"/></svg>Connect</button>
         <button class="tab" data-tab="group"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 19.500c.5-3.300 2.900-5 6-5s5.500 1.700 6 5"/><circle cx="17.500" cy="9" r="2.300"/><path d="M17.500 14.500c2 0 3.400 1.200 3.800 3.300"/></svg>Buddy group</button>
         <button class="tab" data-tab="maps"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5 9-5z"/><path d="m3 13 9 5 9-5"/></svg>Maps</button>
         <button class="tab" data-tab="trails"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20c0-6 5-5 7-8s-1-6 4-8"/><circle cx="5" cy="20" r="1.500"/><circle cx="17" cy="4" r="1.500"/></svg>Trails</button>
         <button class="tab" data-tab="marks"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.200 7-11.500A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/></svg>Waypoints</button>
         <button class="tab" data-tab="defaults"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Defaults</button>
-        <button class="tab" data-tab="phone"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 17.5h2"/></svg>Phone group</button>
         <button class="tab" data-tab="app"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.500v.5"/></svg>App</button>
         <button id="closeSetup">Done</button>
       </div>
       <div id="panes">
         <section class="pane" data-pane="radio">
-          <h2>Radio</h2>
+          <h2>Mesh radio</h2>
           <div class="card"><div class="cardbig" id="linkbig">No radio connected</div><div class="small" id="linksub">Connect the mesh radio that rides with this screen.</div></div>
           <div class="row"><button id="connect" class="btn go">Connect radio</button><button id="disconnect" class="btn warn" hidden>Disconnect</button></div>
           <div class="card"><div class="cardbig" id="posbig">My position: not known yet</div><div class="small" id="possub">The radio's GPS is used when it has one. If not, this screen's GPS is used.</div></div>
           <div class="row"><button id="usegps" class="btn">Use this screen's GPS</button><button id="sharegps" class="btn"></button></div>
           <p>Every rider needs their own mesh radio, set to the same channel. Riders show up on the map by themselves once their radios report in. No cell signal needed.</p>
+          <h2 style="margin-top: 14px; padding-top: 18px; border-top: 1px solid var(--line)">Phone group</h2>
+          <p>For riders who have a phone but no radio. Everyone who enters the same ride code sees each other on the map and shares messages and pins, wherever there is cell signal or Wi-Fi. This is separate from the radios: radios keep working with no signal, this does not.</p>
+          <div class="card"><div class="cardbig" id="ridehead">Not in a phone group</div><div class="small" id="ridesub">Enter your name and a ride code, then Join.</div></div>
+          <input class="ridein" id="ridename" type="text" maxlength="24" placeholder="Your name" autocomplete="off" aria-label="Your name">
+          <input class="ridein" id="ridecode" type="text" maxlength="24" placeholder="Ride code, 6 or more letters" autocomplete="off" autocapitalize="characters" aria-label="Ride code">
+          <div class="row"><button id="ridejoin" class="btn go">Join</button><button id="ridenew" class="btn">Make a new code</button><button id="rideleave" class="btn warn" hidden>Leave the phone group</button></div>
+          <p class="small">While you are in a phone group, your name, position, messages and pins pass through the BFCO ride service so the others can see them. Positions are dropped after 6 hours and everything else within a day. Anyone who has the code can join, so share it only with your group. Keep this page open with the screen on: a phone cannot report from a pocket with the screen off.</p>
         </section>
         <section class="pane" data-pane="group" hidden>
           <h2>Buddy group</h2>
@@ -399,15 +418,6 @@
           <h2>Defaults</h2>
           <p>How each part of the sled screen starts up. Tap a button to step through its choices. Changes are kept on this screen.</p>
           <div id="defaults" style="display: flex; flex-direction: column; gap: 10px"></div>
-        </section>
-        <section class="pane" data-pane="phone" hidden>
-          <h2>Phone group</h2>
-          <p>For riders who have a phone but no radio. Everyone who enters the same ride code sees each other on the map and shares messages and pins, wherever there is cell signal or Wi-Fi. This is separate from the radios: radios keep working with no signal, this does not.</p>
-          <div class="card"><div class="cardbig" id="ridehead">Not in a phone group</div><div class="small" id="ridesub">Enter your name and a ride code, then Join.</div></div>
-          <input class="ridein" id="ridename" type="text" maxlength="24" placeholder="Your name" autocomplete="off" aria-label="Your name">
-          <input class="ridein" id="ridecode" type="text" maxlength="24" placeholder="Ride code, 6 or more letters" autocomplete="off" autocapitalize="characters" aria-label="Ride code">
-          <div class="row"><button id="ridejoin" class="btn go">Join</button><button id="ridenew" class="btn">Make a new code</button><button id="rideleave" class="btn warn" hidden>Leave the phone group</button></div>
-          <p class="small">While you are in a phone group, your name, position, messages and pins pass through the BFCO ride service so the others can see them. Positions are dropped after 6 hours and everything else within a day. Anyone who has the code can join, so share it only with your group. Keep this page open with the screen on: a phone cannot report from a pocket with the screen off.</p>
         </section>
         <section class="pane" data-pane="app" hidden>
           <h2>App</h2>
@@ -451,7 +461,7 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '6.8';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '7.0';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 28, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -701,7 +711,7 @@ function onDrop() {
 async function connect() {
   if (!navigator.bluetooth) {
     const ios = (/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
-    setStatus(ios ? 'iPhones and iPads cannot connect to a radio from Safari or Chrome. Use Setup, Phone group to ride with your group over cell signal. To use a radio, the free Bluefy browser from the App Store may work: open bfcomaps.com in it.' : 'This browser cannot use Bluetooth. Open this page in Chrome.', 'bad');
+    setStatus(ios ? 'iPhones and iPads cannot connect to a radio from Safari or Chrome. Use the Phone group section just below to ride with your group over cell signal. To use a radio, the free Bluefy browser from the App Store may work: open bfcomaps.com in it.' : 'This browser cannot use Bluetooth. Open this page in Chrome.', 'bad');
     return;
   }
   try {
@@ -1026,7 +1036,7 @@ function paintTrails(g, w, h, cx, cy, z) {   // draw every trail that touches a 
   if (anyOpen) { g.strokeStyle = '#FFFFFF'; g.lineWidth = 7; g.stroke(open); g.strokeStyle = '#1F5FFF'; g.lineWidth = 4; g.stroke(open); }
   if (anyShut) { g.setLineDash([10, 9]); g.strokeStyle = '#FFFFFF'; g.lineWidth = 7; g.stroke(shut); g.strokeStyle = '#C62828'; g.lineWidth = 4; g.stroke(shut); g.setLineDash([]); }
 }
-function drawTrailSheet(w, h, dpr, c0) {
+function drawTrailSheet(w, h, dpr, c0, grow) {
   const ws = 256 * Math.pow(2, view.z), cx = c0.x / ws, cy = c0.y / ws;      // where the screen centre sits on the flat world map
   let sh = trailSheet;
   const fits = sh && sh.count === trails.length && sh.dpr === dpr && sh.w >= w && sh.h >= h;
@@ -1034,7 +1044,7 @@ function drawTrailSheet(w, h, dpr, c0) {
   const inside = sameZoom && Math.abs(cx - sh.x) * ws <= (sh.w - w) / 2 && Math.abs(cy - sh.y) * ws <= (sh.h - h) / 2;
   const moving = Date.now() - lastMove < 200;
   if (!inside && !(fits && moving)) {     // make a fresh sheet (not while the map is mid-move: the old one is stretched for a moment instead)
-    const sw = Math.round(w * 1.5), shh = Math.round(h * 1.5);
+    const sw = Math.round(w * (grow || 1.5)), shh = Math.round(h * (grow || 1.5));
     const cv = (sh && sh.cv) || document.createElement('canvas');
     if (cv.width !== Math.round(sw * dpr) || cv.height !== Math.round(shh * dpr)) { cv.width = Math.round(sw * dpr); cv.height = Math.round(shh * dpr); }
     const g = cv.getContext('2d');
@@ -1084,6 +1094,12 @@ function renderMap() {
   }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.fillStyle = '#08090A'; ctx.fillRect(0, 0, w, h);
+  aimMap(); const turning = turnMap();
+  // When the map is turned, the map pictures and trails are drawn on a square big enough to cover the screen
+  // at any angle, and that square is turned. Riders, pins and names are placed afterwards so they stay upright.
+  const turned = Math.abs(mapRot) > 0.0005;
+  const vw = turned ? Math.ceil(Math.hypot(w, h)) : w, vh = turned ? vw : h;
+  if (turned) { ctx.translate(w / 2, h / 2); ctx.rotate(-mapRot); ctx.translate(-vw / 2, -vh / 2); }
 
   // map pictures
   ctx.imageSmoothingEnabled = true;
@@ -1093,10 +1109,10 @@ function renderMap() {
   const unit = kind === 'dark' ? 0.5 : 1;                  // the dark-edge version is kept at half size
   const tz = Math.min(Math.round(view.z) + sharpBoost(), MAP_BY_ID[lyr].maxZ), scale = Math.pow(2, view.z - tz), size = 256 * scale;
   const c = project(view.lat, view.lon, tz);
-  const left = c.x - w / 2 / scale, top = c.y - h / 2 / scale;
+  const left = c.x - vw / 2 / scale, top = c.y - vh / 2 / scale;
   const maxIndex = Math.pow(2, tz) - 1;
-  const x0 = Math.floor(left / 256), x1 = Math.floor((left + w / scale) / 256);
-  const y0 = Math.floor(top / 256),  y1 = Math.floor((top + h / scale) / 256);
+  const x0 = Math.floor(left / 256), x1 = Math.floor((left + vw / scale) / 256);
+  const y0 = Math.floor(top / 256),  y1 = Math.floor((top + vh / scale) / 256);
   for (let ty = y0; ty <= y1; ty++) {
     if (ty < 0 || ty > maxIndex) continue;
     for (let tx = x0; tx <= x1; tx++) {
@@ -1131,7 +1147,7 @@ function renderMap() {
   if (shown.parts) {
     const photo = shown.parts[0], lines = shown.parts[1];
     drawTiles(photo);
-    ctx.fillStyle = 'rgba(0,0,0,' + HYBRID_DIM + ')'; ctx.fillRect(0, 0, w, h);      // dim the photo so white lettering stands out
+    ctx.fillStyle = 'rgba(0,0,0,' + HYBRID_DIM + ')'; ctx.fillRect(0, 0, vw, vh);      // dim the photo so white lettering stands out
     if ('filter' in ctx) {
       if (HYBRID_OUTLINE) { ctx.globalCompositeOperation = 'multiply'; drawTiles(lines, 0, 0, 'dark'); }   // dark soft edge behind every line and name
       ctx.globalCompositeOperation = 'screen';                // black adds nothing, white shows over the photo
@@ -1150,11 +1166,12 @@ function renderMap() {
   }
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   const c0 = project(view.lat, view.lon, view.z);
-  const toScreen = (lat, lon) => { const p = project(lat, lon, view.z); return { x: p.x - c0.x + w / 2, y: p.y - c0.y + h / 2 }; };
+  const toScreen = (lat, lon) => { const p = project(lat, lon, view.z), o = toScreenOffset(p.x - c0.x, p.y - c0.y); return { x: o.x + w / 2, y: o.y + h / 2 }; };
 
   // trails: drawn once onto a spare sheet a bit bigger than the screen, then that sheet is simply slid around
   // while you drag. It is redrawn only when the zoom changes, you slide past its edge, or the trails change.
-  if (trails.length && layersOn.trails) drawTrailSheet(w, h, dpr, c0);
+  if (trails.length && layersOn.trails) drawTrailSheet(vw, vh, turned ? Math.min(dpr, 2) : dpr, c0, turned ? 1.12 : 1.5);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);          // back to an upright screen for everything drawn on top
 
   if (!follow) {
     ctx.strokeStyle = 'rgba(7,10,15,0.7)'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(w / 2 - 12, h / 2); ctx.lineTo(w / 2 + 12, h / 2); ctx.moveTo(w / 2, h / 2 - 12); ctx.lineTo(w / 2, h / 2 + 12); ctx.stroke();
@@ -1187,6 +1204,16 @@ function renderMap() {
     ctx.fillStyle = '#0B0F14'; ctx.font = '700 16px system-ui, sans-serif'; ctx.fillText('Me', p.x, p.y + 1);
   }
 
+  if (turned) {                          // small compass: the red tip points north
+    const nx = 44, ny = h - (listEl.offsetHeight + 96);
+    ctx.save(); ctx.translate(nx, ny);
+    ctx.fillStyle = 'rgba(7,10,15,0.8)'; ctx.beginPath(); ctx.arc(0, 0, 24, 0, Math.PI * 2); ctx.fill();
+    ctx.rotate(-mapRot);
+    ctx.fillStyle = '#FF5A4D'; ctx.beginPath(); ctx.moveTo(0, -17); ctx.lineTo(7, 0); ctx.lineTo(-7, 0); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#F2F5F7'; ctx.beginPath(); ctx.moveTo(0, 17); ctx.lineTo(7, 0); ctx.lineTo(-7, 0); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+  if (turning) schedule(); else if (renderMap.lastRot !== mapRot) { renderMap.lastRot = mapRot; renderList(); }
   // scale bar
   const miPerPx = 156543.03392 * Math.cos(view.lat * RAD) / Math.pow(2, view.z) / 1609.344;
   const nice = [0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10, 20, 50, 100, 200];
@@ -1241,7 +1268,7 @@ function renderList() {
     if (o.d !== null) {
       const dist = document.createElement('span'); dist.className = 'dist';
       const t = document.createElement('span'); t.textContent = fmtDist(o.d);
-      const ar = document.createElement('span'); ar.innerHTML = ARROW; ar.firstChild.style.transform = 'rotate(' + Math.round(o.b) + 'deg)'; ar.style.color = colorOf(o.r); ar.style.display = 'flex';
+      const ar = document.createElement('span'); ar.innerHTML = ARROW; ar.firstChild.style.transform = 'rotate(' + Math.round(o.b - mapRot / RAD) + 'deg)';     // points the way to go on the map as it is turned now ar.style.color = colorOf(o.r); ar.style.display = 'flex';
       dist.append(t, ar); row.appendChild(dist);
     }
     if (o.r.lat !== null) row.addEventListener('click', () => {      // tap a rider to jump the map to them
@@ -1270,6 +1297,7 @@ function refreshChrome() {
 }
 let wantMe = (DEF.startAt === undefined || DEF.startAt === 'me');     // jump to my position the first time it is known
 function dataChanged() {
+  noteHeading();
   const here = me();
   if (here) addCrumb('me', here.lat, here.lon);
   if (wantMe && here && !demoMode) {     // first fix since opening: go there, zoom in, and keep following
@@ -1289,7 +1317,40 @@ function dataChanged() {
 
 // ---------- Map controls ----------
 const ctrBtn = document.getElementById('ctr');
-function setFollow(on) { follow = on; ctrBtn.classList.toggle('on', on); }
+// ---- Turning the map to face the way you are travelling, and coming back to you after a touch ----
+let mapRot = 0, rotTarget = 0;         // which compass direction is at the top of the screen, in radians (0 = north)
+let heading = null, headFrom = null;   // direction of travel in degrees, worked out from where you were to where you are
+const headUpOn = () => DEF.headUp !== false;
+function toMapOffset(sx, sy) { const c = Math.cos(mapRot), n = Math.sin(mapRot); return { x: sx * c - sy * n, y: sx * n + sy * c }; }      // screen -> north-up map
+function toScreenOffset(dx, dy) { const c = Math.cos(mapRot), n = Math.sin(mapRot); return { x: dx * c + dy * n, y: -dx * n + dy * c }; }  // north-up map -> screen
+function noteHeading() {
+  const here = me(); if (!here) return;
+  if (!headFrom) { headFrom = { lat: here.lat, lon: here.lon }; return; }
+  const m = distMi(headFrom, here) * 1609;
+  if (m < 12) return;                                   // standing still or GPS wobble: keep the last direction
+  if (m < 3000) heading = bearing(headFrom, here);      // a huge jump is a fresh fix, not travel
+  headFrom = { lat: here.lat, lon: here.lon };
+}
+function aimMap() { rotTarget = !follow ? mapRot : (headUpOn() && heading !== null ? heading * RAD : 0); }
+function turnMap() {                    // ease towards the target by the shortest way round; true while still turning
+  let d = (rotTarget - mapRot) % (2 * Math.PI); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI;
+  if (Math.abs(d) < 0.004) { mapRot = rotTarget % (2 * Math.PI); return false; }
+  mapRot += d * 0.16; return true;
+}
+let recenterTimer = null;
+function recenterSecs() { const v = DEF.recenter === undefined ? 10 : +DEF.recenter; return isFinite(v) ? v : 10; }
+function armRecenter() {                // after a touch stops the map following, go back to me once it has been left alone
+  clearTimeout(recenterTimer);
+  if (follow || !recenterSecs()) return;
+  recenterTimer = setTimeout(() => {
+    if (follow) return;
+    const busy = fingers.size || !setupEl.hidden || !wpBox.hidden || !document.getElementById('rbox').hidden || !document.getElementById('msgbox').hidden || !document.getElementById('welcome').hidden || !document.getElementById('homebar').hidden;
+    const here = me();
+    if (busy || !here) { armRecenter(); return; }
+    setFollow(true); view.lat = here.lat; view.lon = here.lon; aimMap(); schedule();
+  }, recenterSecs() * 1000);
+}
+function setFollow(on) { follow = on; ctrBtn.classList.toggle('on', on); if (on) clearTimeout(recenterTimer); else armRecenter(); }
 let lastMove = 0, settleTimer = null, zFrame = null, zTarget = null;
 function moved() {                      // note that the map is in motion, and redraw at full quality once it stops
   lastMove = Date.now();
@@ -1300,13 +1361,15 @@ const clampZ = (z) => Math.max(3, Math.min(maxZof(layer) + 1, z));
 function canvasPoint(e) { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
 function latLonAt(px, py) {
   const c = project(view.lat, view.lon, view.z);
-  return unproject(c.x + px - canvas.clientWidth / 2, c.y + py - canvas.clientHeight / 2, view.z);
+  const o = toMapOffset(px - canvas.clientWidth / 2, py - canvas.clientHeight / 2);
+  return unproject(c.x + o.x, c.y + o.y, view.z);
 }
 function setZoom(z, anchor, px, py) {   // change zoom; with an anchor, keep that spot under the finger
   view.z = z;
   if (!anchor) return;
   const p = project(anchor.lat, anchor.lon, z);
-  const c = unproject(p.x - (px - canvas.clientWidth / 2), p.y - (py - canvas.clientHeight / 2), z);
+  const o = toMapOffset(px - canvas.clientWidth / 2, py - canvas.clientHeight / 2);
+  const c = unproject(p.x - o.x, p.y - o.y, z);
   view.lat = c.lat; view.lon = c.lon;
 }
 function glideZoom(target, px, py) {    // slide smoothly to a new zoom level
@@ -1332,6 +1395,10 @@ ctrBtn.addEventListener('click', () => {
   const here = me();
   if (!here) { if (gpsOn) setStatus('Waiting for my position...', ''); return; }
   refreshChrome();
+  if (follow) {                         // already following: this tap switches how the map is turned
+    setDef('headUp', !headUpOn());
+    setStatus(headUpOn() ? 'The map now turns to face the way you are travelling.' : 'The map now stays north up.', '');
+  }
   setFollow(true); view.lat = here.lat; view.lon = here.lon; if (view.z < 11) view.z = 13; schedule();
 });
 document.getElementById('fit').addEventListener('click', () => {
@@ -1417,6 +1484,8 @@ const DEFAULT_ROWS = [
   { key: 'startAt',    name: 'Map opens at',                  detail: 'Where I am waits for GPS, then zooms to you and follows.', start: 'me', opts: () => [['me', 'Where I am'], ['home', 'Home area'], ['last', 'Where I left off']] },
   { action: 'home',    name: 'Home area',                     detail: () => DEF.home ? 'Set to a spot you chose.' : 'Rangeley, Maine (built in).', label: 'Use map on screen' },
   { key: 'sharp',      name: 'Map sharpness',                 detail: 'Extra sharp uses finer map pictures: crisper, but lettering is smaller and it loads more.', start: 'auto', opts: () => [['auto', 'Automatic'], ['on', 'Extra sharp'], ['off', 'Standard']] },
+  { key: 'headUp',     name: 'Turn the map to face the way I am going', detail: 'While following you. Off keeps north at the top. Tapping the crosshair button twice also switches this.', start: true, opts: () => YESNO },
+  { key: 'recenter',   name: 'Go back to me after I touch the map', detail: 'How long the map waits after you slide or zoom it before it returns to you and follows again.', start: 10, opts: () => [[10, 'After 10 seconds'], [20, 'After 20 seconds'], [5, 'After 5 seconds'], [0, 'Never']] },
   { key: 'follow',     name: 'Follow me when the radio connects', detail: 'Keeps the map centred on your sled.',          start: true,   opts: () => YESNO },
   { head: 'Buddies' },
   { key: 'buddiesFit', name: 'Open zoomed out to the whole group', detail: 'Fits every rider on screen as soon as they report in.', start: false, opts: () => YESNO },
@@ -1531,7 +1600,7 @@ const cancelHold = () => { clearTimeout(holdTimer); holdTimer = null; };
 const spread = () => { const p = [...fingers.values()]; return Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y); };
 const middle = () => { const p = [...fingers.values()]; return { x: (p[0].x + p[1].x) / 2, y: (p[0].y + p[1].y) / 2 }; };
 canvas.addEventListener('pointerdown', (e) => {
-  wantMe = false;
+  wantMe = false; if (!follow) armRecenter();
   fingers.set(e.pointerId, canvasPoint(e));
   try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
   if (fingers.size === 1) {
@@ -1558,6 +1627,7 @@ canvas.addEventListener('pointerdown', (e) => {
 });
 canvas.addEventListener('pointermove', (e) => {
   if (!fingers.has(e.pointerId)) return;
+  if (!follow) armRecenter();          // still being touched: start the wait again
   const p = canvasPoint(e);
   fingers.set(e.pointerId, p);
   if (fingers.size === 2 && pinch && pinch.base > 0) {      // zoom follows the fingers continuously
@@ -1571,17 +1641,18 @@ canvas.addEventListener('pointermove', (e) => {
   if (Math.abs(dx) + Math.abs(dy) < 6) return;
   lastTap = 0; cancelHold(); if (downAt) downAt.still = false;
   setFollow(false);
-  const c = project(view.lat, view.lon, view.z);
-  const q = unproject(c.x - dx, c.y - dy, view.z);
+  const c = project(view.lat, view.lon, view.z), o = toMapOffset(dx, dy);
+  const q = unproject(c.x - o.x, c.y - o.y, view.z);
   view.lat = q.lat; view.lon = q.lon;
   drag = p;
   moved(); schedule();
 });
 const endTouch = (e) => {
   cancelHold();
-  if (e.type === 'pointerup' && downAt && downAt.still && Date.now() - downAt.t < 400 && layersOn.marks) {
-    const hit = waypointAt(downAt.x, downAt.y);
-    if (hit) { lastTap = 0; openWaypoint(hit); }
+  if (e.type === 'pointerup' && downAt && downAt.still && Date.now() - downAt.t < 400) {
+    const who = riderAt(downAt.x, downAt.y), hit = who ? null : (layersOn.marks ? waypointAt(downAt.x, downAt.y) : null);
+    if (who) { lastTap = 0; openRider(who); }
+    else if (hit) { lastTap = 0; openWaypoint(hit); }
   }
   downAt = null;
   fingers.delete(e.pointerId);
@@ -2045,7 +2116,7 @@ function waypointAt(px, py) {           // which waypoint, if any, is under a ta
   let best = null, bestD = 30;
   for (const wp of waypoints) {
     if (!wpVisible(wp)) continue;
-    const p = project(wp.lat, wp.lon, view.z), d = Math.hypot(p.x - c0.x + w / 2 - px, p.y - c0.y + h / 2 - py);
+    const p = project(wp.lat, wp.lon, view.z), o = toScreenOffset(p.x - c0.x, p.y - c0.y), d = Math.hypot(o.x + w / 2 - px, o.y + h / 2 - py);
     if (d < bestD) { best = wp; bestD = d; }
   }
   return best;
@@ -2689,6 +2760,43 @@ document.getElementById('crumbshare').addEventListener('click', async () => {
   }
   setStatus('Your track (' + fmtDist(crumbMiles(mine)) + ') was sent to the group.', 'ok');
 });
+
+// ---------- Tap a rider on the map for options ----------
+let riderShown = null;
+function riderAt(px, py) {              // which rider, if any, is under a tap
+  const w = canvas.clientWidth, h = canvas.clientHeight, c0 = project(view.lat, view.lon, view.z);
+  let best = null, bestD = 34;
+  riders.forEach((r) => {
+    if (r.num === myNum || r.lat === null || !inGroup(r)) return;
+    const q = project(r.lat, r.lon, view.z), o = toScreenOffset(q.x - c0.x, q.y - c0.y), d = Math.hypot(o.x + w / 2 - px, o.y + h / 2 - py);
+    if (d < bestD) { best = r; bestD = d; }
+  });
+  return best;
+}
+function openRider(r) {
+  riderShown = r;
+  const el = (id) => document.getElementById(id), here = me(), now = Math.floor(Date.now() / 1000);
+  const age = r.heard ? Math.max(0, now - r.heard) : null;
+  const ago = age === null ? 'not heard from yet' : (age < 60 ? 'heard just now' : (age < 3600 ? 'heard ' + Math.round(age / 60) + ' min ago' : 'heard ' + Math.round(age / 3600) + ' h ago'));
+  el('rtitle').textContent = nameOf(r);
+  el('rinfo').textContent = (here ? fmtDist(distMi(here, r)) + ' ' + compass(bearing(here, r)) + ' of you · ' : '') + ago + (rideNums.has(r.num) ? ' · by phone group' : ' · by radio');
+  const key = '' + r.num, has = (crumbs.get(key) || []).length > 1;
+  el('rtrail').hidden = !has; el('rtrail').textContent = crumbHidden.has(key) ? 'Show their trail' : 'Hide their trail';
+  el('rmsg').hidden = !(linkState === 'live' || rideOn());
+  el('rbox').hidden = false;
+}
+function closeRider() { document.getElementById('rbox').hidden = true; riderShown = null; }
+document.getElementById('rclose').addEventListener('click', closeRider);
+document.getElementById('rbox').addEventListener('click', (e) => { if (e.target.id === 'rbox') closeRider(); });
+document.getElementById('rgo').addEventListener('click', () => { const r = riderShown; closeRider(); if (!r || r.lat === null) return; setFollow(false); view.lat = r.lat; view.lon = r.lon; if (view.z < 13) view.z = 14; moved(); schedule(); });
+document.getElementById('rmsg').addEventListener('click', () => { closeRider(); openMessages(); });
+document.getElementById('rpin').addEventListener('click', () => { const r = riderShown; closeRider(); if (r && r.lat !== null) openNewWaypoint(r.lat, r.lon); });
+document.getElementById('rtrail').addEventListener('click', () => {
+  const r = riderShown; if (!r) return; const key = '' + r.num;
+  if (crumbHidden.has(key)) crumbHidden.delete(key); else crumbHidden.add(key);
+  crumbSaveMeta(); closeRider(); schedule(); setStatus(crumbHidden.has(key) ? nameOf(r) + "'s trail is hidden. Bring it back in Setup, Waypoints." : nameOf(r) + "'s trail is showing.", '');
+});
+document.getElementById('rname').addEventListener('click', () => { closeRider(); openSetup('group'); });
 </script>
 </body>
 </html>
