@@ -286,6 +286,32 @@
     #setup .swatch { width: 50px; height: 50px; } #tabs .tab .lg { display: none; } #tabs .tab .sm { display: inline; }
     #marklist .grow, #crumblist .grow { flex-wrap: wrap; } #marklist .grow > div:nth-child(2), #crumblist .grow > div:nth-child(2) { flex: 1 1 calc(100% - 70px) !important; } #marklist .grow .tog, #crumblist .grow .tog { flex: 1 1 0; width: auto !important; }
   }
+  #radiobox { position: absolute; inset: 0; z-index: 27; background: rgba(0,0,0,0.72); display: flex; align-items: center; justify-content: center; padding: 12px; }
+  #radiobox[hidden] { display: none; }
+  #radiocardbox { width: min(820px, 100%); max-height: 100%; overflow-y: auto; padding: 22px; border-radius: 16px; background: var(--solid); border: 1px solid var(--line); box-shadow: 0 20px 60px rgba(0,0,0,0.6); display: flex; flex-direction: column; gap: 12px; }
+  .stitle2 { font-size: 17px; font-weight: 700; color: var(--frost); margin-top: 4px; }
+  #regionpick { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+  #regionpick button { min-height: 70px; padding: 8px 12px; border-radius: 12px; background: var(--raised); border: 1px solid var(--line); color: var(--snow); font-size: 19px; font-weight: 700; }
+  #regionpick button.on { border-color: var(--blaze); background: rgba(255,138,31,0.16); color: var(--blaze); }
+  #radiocardbox .btn { min-height: 68px; font-size: 19px; } #radiogroup { text-transform: uppercase; } #radiogroup::placeholder { text-transform: none; }
+  @media (max-width: 700px) { #radiobox { padding: 0; } #radiocardbox { border-radius: 0; border: 0; height: 100%; padding: max(14px, env(safe-area-inset-top)) 14px 14px; } #regionpick { grid-template-columns: 1fr 1fr; } #regionpick button { min-height: 62px; font-size: 16px; } }
+  /* ---- guidance bar, alerts, my ride ---- */
+  #guidebar { position: absolute; left: 14px; top: 92px; z-index: 12; display: flex; align-items: center; gap: 12px; padding: 10px 10px 10px 14px; border-radius: 14px; background: #101214; border: 2px solid var(--blaze); box-shadow: 0 8px 22px rgba(0,0,0,0.5); max-width: calc(100% - 110px); }
+  #guidebar[hidden] { display: none; }
+  #guidearrow { width: 52px; height: 52px; color: var(--blaze); flex-shrink: 0; transition: transform 0.25s; }
+  #guidewords { display: flex; flex-direction: column; min-width: 0; } #guidedist { font-family: var(--display); font-size: 34px; font-weight: 700; line-height: 1; } #guidename { font-size: 15px; color: var(--frost); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #guidestop { min-height: 56px; padding: 0 16px; border-radius: 10px; background: var(--raised); border: 1px solid var(--line); color: var(--snow); font-size: 17px; font-weight: 700; }
+  #app:has(#guidebar:not([hidden])) #status { top: 176px; }
+  #alertbanner { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 33; width: min(700px, calc(100% - 28px)); padding: 20px 22px; border-radius: 16px; background: #1A0D0B; border: 3px solid var(--bad); box-shadow: 0 16px 50px rgba(0,0,0,0.7); cursor: pointer; display: flex; flex-direction: column; gap: 6px; text-align: center; }
+  #alertbanner[hidden] { display: none; }
+  #alerthead { font-family: var(--display); font-size: 34px; font-weight: 700; color: #FFD9D3; line-height: 1.1; } #alerttext { font-size: 19px; color: var(--snow); }
+  #mebox { position: absolute; inset: 0; z-index: 25; background: rgba(0,0,0,0.66); display: flex; align-items: center; justify-content: center; padding: 14px; } #mebox[hidden] { display: none; }
+  #mecard { width: min(760px, 100%); max-height: 100%; overflow-y: auto; padding: 22px; border-radius: 16px; background: var(--solid); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px; }
+  #mecard .btn { flex: 1 1 200px; min-height: 64px; font-size: 18px; }
+  #mestats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; } #mestats div { padding: 12px 8px; border-radius: 12px; background: var(--ink); border: 1px solid var(--hair); text-align: center; }
+  #mestats b { display: block; font-family: var(--display); font-size: 30px; font-weight: 700; line-height: 1.1; } #mestats span { font-size: 14px; color: var(--frost); }
+  @media (max-width: 700px) { #guidebar { left: 8px; top: 70px; padding: 8px 8px 8px 10px; gap: 8px; } #guidearrow { width: 42px; height: 42px; } #guidedist { font-size: 28px; } #guidestop { min-height: 50px; padding: 0 12px; } #app:has(#guidebar:not([hidden])) #status { top: 142px; }
+    #mestats { grid-template-columns: 1fr 1fr; } #alerthead { font-size: 27px; } #alerttext { font-size: 17px; } }
 </style>
 </head>
 <body>
@@ -343,7 +369,7 @@
         <div class="row"><button id="wpsend" class="btn go">Save and send to group</button><button id="wpsave" class="btn">Save on this screen</button><button id="wpcancel" class="btn">Cancel</button></div>
       </div>
       <div id="wpold" hidden>
-        <div class="row"><button id="wpgo" class="btn go">Show on map</button><button id="wpresend" class="btn">Send to group</button></div>
+        <div class="row"><button id="wpguide" class="btn go">Guide me here</button><button id="wpgo" class="btn">Show on map</button><button id="wpresend" class="btn">Send to group</button></div>
         <div class="row"><button id="wphide" class="btn">Hide on map</button><button id="wpdel" class="btn warn">Remove here</button><button id="wpdelall" class="btn warn">Remove for everyone</button><button id="wpclose" class="btn">Close</button></div>
       </div>
     </div>
@@ -352,9 +378,37 @@
     <div id="rcard">
       <div class="cardbig" id="rtitle"></div>
       <div class="small" id="rinfo"></div>
-      <div class="row"><button id="rgo" class="btn go">Center the map on them</button><button id="rmsg" class="btn">Message the group</button></div>
+      <div class="row"><button id="rguide" class="btn go">Guide me to them</button><button id="rgo" class="btn">Center the map on them</button><button id="rmsg" class="btn">Message the group</button></div>
       <div class="row"><button id="rpin" class="btn">Drop a pin where they are</button><button id="rtrail" class="btn"></button></div>
       <div class="row"><button id="rname" class="btn">Change name or color</button><button id="rclose" class="btn">Close</button></div>
+    </div>
+  </div>
+  <div id="guidebar" hidden>
+    <svg id="guidearrow" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 20 21l-8-4.500L4 21z"/></svg>
+    <div id="guidewords"><b id="guidedist"></b><span id="guidename"></span></div>
+    <button id="guidestop">Stop</button>
+  </div>
+  <div id="alertbanner" hidden><b id="alerthead"></b><span id="alerttext"></span></div>
+  <div id="mebox" hidden>
+    <div id="mecard">
+      <div class="cardbig" id="metitle">My ride</div>
+      <div id="mestats"></div>
+      <div class="row"><button id="meback" class="btn go">Take me back the way I came</button><button id="mehome" class="btn">Guide me to my home area</button></div>
+      <div class="row"><button id="meend" class="btn">End this ride and save it</button><button id="meclose" class="btn">Close</button></div>
+    </div>
+  </div>
+  <div id="radiobox" hidden>
+    <div id="radiocardbox">
+      <div class="cardbig">Set up this radio</div>
+      <div class="small" id="radiowhy"></div>
+      <div class="stitle2">Where are you riding?</div>
+      <div id="regionpick"></div>
+      <div class="stitle2">Your name, as riders will see it</div>
+      <input class="ridein" id="radioname" type="text" maxlength="30" placeholder="Your name" autocomplete="off" aria-label="Your name">
+      <div class="stitle2">Group code (optional)</div>
+      <input class="ridein" id="radiogroup" type="text" maxlength="24" placeholder="Leave empty to keep the radio's channel" autocomplete="off" autocapitalize="characters" aria-label="Group code">
+      <div class="small">Everyone in your group types the same group code into their own radio's setup. It replaces the radio's main channel, so only radios with that code see each other.</div>
+      <div class="row"><button id="radiosave" class="btn go">Save to radio</button><button id="radiocancel" class="btn">Cancel</button></div>
     </div>
   </div>
   <div id="msgbanner" hidden><b id="msgbfrom"></b><span id="msgbtext"></span></div>
@@ -389,6 +443,8 @@
           <h2>Mesh radio</h2>
           <div class="card"><div class="cardbig" id="linkbig">No radio connected</div><div class="small" id="linksub">Connect the mesh radio that rides with this screen.</div></div>
           <div class="row"><button id="connect" class="btn go">Connect radio</button><button id="disconnect" class="btn warn" hidden>Disconnect</button></div>
+          <div class="card" id="radiocard" hidden><div class="cardbig" id="radiobig"></div><div class="small" id="radiosub"></div></div>
+          <div class="row"><button id="radioset" class="btn" hidden>Set up this radio</button></div>
           <div class="card"><div class="cardbig" id="posbig">My position: not known yet</div><div class="small" id="possub">The radio's GPS is used when it has one. If not, this screen's GPS is used.</div></div>
           <div class="row"><button id="usegps" class="btn">Use this screen's GPS</button><button id="sharegps" class="btn"></button></div>
           <p>Riders appear by themselves once their radios are on the same channel. No cell signal needed.</p>
@@ -481,7 +537,7 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '7.1';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '7.3';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 28, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -611,6 +667,10 @@ function num(m, f) {
 // ---------- Rider data ----------
 const riders = new Map();   // node number -> { num, name, short, lat, lon, heard }
 let myNum = null;
+// state for My ride and for guidance (the code for both is at the end of this file)
+let ride = null, rideLast = null, speedMph = null, speedAt = 0, guide = null;
+try { const saved = JSON.parse(localStorage.getItem('buddy-ride-now') || 'null'); if (saved && saved.start && Date.now() / 1000 - saved.last < 4 * 3600) ride = saved; } catch (e) {}
+let radioCfg = { lora: null, region: null, channel: null, keyed: false, done: false };     // what the connected radio says about its own settings
 // phone group state (the rest of it is at the end of this file)
 let rideCfg = { code: '', name: '', id: '', since: '' }, rideState = 'off', rideQueue = [], rideTimer = null, rideBusy = false, rideFirst = true;
 const rideNums = new Set();            // map entries that exist only because of the phone group
@@ -647,6 +707,15 @@ function handleFromRadio(bytes) {
     const n = num(mi, 1);
     if (n !== undefined) myNum = n;
   }
+  if (m[5]) {                                   // one page of the radio's own settings
+    const cfg = pbRead(first(m, 5));
+    if (cfg[6]) { radioCfg.lora = first(cfg, 6); radioCfg.region = num(pbRead(radioCfg.lora), 7) || 0; }
+  }
+  if (m[10]) {                                  // one of the radio's channels
+    const ch = pbRead(first(m, 10));
+    if (num(ch, 3) === 1) { const set = ch[2] ? pbRead(first(ch, 2)) : {}; radioCfg.channel = set[3] ? text(first(set, 3)) : ''; radioCfg.keyed = !!(set[2] && first(set, 2).length > 1); }
+  }
+  if (m[7]) { radioCfg.done = true; radioCfgReady(); }     // the radio has finished describing itself
   if (m[4]) {                                   // node_info
     const ni = pbRead(first(m, 4));
     const n = num(ni, 1);
@@ -656,6 +725,7 @@ function handleFromRadio(bytes) {
     if (ni[3]) applyPosition(r, first(ni, 3));
     const lh = num(ni, 5);
     if (lh) r.heard = lh;
+    if (ni[6]) { const b = num(pbRead(first(ni, 6)), 1); if (b !== undefined) r.batt = b; }
   }
   if (m[2]) {                                   // live packet from the mesh
     const pk = pbRead(first(m, 2));
@@ -664,12 +734,13 @@ function handleFromRadio(bytes) {
     const d = pbRead(first(pk, 4));
     const port = num(d, 1), payload = first(d, 2);
     const r = rider(from);
-    r.heard = Math.floor(Date.now() / 1000);
+    r.heard = Math.floor(Date.now() / 1000); r.live = true;
     if (!payload) return;
     try {
       if (port === 3 && from === myNum) noteRadioFix(payload);
       if (port === 3) applyPosition(r, payload, true);   // POSITION_APP
       if (port === 1) gotMessage(payload, from);         // TEXT_MESSAGE_APP
+      if (port === 67) gotTelemetry(payload, r);         // TELEMETRY_APP: battery level
       if (port === 8) gotWaypoint(payload, from);        // WAYPOINT_APP
       if (port === 256) gotTrackPart(payload, from);     // PRIVATE_APP: a track sent by this app
       if (port === 4) applyUser(r, payload);       // NODEINFO_APP
@@ -709,6 +780,7 @@ async function openLink() {
   chNum = await svc.getCharacteristic(FROMNUM);
   await chNum.startNotifications();
   chNum.addEventListener('characteristicvaluechanged', drain);
+  radioCfg = { lora: null, region: null, channel: null, keyed: false, done: false };
   const nonce = 1 + Math.floor(Math.random() * 100000);
   const msg = [0x18];                 // ToRadio { want_config_id = 3 }
   let v = nonce;
@@ -1198,6 +1270,7 @@ function renderMap() {
     ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 2; ctx.stroke();
   }
   if (layersOn.crumbs) drawCrumbs(toScreen);
+  drawGuide(toScreen);
   if (layersOn.marks) drawWaypoints(toScreen, w, h);
 
   // riders: dark disc, ring in the rider's colour, initials
@@ -1233,6 +1306,7 @@ function renderMap() {
     ctx.fillStyle = '#F2F5F7'; ctx.beginPath(); ctx.moveTo(0, 17); ctx.lineTo(7, 0); ctx.lineTo(-7, 0); ctx.closePath(); ctx.fill();
     ctx.restore();
   }
+  drawSpeed();
   if (turning) schedule(); else if (renderMap.lastRot !== mapRot) { renderMap.lastRot = mapRot; renderList(); }
   // scale bar
   const miPerPx = 156543.03392 * Math.cos(view.lat * RAD) / Math.pow(2, view.z) / 1609.344;
@@ -1282,7 +1356,7 @@ function renderList() {
     const who = document.createElement('span'); who.className = 'who';
     const nm = document.createElement('div'); nm.className = 'name'; nm.textContent = nameOf(o.r);
     const sub = document.createElement('div'); sub.className = 'sub';
-    sub.textContent = fmtAge(o.age) + (o.d !== null ? ' \u00b7 ' + compass(o.b) : (o.r.lat === null ? ' \u00b7 no position' : ''));
+    sub.textContent = (o.r.batt !== undefined && o.r.batt <= 20 ? 'low battery \u00b7 ' : '') + fmtAge(o.age) + (o.d !== null ? ' \u00b7 ' + compass(o.b) : (o.r.lat === null ? ' \u00b7 no position' : ''));
     who.append(nm, sub);
     row.append(badge, who);
     if (o.d !== null) {
@@ -1308,6 +1382,7 @@ function refreshChrome() {
   document.getElementById('linkbig').textContent = linkState === 'live' ? 'Connected to ' + ((device && device.name) || 'radio') : (linkState === 'wait' ? 'Connecting...' : 'No radio connected');
   document.getElementById('linksub').textContent = linkState === 'live' ? 'Hearing ' + Math.max(0, riders.size - 1) + ' other radio' + (riders.size - 1 === 1 ? '' : 's') + '.' : 'Connect the mesh radio that rides with this screen.';
   document.getElementById('disconnect').hidden = linkState === 'off';
+  if (typeof radioCfgPaint === 'function') radioCfgPaint();
   document.getElementById('connect').textContent = linkState === 'off' ? 'Connect radio' : 'Connect a different radio';
   const mine = myNum !== null ? riders.get(myNum) : null;
   document.getElementById('posbig').textContent = 'My position: ' + (mine && mine.lat !== null ? 'from the radio' : (phonePos ? "from this screen's GPS" + (phonePos.src === 'helper' ? ' (through Sled Helper)' : '') : 'not known yet'));
@@ -1317,7 +1392,7 @@ function refreshChrome() {
 }
 let wantMe = (DEF.startAt === undefined || DEF.startAt === 'me');     // jump to my position the first time it is known
 function dataChanged() {
-  noteHeading();
+  noteHeading(); rideNote(); guidePaint();
   const here = me();
   if (here) addCrumb('me', here.lat, here.lon);
   if (wantMe && here && !demoMode) {     // first fix since opening: go there, zoom in, and keep following
@@ -1364,7 +1439,7 @@ function armRecenter() {                // after a touch stops the map following
   if (follow || !recenterSecs()) return;
   recenterTimer = setTimeout(() => {
     if (follow) return;
-    const busy = fingers.size || !setupEl.hidden || !wpBox.hidden || !document.getElementById('rbox').hidden || !document.getElementById('msgbox').hidden || !document.getElementById('welcome').hidden || !document.getElementById('homebar').hidden;
+    const busy = fingers.size || !setupEl.hidden || !wpBox.hidden || !document.getElementById('mebox').hidden || !document.getElementById('radiobox').hidden || !document.getElementById('rbox').hidden || !document.getElementById('msgbox').hidden || !document.getElementById('welcome').hidden || !document.getElementById('homebar').hidden;
     const here = me();
     if (busy || !here) { armRecenter(); return; }
     setFollow(true); view.lat = here.lat; view.lon = here.lon; aimMap(); schedule();
@@ -1540,6 +1615,10 @@ const DEFAULT_ROWS = [
   { key: 'follow',     name: 'Follow me when the radio connects', detail: 'Keeps the map centred on your sled.',          start: true,   opts: () => YESNO },
   { head: 'Buddies' },
   { key: 'buddiesFit', name: 'Open zoomed out to the whole group', detail: 'Fits every rider on screen as soon as they report in.', start: false, opts: () => YESNO },
+  { key: 'lostAlert',  name: 'Warn me when a rider drops off the map', detail: 'A pop-up and a spoken warning in your headset when a rider has not been heard from for the time below.', start: true, opts: () => YESNO },
+  { key: 'farAlert',   name: 'Warn me when a rider is far away', detail: 'A pop-up and spoken warning when someone in your group gets this far from you.', start: 2, opts: () => [[2, 'Over 2 miles'], [5, 'Over 5 miles'], [1, 'Over 1 mile'], [0, 'Never']] },
+  { key: 'speak',      name: 'Read messages and warnings out loud', detail: 'Spoken through the headset or speaker this screen plays music through.', start: true, opts: () => YESNO },
+  { key: 'showSpeed',  name: 'Show my speed on the map', detail: 'A small speed readout while you are moving.', start: true, opts: () => YESNO },
   { key: 'stale',      name: 'Fade a rider after',            detail: 'How long with no word before a rider is greyed out.', start: 10,  opts: () => [[5, '5 minutes'], [10, '10 minutes'], [20, '20 minutes'], [30, '30 minutes']] },
   { head: 'Music' },
   { key: 'musicApp',   name: 'Music app to start',            detail: 'Opened by the play button when nothing is playing yet.', start: 'last', opts: () => [['last', 'Whatever played last'], ['spotify', 'Spotify'], ['ytmusic', 'YouTube Music']] },
@@ -1703,6 +1782,7 @@ const endTouch = (e) => {
   if (e.type === 'pointerup' && downAt && downAt.still && Date.now() - downAt.t < 400) {
     const who = riderAt(downAt.x, downAt.y), hit = who ? null : (layersOn.marks ? waypointAt(downAt.x, downAt.y) : null);
     if (who) { lastTap = 0; openRider(who); }
+    else if (!hit && meAt(downAt.x, downAt.y)) { lastTap = 0; openMe(); }
     else if (hit) { lastTap = 0; openWaypoint(hit); }
   }
   downAt = null;
@@ -2560,6 +2640,7 @@ function showMessage(from, name, str, quiet) {
   if (msgLog.slice(-12).some((m) => !m.mine && m.text === str && m.from === from && now - m.t < 180)) return;
   msgLog.push({ t: now, from, name, text: str }); msgKeep();
   if (quiet) { msgPaintLog(); return; }
+  if (DEF.speak !== false) speak(name + ' says: ' + str);
   if (msgEl('msgbox').hidden) { msgUnread++; msgPaintBadge(); } else msgPaintLog();
   msgEl('msgbfrom').textContent = name; msgEl('msgbtext').textContent = str; msgEl('msgbanner').hidden = false;
   clearTimeout(msgBannerTimer); msgBannerTimer = setTimeout(() => { msgEl('msgbanner').hidden = true; }, 25000);
@@ -2682,7 +2763,7 @@ function rideApply(out) {
     }
     const n = rideNum(p.id), r = rider(n); seen.add(n); rideNums.add(n);
     if (r.lat !== p.lat || r.lon !== p.lon) addCrumb(n, p.lat, p.lon);
-    r.name = p.name; r.short = (p.name || '?').slice(0, 2).toUpperCase(); r.lat = p.lat; r.lon = p.lon; r.heard = when; r.phone = true;
+    r.name = p.name; r.short = (p.name || '?').slice(0, 2).toUpperCase(); r.lat = p.lat; r.lon = p.lon; r.heard = when; r.phone = true; r.live = true;
   });
   rideNums.forEach((n) => { if (!seen.has(n)) { riders.delete(n); rideNums.delete(n); } });
   (out.events || []).forEach((e) => {
@@ -2830,7 +2911,7 @@ function openRider(r) {
   const age = r.heard ? Math.max(0, now - r.heard) : null;
   const ago = age === null ? 'not heard from yet' : (age < 60 ? 'heard just now' : (age < 3600 ? 'heard ' + Math.round(age / 60) + ' min ago' : 'heard ' + Math.round(age / 3600) + ' h ago'));
   el('rtitle').textContent = nameOf(r);
-  el('rinfo').textContent = (here ? fmtDist(distMi(here, r)) + ' ' + compass(bearing(here, r)) + ' of you · ' : '') + ago + (rideNums.has(r.num) ? ' · by phone group' : ' · by radio');
+  el('rinfo').textContent = (here ? fmtDist(distMi(here, r)) + ' ' + compass(bearing(here, r)) + ' of you · ' : '') + ago + (rideNums.has(r.num) ? ' · by phone group' : ' · by radio') + (r.batt !== undefined ? ' · radio battery ' + (r.batt > 100 ? 'on power' : r.batt + '%') : '');
   const key = '' + r.num, has = (crumbs.get(key) || []).length > 1;
   el('rtrail').hidden = !has; el('rtrail').textContent = crumbHidden.has(key) ? 'Show their trail' : 'Hide their trail';
   el('rmsg').hidden = !(linkState === 'live' || rideOn());
@@ -2848,6 +2929,233 @@ document.getElementById('rtrail').addEventListener('click', () => {
   crumbSaveMeta(); closeRider(); schedule(); setStatus(crumbHidden.has(key) ? nameOf(r) + "'s trail is hidden. Bring it back in Setup, Waypoints." : nameOf(r) + "'s trail is showing.", '');
 });
 document.getElementById('rname').addEventListener('click', () => { closeRider(); openSetup('group'); });
+
+// ---------- First-time radio setup: country, rider name, group channel ----------
+// A new radio does not transmit until it has been told which country it is in. The app checks that when it
+// connects and asks once if it is missing. It never changes a radio's settings unless you press Save here.
+const REGIONS = [[1, 'United States or Canada'], [3, 'Europe (868 MHz)'], [2, 'Europe (433 MHz)'], [6, 'Australia or New Zealand'], [5, 'Japan'], [7, 'Korea'], [8, 'Taiwan'], [10, 'India']];
+let regionPicked = 0;
+function regionName(code) { const r = REGIONS.find((x) => x[0] === code); return code === 0 ? 'not set' : (r ? r[1] : 'set (code ' + code + ')'); }
+function radioCfgPaint() {
+  const card = document.getElementById('radiocard'), live = linkState === 'live' && radioCfg.done && radioCfg.lora !== null;
+  card.hidden = !live; document.getElementById('radioset').hidden = !live;
+  if (!live) return;
+  const unset = radioCfg.region === 0;
+  document.getElementById('radiobig').textContent = unset ? 'This radio cannot transmit yet' : 'Radio country: ' + regionName(radioCfg.region);
+  document.getElementById('radiosub').textContent = unset ? 'It has not been told which country it is in. Tap Set up this radio.' : 'Channel: ' + (radioCfg.channel || 'standard') + (radioCfg.keyed ? ' (private)' : '') + '. Riders must be on the same channel to see each other.';
+}
+function radioCfgReady() {              // called once the radio has finished describing itself
+  radioCfgPaint();
+  if (radioCfg.lora !== null && radioCfg.region === 0 && document.getElementById('radiobox').hidden) openRadioSetup(true);
+}
+function openRadioSetup(auto) {
+  const el = (id) => document.getElementById(id), mine = myNum !== null ? riders.get(myNum) : null;
+  regionPicked = radioCfg.region || 0;
+  el('radiowhy').textContent = radioCfg.region === 0 ? 'This radio has not been told which country it is in, so it cannot transmit yet. Pick where you are riding. It only needs doing once; the radio remembers.' : 'Change only what you need. The radio restarts after saving.';
+  const box = el('regionpick'); box.textContent = '';
+  REGIONS.forEach(([code, name]) => { const b = document.createElement('button'); b.textContent = name; b.classList.toggle('on', code === regionPicked); b.addEventListener('click', () => { regionPicked = code; [...box.children].forEach((c) => c.classList.toggle('on', c === b)); }); box.appendChild(b); });
+  if (regionPicked && !REGIONS.some((r) => r[0] === regionPicked)) { const b = document.createElement('button'); b.textContent = 'Keep: ' + regionName(regionPicked); b.className = 'on'; box.prepend(b); }
+  el('radioname').value = (mine && mine.name && !/^Meshtastic /i.test(mine.name) ? mine.name : '') || rideCfg.name || '';
+  el('radiogroup').value = '';
+  closeSetup(); el('radiobox').hidden = false;
+}
+function pbWithout(bytes, fieldNo) {    // a copy of a settings page with one field taken out, everything else untouched
+  const out = []; let i = 0; const n = bytes.length;
+  const varint = () => { let r = 0, m = 1; for (;;) { const b = bytes[i++]; r += (b & 0x7f) * m; if (!(b & 0x80)) return r; m *= 128; } };
+  while (i < n) {
+    const start = i, tag = varint(), field = Math.floor(tag / 8), wt = tag % 8;
+    if (wt === 0) varint(); else if (wt === 1) i += 8; else if (wt === 5) i += 4; else if (wt === 2) { const len = varint(); i += len; } else throw new Error('cannot read radio settings');
+    if (field !== fieldNo) for (let k = start; k < i; k++) out.push(bytes[k]);
+  }
+  return out;
+}
+function adminPacket(admin) {           // ToRadio { packet { to this radio itself, decoded { ADMIN_APP, AdminMessage } } }
+  const data = [...pbw.v(1, 6), ...pbw.bytes(2, admin), ...pbw.v(3, 1)];
+  const pkt = [...pbw.f32(2, myNum), ...pbw.bytes(4, data), ...pbw.f32(6, newId()), ...pbw.v(10, 1)];
+  return new Uint8Array(pbw.bytes(1, pkt));
+}
+function shortNameOf(name) { const w = name.trim().split(/\s+/).filter(Boolean); const s = w.length > 1 ? w.map((x) => x[0]).join('') : (w[0] || ''); return s.slice(0, 4).toUpperCase(); }
+async function groupChannel(code) {     // the same code always gives the same channel name and key, on every rider's radio
+  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('bfco-group:' + code)));
+  const settings = [...pbw.bytes(2, [...hash]), ...pbw.bytes(3, [...new TextEncoder().encode(code.slice(0, 11))]), ...pbw.bytes(7, pbw.v(1, 32))];     // key, name, full-precision positions
+  return [...pbw.bytes(2, settings), ...pbw.v(3, 1)];                                 // Channel { settings, role = PRIMARY } at index 0
+}
+async function saveRadioSetup() {
+  const el = (id) => document.getElementById(id);
+  if (linkState !== 'live' || !chTo || myNum === null || radioCfg.lora === null) { setStatus('The radio is not connected. Connect it, then try again.', 'bad'); return; }
+  if (!regionPicked) { setStatus('Pick where you are riding first.', 'bad'); return; }
+  const name = el('radioname').value.trim().slice(0, 30), code = el('radiogroup').value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 24);
+  if (code && code.length < 6) { setStatus('The group code needs at least 6 letters or numbers, or leave it empty.', 'bad'); return; }
+  if (code && !confirm('Set this radio to group code ' + code + '? It replaces the radio\'s main channel. Every rider in your group must enter the same code on their own radio.')) return;
+  const steps = [pbw.v(64, 1)];                                                        // begin: apply everything together
+  if (name) steps.push(pbw.bytes(32, [...pbw.bytes(2, [...new TextEncoder().encode(name)]), ...pbw.bytes(3, [...new TextEncoder().encode(shortNameOf(name))])]));     // set_owner
+  if (code) steps.push(pbw.bytes(33, await groupChannel(code)));                       // set_channel
+  if (regionPicked !== radioCfg.region) steps.push(pbw.bytes(34, pbw.bytes(6, [...pbWithout(radioCfg.lora, 7), ...pbw.v(7, regionPicked)])));     // set_config { lora } with only the country changed
+  steps.push(pbw.v(65, 1));                                                            // commit
+  if (steps.length === 2) { el('radiobox').hidden = true; setStatus('Nothing to change.', ''); return; }
+  try {
+    for (const admin of steps) { const msg = adminPacket(admin); chain = chain.then(() => chTo.writeValue(msg)); await chain; await new Promise((r) => setTimeout(r, 350)); }
+  } catch (e) { chain = Promise.resolve(); setStatus('The radio did not take the settings. Check it is still connected and try again.', 'bad'); return; }
+  el('radiobox').hidden = true;
+  if (regionPicked !== radioCfg.region) radioCfg.region = regionPicked; if (code) { radioCfg.channel = code.slice(0, 11); radioCfg.keyed = true; }
+  if (name && riders.get(myNum)) riders.get(myNum).name = name;
+  radioCfgPaint();
+  setStatus('Saved. The radio is restarting with the new settings and will reconnect by itself.', 'ok');
+}
+document.getElementById('radioset').addEventListener('click', () => openRadioSetup(false));
+document.getElementById('radiocancel').addEventListener('click', () => { document.getElementById('radiobox').hidden = true; if (radioCfg.region === 0) setStatus('This radio still cannot transmit. Set it up from Setup, Group, Mesh radio.', 'bad'); });
+document.getElementById('radiosave').addEventListener('click', saveRadioSetup);
+
+// ---------- Speaking and warnings (heard through whatever this screen plays music through: the helmet headset) ----------
+function sayable(words) {               // "2.1 mi NE" reads badly out loud
+  const dir = { N: 'north', NE: 'north east', E: 'east', SE: 'south east', S: 'south', SW: 'south west', W: 'west', NW: 'north west' };
+  return words.replace(/(\d) mi\b/g, '$1 miles').replace(/(\d) ft\b/g, '$1 feet').replace(/\b(NE|NW|SE|SW|N|E|S|W)\b(?= of you|\.)/g, (m) => dir[m]);
+}
+function speak(words) {
+  words = sayable(words);
+  msgBeep();
+  try {
+    if (!('speechSynthesis' in window)) return;
+    const u = new SpeechSynthesisUtterance(words); u.rate = 1; u.volume = 1;
+    setTimeout(() => { try { speechSynthesis.speak(u); } catch (e) {} }, 450);       // after the two tones
+  } catch (e) {}
+}
+let alertTimer = null, alertRider = null;
+const alertQueue = [];                  // warnings wait their turn, so one never hides another
+function warn(head, textLine, r) { alertQueue.push({ head, textLine, r: r || null }); if (document.getElementById('alertbanner').hidden) warnNext(); }
+function warnNext() {                   // a big pop-up in the middle of the screen plus a spoken warning
+  const a = alertQueue.shift(), box = document.getElementById('alertbanner');
+  clearTimeout(alertTimer);
+  if (!a) { box.hidden = true; alertRider = null; return; }
+  document.getElementById('alerthead').textContent = a.head; document.getElementById('alerttext').textContent = a.textLine + ' Tap to close.';
+  box.hidden = false; alertRider = a.r;
+  alertTimer = setTimeout(warnNext, alertQueue.length ? 9000 : 45000);
+  if (DEF.speak !== false) speak(a.head + '. ' + a.textLine); else msgBeep();
+}
+document.getElementById('alertbanner').addEventListener('click', () => { const r = alertRider, more = alertQueue.length; warnNext(); if (!more && r && riders.has(r.num) && r.lat !== null) openRider(r); });
+function gotTelemetry(bytes, r) { const t = pbRead(bytes); if (!t[2]) return; const b = num(pbRead(first(t, 2)), 1); if (b !== undefined) r.batt = b; }
+function riderWatch() {                 // every few seconds: has anyone dropped off the map, gone far away, or run low on battery?
+  const now = Math.floor(Date.now() / 1000), here = me();
+  riders.forEach((r) => {
+    if (r.num === myNum || !inGroup(r) || !r.live) return;                 // only riders actually heard this session
+    const limit = rideNums.has(r.num) ? Math.min(STALE_SECONDS, 180) : STALE_SECONDS;      // a phone reports every 15 s, so silence shows sooner
+    const lost = !r.heard || now - r.heard > limit, where = here && r.lat !== null ? ' Last seen ' + fmtDist(distMi(here, r)) + ' ' + compass(bearing(here, r)) + ' of you.' : '';
+    if (lost && !r.warnedLost) { r.warnedLost = true; if (DEF.lostAlert !== false) warn('Lost contact with ' + nameOf(r), 'Not heard from for ' + Math.round((now - (r.heard || now)) / 60) + ' minutes.' + where, r); }
+    else if (!lost && r.warnedLost) { r.warnedLost = false; setStatus(nameOf(r) + ' is back on the map.', 'ok'); if (DEF.speak !== false) speak(nameOf(r) + ' is back on the map'); }
+    const far = DEF.farAlert === undefined ? 2 : +DEF.farAlert;
+    if (far && here && r.lat !== null && !lost) {
+      const d = distMi(here, r);
+      if (d > far && !r.warnedFar) { r.warnedFar = true; warn(nameOf(r) + ' is ' + fmtDist(d) + ' away', 'They are ' + compass(bearing(here, r)) + ' of you.', r); }
+      else if (d < far * 0.7) r.warnedFar = false;                         // must come well back inside before it can warn again
+    }
+    if (r.batt !== undefined && r.batt <= 15 && !r.warnedBatt) { r.warnedBatt = true; warn(nameOf(r) + "'s radio battery is low", 'It is at ' + r.batt + ' percent.', r); }
+    else if (r.batt > 30) r.warnedBatt = false;
+  });
+}
+setInterval(riderWatch, 10000);
+
+// ---------- My ride: speed, distance, time, and saving the ride ----------
+function rideSave() { try { if (ride) localStorage.setItem('buddy-ride-now', JSON.stringify(ride)); else localStorage.removeItem('buddy-ride-now'); } catch (e) {} }
+function rideNote() {                   // called whenever a position comes in
+  const here = me(); if (!here || demoMode) return;
+  const now = Date.now() / 1000;
+  if (!rideLast) { rideLast = { lat: here.lat, lon: here.lon, t: now }; return; }
+  const m = distMi(rideLast, here) * 1609, dt = now - rideLast.t;
+  if (m < 8) { if (dt > 20) { speedMph = 0; speedAt = now; } return; }     // not moved enough to count
+  if (m > 3000 || dt <= 0) { rideLast = { lat: here.lat, lon: here.lon, t: now }; return; }       // a jump, not travel
+  const mph = (m / 1609) / (dt / 3600);
+  rideLast = { lat: here.lat, lon: here.lon, t: now };
+  if (mph > 150) return;                                                   // GPS glitch
+  speedMph = speedMph === null ? mph : speedMph * 0.5 + mph * 0.5; speedAt = now;
+  if (!ride) ride = { start: Math.floor(now), miles: 0, moving: 0, top: 0, last: now, from: (crumbs.get('me') || []).length };
+  ride.miles += m / 1609; if (dt < 120) ride.moving += dt; ride.top = Math.max(ride.top, Math.min(mph, speedMph * 1.6)); ride.last = now;
+  rideSave();
+}
+function fmtDur(sec) { sec = Math.max(0, Math.round(sec)); const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60); return h ? h + ' h ' + m + ' min' : m + ' min'; }
+function ridePoints() { const pts = crumbs.get('me') || []; return ride ? pts.filter((p) => p[2] >= ride.start - 5) : pts; }
+function meAt(px, py) { const here = me(); if (!here) return false; const w = canvas.clientWidth, h = canvas.clientHeight, c0 = project(view.lat, view.lon, view.z), q = project(here.lat, here.lon, view.z), o = toScreenOffset(q.x - c0.x, q.y - c0.y); return Math.hypot(o.x + w / 2 - px, o.y + h / 2 - py) < 34; }
+function openMe() {
+  const box = document.getElementById('mestats'); box.textContent = '';
+  const cell = (big, small) => { const d = document.createElement('div'), b = document.createElement('b'), sp = document.createElement('span'); b.textContent = big; sp.textContent = small; d.append(b, sp); box.appendChild(d); };
+  if (ride) { cell(fmtDist(ride.miles), 'distance'); cell(fmtDur(ride.moving), 'moving time'); cell(ride.moving > 30 ? Math.round(ride.miles / (ride.moving / 3600)) + ' mph' : '--', 'average'); cell(Math.round(ride.top) + ' mph', 'top speed'); }
+  else cell('--', 'No ride yet. It starts by itself when you move.');
+  document.getElementById('metitle').textContent = ride ? 'My ride, started ' + new Date(ride.start * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : 'My ride';
+  document.getElementById('meend').hidden = !ride; document.getElementById('meback').hidden = ridePoints().length < 3; document.getElementById('mehome').hidden = !DEF.home;
+  document.getElementById('mebox').hidden = false;
+}
+function closeMe() { document.getElementById('mebox').hidden = true; }
+document.getElementById('meclose').addEventListener('click', closeMe);
+document.getElementById('mebox').addEventListener('click', (e) => { if (e.target.id === 'mebox') closeMe(); });
+document.getElementById('meend').addEventListener('click', () => {
+  if (!ride) return;
+  const pts = ridePoints(), when = new Date(ride.start * 1000);
+  if (pts.length > 1) {                 // keep it as a saved track: it appears in Setup, Pins & tracks with Hide and Erase
+    const key = 'shared:ride' + ride.start;
+    crumbs.set(key, thinTrack(pts, 400).map((p, i) => [p[0], p[1], ride.start + i]));
+    crumbMeta[key] = { name: 'My ride ' + when.toLocaleDateString([], { month: 'short', day: 'numeric' }) + ', ' + fmtDist(ride.miles) + ', ' + fmtDur(ride.moving), from: 'me', t: ride.start };
+    crumbHidden.add(key);               // saved, but not drawn until you choose Show
+    crumbSaveMeta();
+  }
+  crumbs.delete('me'); crumbsDirty = true; saveCrumbs();
+  setStatus('Ride saved: ' + fmtDist(ride.miles) + ' in ' + fmtDur(ride.moving) + '. Find it in Setup, Pins & tracks.', 'ok');
+  ride = null; rideLast = null; rideSave(); if (guide && guide.kind === 'back') stopGuide(); closeMe(); schedule();
+});
+
+// ---------- Guide me to a rider, a pin, home, or back the way I came ----------
+function startGuide(g) { guide = g; guide.told = false; setFollow(true); const here = me(); if (here) { view.lat = here.lat; view.lon = here.lon; } guidePaint(); schedule(); setStatus('Guiding you to ' + guideName() + '. The arrow shows which way to go.', 'ok'); }
+function stopGuide() { guide = null; document.getElementById('guidebar').hidden = true; schedule(); }
+function guideName() { if (!guide) return ''; if (guide.kind === 'rider') { const r = riders.get(guide.num); return r ? nameOf(r) : 'rider'; } if (guide.kind === 'pin') { const w = waypoints.find((x) => x.id === guide.id); return w ? w.name : 'pin'; } return guide.kind === 'home' ? 'home area' : 'where you started'; }
+function backPath() {                   // my own track, from where I am now back to where the ride began
+  const pts = ridePoints(), here = me(); if (pts.length < 2 || !here) return null;
+  let best = pts.length - 1, bestD = Infinity;
+  for (let i = Math.max(0, (guide.at === undefined ? pts.length - 1 : guide.at) - 60); i < pts.length; i++) { const d = distMi(here, { lat: pts[i][0], lon: pts[i][1] }); if (d < bestD) { bestD = d; best = i; } }
+  guide.at = best;
+  let left = bestD; for (let i = best; i > 0; i--) left += distMi({ lat: pts[i][0], lon: pts[i][1] }, { lat: pts[i - 1][0], lon: pts[i - 1][1] });
+  let aim = best, run = 0; while (aim > 0 && run < 0.1) { run += distMi({ lat: pts[aim][0], lon: pts[aim][1] }, { lat: pts[aim - 1][0], lon: pts[aim - 1][1] }); aim--; }       // look about 500 ft ahead along the track
+  return { pts: pts.slice(0, best + 1), left, aim: { lat: pts[aim][0], lon: pts[aim][1] }, start: { lat: pts[0][0], lon: pts[0][1] } };
+}
+function guideTarget() {                // { lat, lon, miles, path? } or null when the target has gone
+  if (!guide) return null; const here = me(); if (!here) return null;
+  if (guide.kind === 'back') { const b = backPath(); return b ? { lat: b.aim.lat, lon: b.aim.lon, miles: b.left, path: b.pts, end: b.start } : null; }
+  let t = null;
+  if (guide.kind === 'rider') { const r = riders.get(guide.num); if (r && r.lat !== null) t = r; }
+  else if (guide.kind === 'pin') t = waypoints.find((x) => x.id === guide.id) || null;
+  else if (guide.kind === 'home' && DEF.home) t = DEF.home;
+  return t ? { lat: t.lat, lon: t.lon, miles: distMi(here, t), end: t } : null;
+}
+function guidePaint() {
+  const bar = document.getElementById('guidebar'); if (!guide) { if (!bar.hidden) bar.hidden = true; return; }
+  const t = guideTarget(), here = me();
+  if (!t || !here) { document.getElementById('guidedist').textContent = '--'; document.getElementById('guidename').textContent = 'Waiting for a position'; bar.hidden = false; return; }
+  document.getElementById('guidedist').textContent = fmtDist(t.miles);
+  document.getElementById('guidename').textContent = (guide.kind === 'back' ? 'Back to ' : 'To ') + guideName();
+  document.getElementById('guidearrow').style.transform = 'rotate(' + Math.round(bearing(here, t) - mapRot / RAD) + 'deg)';
+  bar.hidden = false;
+  if (distMi(here, t.end) * 1609 < 40 && !guide.told) { guide.told = true; setStatus('You have arrived at ' + guideName() + '.', 'ok'); if (DEF.speak !== false) speak('You have arrived at ' + guideName()); if (guide.kind !== 'rider') stopGuide(); }
+  else if (distMi(here, t.end) * 1609 > 120) guide.told = false;
+}
+function drawGuide(toScreen) {
+  if (!guide) return; const t = guideTarget(), here = me(); if (!t || !here) return;
+  const line = new Path2D(), a = toScreen(here.lat, here.lon);
+  if (t.path) { for (let i = t.path.length - 1; i >= 0; i--) { const q = toScreen(t.path[i][0], t.path[i][1]); if (i === t.path.length - 1) { line.moveTo(a.x, a.y); line.lineTo(q.x, q.y); } else line.lineTo(q.x, q.y); } }
+  else { const b = toScreen(t.lat, t.lon); line.moveTo(a.x, a.y); line.lineTo(b.x, b.y); }
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.setLineDash([]);
+  ctx.strokeStyle = 'rgba(7,10,15,0.75)'; ctx.lineWidth = 10; ctx.stroke(line);
+  ctx.strokeStyle = '#FF8A1F'; ctx.lineWidth = 5; ctx.stroke(line);
+}
+function drawSpeed() {                  // small speed readout, bottom right above the rider strip
+  if (DEF.showSpeed === false || speedMph === null || Date.now() / 1000 - speedAt > 30 || speedMph < 2) return;
+  const h = canvas.clientHeight, x = 78, y = h - (listEl.offsetHeight + 125);       // beside the compass, clear of the buttons
+  ctx.fillStyle = 'rgba(7,10,15,0.85)'; ctx.beginPath(); ctx.rect(x, y, 82, 58); ctx.fill();
+  ctx.fillStyle = '#F2F5F7'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '700 30px system-ui, sans-serif'; ctx.fillText('' + Math.round(speedMph), x + 41, y + 22);
+  ctx.font = '600 13px system-ui, sans-serif'; ctx.fillStyle = '#9BA3A8'; ctx.fillText('mph', x + 41, y + 46);
+}
+document.getElementById('guidestop').addEventListener('click', () => { stopGuide(); setStatus('Guidance stopped.', ''); });
+document.getElementById('rguide').addEventListener('click', () => { const r = riderShown; closeRider(); if (r) startGuide({ kind: 'rider', num: r.num }); });
+document.getElementById('wpguide').addEventListener('click', () => { const wp = wpShown; closeWaypointBox(); if (wp) startGuide({ kind: 'pin', id: wp.id }); });
+document.getElementById('meback').addEventListener('click', () => { closeMe(); startGuide({ kind: 'back' }); });
+document.getElementById('mehome').addEventListener('click', () => { closeMe(); startGuide({ kind: 'home' }); });
+setInterval(() => { if (guide) guidePaint(); }, 3000);
 </script>
 </body>
 </html>
