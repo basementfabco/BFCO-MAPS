@@ -430,13 +430,13 @@
   #menucard { width: min(760px, 100%); max-height: 100%; overflow-y: auto; padding: 22px; border-radius: var(--rad-lg); background: var(--solid); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px; }
   #menucard .btn { flex: 1 1 200px; min-height: 76px; font-size: 23px; }
   html[data-look="daylight"] #menubox { background: rgba(20,28,36,0.5); }
-  html[data-skin] #pill { width: 158px; justify-content: flex-start; }
+  html[data-skin] #pill { width: 196px; justify-content: flex-start; }
   html[data-skin] #status.low { bottom: 96px; }
   html[data-skin] #msg:active { filter: brightness(0.88); background: var(--blaze); }
   html[data-skin] #msg svg, html[data-skin] #pin svg { width: 28px; height: 28px; flex-shrink: 0; }
   html[data-skin] #msgbadge { right: auto; left: 8px; top: 8px; background: var(--onacc); color: var(--blaze); }
   /* riders: slim chips */
-  html[data-skin] #list { top: 14px; bottom: auto; left: 180px; right: 86px; gap: 8px; padding: 0; align-items: flex-start; }
+  html[data-skin] #list { top: 14px; bottom: auto; left: 218px; right: 86px; gap: 8px; padding: 0; align-items: flex-start; }
   html[data-skin] .rider { min-width: 0; max-width: 330px; height: 58px; padding: 0 16px 0 7px; gap: 10px; background: var(--panel); border: 1px solid var(--hair); border-radius: var(--rad-chip); clip-path: var(--cut-sm); box-shadow: none; }
   html[data-skin] .rider:active { background: var(--raised); }
   html[data-skin] .badge { width: 42px; height: 42px; border-width: 3px; background: var(--ink); color: var(--snow); font-size: 13px; }
@@ -445,7 +445,7 @@
   html[data-skin] .dist { font-family: var(--display); font-style: var(--ital); font-size: 25px; font-weight: var(--dw); gap: 6px; } html[data-skin] .dist svg { width: 22px; height: 22px; }
   html[data-skin] .rider.hint { height: auto; min-height: 58px; max-width: 520px; padding: 8px 18px; } html[data-skin] .hint .name { font-family: var(--body); font-style: normal; font-size: 16px; font-weight: 500; max-width: none; }
   html[data-skin] #credit { bottom: 90px; }
-  html[data-skin] #topbar { max-width: 170px; }
+  html[data-skin] #topbar { max-width: 208px; }
   /* notes, guidance, banners */
   :where(html[data-skin]) #status { top: 84px; }
   html[data-skin] #status { background: var(--surface); border: 1px solid var(--line); border-radius: var(--rad-lg); color: var(--snow); }
@@ -499,6 +499,15 @@
     #areabar { left: 8px; right: 8px; bottom: max(8px, env(safe-area-inset-bottom)); flex-wrap: wrap; padding: 10px; gap: 8px; } #areawords { flex-basis: 100%; } #areawords b { font-size: 22px; } #areawords span { font-size: 14px; }
     #areabar .btn { flex: 1 1 0; min-height: 58px; font-size: 18px; padding: 0 10px; }
   }
+  /* invite and join */
+  #joinbox, #invbox { position: absolute; inset: 0; z-index: 29; background: rgba(0,0,0,0.78); display: flex; align-items: center; justify-content: center; padding: 14px; } #joinbox[hidden], #invbox[hidden] { display: none; }
+  #joincard { width: min(640px, 100%); max-height: 100%; overflow-y: auto; padding: 22px; border-radius: var(--rad-lg); background: var(--solid); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px; }
+  #joincard p, #invcard p { margin: 0; font-size: 17px; line-height: 1.45; color: var(--frost); } #joincard p.small { font-size: 14px; } #joincard .btn, #invcard .btn { flex: 1 1 160px; min-height: 66px; font-size: 21px; }
+  #invcard { width: min(900px, 100%); max-height: 100%; padding: 20px; border-radius: var(--rad-lg); background: var(--solid); border: 1px solid var(--line); display: flex; align-items: center; gap: 22px; }
+  #invwords { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 12px; } #invcode { font-size: 16px; }
+  #invqr { flex-shrink: 0; width: min(46vw, calc(var(--app-h, 100vh) - 70px), 460px); height: auto; aspect-ratio: 1; border-radius: 6px; image-rendering: pixelated; }
+  @media (max-width: 700px), (orientation: portrait) { #invcard { flex-direction: column-reverse; padding: 14px; gap: 12px; overflow-y: auto; } #invqr { width: min(86vw, 52vh); } #joincard .btn, #invcard .btn { min-height: 58px; font-size: 18px; } }
+  #app:has(#invbox:not([hidden])) #status, #app:has(#joinbox:not([hidden])) #status { top: auto; bottom: 14px; z-index: 32; }
   /* the look picker */
   #lookpick { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
   .lookcard { display: flex; align-items: center; gap: 14px; min-height: 92px; padding: 10px 14px 10px 10px; text-align: left; border-radius: min(var(--rad), 18px); background: var(--surface); border: 1px solid var(--line); color: var(--snow); }
@@ -645,11 +654,27 @@
       <div class="iconpick" id="ricons" hidden></div>
     </div>
   </div>
+  <div id="joinbox" hidden>
+    <div id="joincard">
+      <div class="cardbig" id="jointitle">Join the ride</div>
+      <p id="joininfo"></p>
+      <input class="ridein" id="joinname" type="text" maxlength="24" placeholder="Your name" autocomplete="name" aria-label="Your name">
+      <p class="small">This map is an aid, not a safety device. Positions can be late or wrong. Stop before you use the screen. Your name, position, messages and pins pass through the BFCO ride service so the group can see them, and are deleted within a day.</p>
+      <div class="row"><button id="joingo" class="btn go">Join the ride</button><button id="joinno" class="btn">Not now</button></div>
+    </div>
+  </div>
+  <div id="invbox" hidden>
+    <div id="invcard">
+      <div id="invwords"><div class="cardbig">Invite a rider</div><p>Point their phone's camera at this square and tap the link that pops up. It opens the map and puts them in your group. Any phone, any sled.</p><div class="small" id="invcode"></div>
+        <div class="row"><button id="invshare" class="btn go">Send the link</button><button id="invclose" class="btn">Close</button></div></div>
+      <canvas id="invqr" role="img" aria-label="Square code that joins your ride group"></canvas>
+    </div>
+  </div>
   <div id="menubox" hidden>
     <div id="menucard">
       <div class="cardbig">Menu</div>
       <div class="row"><button id="mnsetup" class="btn go">Setup</button><button id="mnmap" class="btn">Choose map</button></div>
-      <div class="row"><button id="mnfit" class="btn">Show the whole group</button><button id="mnhome" class="btn">Home screen</button><button id="mnclose" class="btn">Close</button></div>
+      <div class="row"><button id="mninvite" class="btn">Invite a rider</button><button id="mnfit" class="btn">Show the whole group</button><button id="mnhome" class="btn">Home screen</button><button id="mnfull" class="btn" hidden>Open the full app</button><button id="mnleave" class="btn warn" hidden>Leave the ride</button><button id="mnclose" class="btn">Close</button></div>
     </div>
   </div>
   <div id="pbox" hidden>
@@ -743,7 +768,7 @@
           <div class="card"><div class="cardbig" id="ridehead">Not in a phone group</div><div class="small" id="ridesub">Enter your name and a ride code, then Join.</div></div>
           <input class="ridein" id="ridename" type="text" maxlength="24" placeholder="Your name" autocomplete="off" aria-label="Your name">
           <input class="ridein" id="ridecode" type="text" maxlength="24" placeholder="Ride code, 6 or more letters" autocomplete="off" autocapitalize="characters" aria-label="Ride code">
-          <div class="row"><button id="ridejoin" class="btn go">Join</button><button id="ridenew" class="btn">Make a new code</button><button id="rideleave" class="btn warn" hidden>Leave the phone group</button></div>
+          <div class="row"><button id="ridejoin" class="btn go">Join</button><button id="ridenew" class="btn">Make a new code</button><button id="rideinvite" class="btn" hidden>Invite a rider</button><button id="rideleave" class="btn warn" hidden>Leave the phone group</button></div>
           <p class="small">Keep the app open with the screen on. Your name, position, messages and pins pass through the BFCO ride service, and are deleted within a day. Share the code only with your group.</p>
         </section>
         <section class="pane" data-pane="group" hidden>
@@ -839,7 +864,7 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '8.3';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '8.4';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 28, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -1976,7 +2001,7 @@ const LOOKS = [
 const newLayout = () => document.documentElement.hasAttribute('data-skin');
 function bottomH() { return newLayout() ? document.getElementById('msg').offsetHeight + 14 : listEl.offsetHeight; }      // room taken at the bottom of the map
 function closeMenu() { document.getElementById('menubox').hidden = true; }
-function openMenu() { document.getElementById('mnhome').hidden = document.getElementById('home').hidden; document.getElementById('menubox').hidden = false; }
+function openMenu() { document.getElementById('mnhome').hidden = document.getElementById('home').hidden; ['mnsetup', 'mnmap'].forEach((id) => { document.getElementById(id).hidden = guest; }); ['mnfull', 'mnleave'].forEach((id) => { document.getElementById(id).hidden = !guest; }); document.getElementById('mninvite').hidden = !rideOn(); document.getElementById('menubox').hidden = false; }
 document.getElementById('menu').addEventListener('click', (e) => { if (!newLayout()) return; e.stopImmediatePropagation(); openMenu(); }, true);
 document.getElementById('menubox').addEventListener('click', (e) => { if (e.target.id === 'menubox') closeMenu(); });
 document.getElementById('mnclose').addEventListener('click', closeMenu);
@@ -3301,12 +3326,12 @@ paintShareGps();
 const RIDE_URL = new URL('/api/ride', location.origin).href;      // the ride service lives on the same site as the app
 const RIDE_EVERY_MS = 15000;
 function rideUrl() { let u = RIDE_URL; try { const t = localStorage.getItem('buddy-rideurl'); if (t && /^http:\/\/(localhost|127\.0\.0\.1):\d+\//.test(t)) u = t; } catch (e) {} return u; }     // the override is for testing on this device only
-function rideSave() { try { localStorage.setItem('buddy-ride', JSON.stringify(rideCfg)); } catch (e) {} }
+function rideCfgSave() { try { localStorage.setItem('buddy-ride', JSON.stringify(rideCfg)); } catch (e) {} }
 function rideNum(id) { let h = 0; for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0; return 0x100000000 + h; }     // above every radio number, so they never clash
 function rideSend(ev) { if (!rideOn()) return; rideQueue.push(ev); if (rideQueue.length > 40) rideQueue.shift(); setTimeout(rideTick, 250); }
 function ridePaint() {
   const on = rideOn(), el = (id) => document.getElementById(id);
-  el('ridehead').textContent = on ? 'Phone group ' + rideCfg.code : 'Not in a phone group';
+  el('ridehead').textContent = on ? 'Phone group ' + rideCfg.code : 'Not in a phone group'; el('rideinvite').hidden = !on;
   el('ridesub').textContent = !on ? 'Enter your name and a ride code, then Join.'
     : rideState === 'ok' ? (rideNums.size ? rideNums.size + ' other rider' + (rideNums.size === 1 ? '' : 's') + ' in the group by phone.' : 'Connected. Nobody else has joined by phone yet. Give them the code ' + rideCfg.code + '.')
     : rideState === 'bad' ? 'No signal right now. It keeps trying by itself.' : 'Connecting...';
@@ -3361,20 +3386,20 @@ function rideApply(out) {
     } else if (e.k === 'track') { if (!old || !crumbs.has('shared:' + e.tid)) storeSharedTrack(e.tid, from, e.by || 'A rider', e.pts, old); }
     else if (e.k === 'unpin') { if (waypoints.some((w) => w.id === e.pid)) { dropWaypoint(e.pid); if (!old) setStatus('A waypoint was removed by ' + (e.by || 'a rider'), ''); } }
   });
-  rideFirst = false; rideSave(); dataChanged();
+  rideFirst = false; rideCfgSave(); dataChanged();
 }
 function rideStart() { clearInterval(rideTimer); if (!rideOn()) return; rideState = 'wait'; rideFirst = true; startGps(true); rideTimer = setInterval(() => { if (document.visibilityState !== 'hidden') rideTick(); }, RIDE_EVERY_MS); rideTick(); }
 function rideLeave(tell) {
   if (rideOn() && tell) rideTick({ leave: true });
   clearInterval(rideTimer); rideNums.forEach((n) => riders.delete(n)); rideNums.clear();
-  rideCfg.code = ''; rideCfg.since = ''; rideState = 'off'; rideQueue = []; rideSave(); ridePaint(); dataChanged();
+  rideCfg.code = ''; rideCfg.since = ''; rideState = 'off'; rideQueue = []; rideCfgSave(); ridePaint(); dataChanged();
 }
 document.getElementById('ridejoin').addEventListener('click', () => {
   const code = document.getElementById('ridecode').value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 24), name = document.getElementById('ridename').value.trim().slice(0, 24);
   if (!name) { setStatus('Type your name first, so the others know who you are.', 'bad'); return; }
   if (code.length < 6) { setStatus('The ride code needs at least 6 letters or numbers.', 'bad'); return; }
   if (rideOn() && code !== rideCfg.code) rideLeave(true);
-  rideCfg.code = code; rideCfg.name = name; rideCfg.since = rideCfg.since || ''; rideSave(); ridePaint(); rideStart();
+  rideCfg.code = code; rideCfg.name = name; rideCfg.since = rideCfg.since || ''; rideCfgSave(); ridePaint(); rideStart();
   setStatus('Joined phone group ' + code + '. Share that code with your riders.', 'ok');
 });
 document.getElementById('ridenew').addEventListener('click', () => {
@@ -3383,7 +3408,127 @@ document.getElementById('ridenew').addEventListener('click', () => {
 });
 document.getElementById('rideleave').addEventListener('click', () => { rideLeave(true); setStatus('Left the phone group.', ''); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && rideOn()) rideTick(); });
-ridePaint(); rideStart();
+// ---------- A square code (QR) a phone camera can read, drawn here with no outside help so it works with no signal ----------
+function qrMatrix(text) {
+  const bytes = new TextEncoder().encode(text);
+  const V = [null, [26, 10, 1], [44, 16, 1], [70, 26, 1], [100, 18, 2], [134, 24, 2], [172, 16, 4]];      // size 1-6, medium error correction: total pieces, check pieces per block, blocks
+  let ver = 0, dataCw = 0;
+  for (let v = 1; v <= 6; v++) { dataCw = V[v][0] - V[v][1] * V[v][2]; if (bytes.length + 2 <= dataCw) { ver = v; break; } }
+  if (!ver) return null;
+  const ecLen = V[ver][1], blocks = V[ver][2], n = 17 + 4 * ver;
+  const bits = []; const put = (val, len) => { for (let i = len - 1; i >= 0; i--) bits.push((val >>> i) & 1); };
+  put(4, 4); put(bytes.length, 8); bytes.forEach((b) => put(b, 8));
+  put(0, Math.min(4, dataCw * 8 - bits.length)); while (bits.length % 8) bits.push(0);
+  const data = []; for (let i = 0; i < bits.length; i += 8) { let b = 0; for (let j = 0; j < 8; j++) b = (b << 1) | bits[i + j]; data.push(b); }
+  for (let pad = 0xEC; data.length < dataCw; pad ^= 0xEC ^ 0x11) data.push(pad);
+  const exp = new Array(512), log = new Array(256); let x = 1;
+  for (let i = 0; i < 255; i++) { exp[i] = x; log[x] = i; x <<= 1; if (x & 256) x ^= 0x11D; } for (let i = 255; i < 512; i++) exp[i] = exp[i - 255];
+  const mul = (a, b) => (a && b ? exp[log[a] + log[b]] : 0);
+  let gen = [1]; for (let i = 0; i < ecLen; i++) { const next = new Array(gen.length + 1).fill(0); for (let j = 0; j < gen.length; j++) { next[j] ^= gen[j]; next[j + 1] ^= mul(gen[j], exp[i]); } gen = next; }
+  const per = dataCw / blocks, dBlocks = [], eBlocks = [];
+  for (let b = 0; b < blocks; b++) {
+    const d = data.slice(b * per, (b + 1) * per), rem = new Array(ecLen).fill(0);
+    for (const byte of d) { const f = byte ^ rem.shift(); rem.push(0); for (let j = 0; j < ecLen; j++) rem[j] ^= mul(gen[j + 1], f); }
+    dBlocks.push(d); eBlocks.push(rem);
+  }
+  const all = []; for (let i = 0; i < per; i++) for (let b = 0; b < blocks; b++) all.push(dBlocks[b][i]); for (let i = 0; i < ecLen; i++) for (let b = 0; b < blocks; b++) all.push(eBlocks[b][i]);
+  const m = [], res = []; for (let y = 0; y < n; y++) { m.push(new Array(n).fill(0)); res.push(new Array(n).fill(false)); }
+  const set = (cx, cy, v) => { if (cx >= 0 && cy >= 0 && cx < n && cy < n) { m[cy][cx] = v ? 1 : 0; res[cy][cx] = true; } };
+  const finder = (cx, cy) => { for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) { const d = Math.max(Math.abs(dx), Math.abs(dy)); set(cx + dx, cy + dy, d !== 2 && d !== 4); } };
+  finder(3, 3); finder(n - 4, 3); finder(3, n - 4);
+  for (let i = 0; i < n; i++) { if (!res[6][i]) set(i, 6, i % 2 === 0); if (!res[i][6]) set(6, i, i % 2 === 0); }
+  if (ver >= 2) { const c = n - 7; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) set(c + dx, c + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1); }
+  const format = (mask) => {
+    let rem = mask; for (let i = 0; i < 10; i++) rem = (rem << 1) ^ ((rem >>> 9) * 0x537);
+    const f = ((mask << 10) | rem) ^ 0x5412, bit = (i) => (f >>> i) & 1;
+    for (let i = 0; i <= 5; i++) set(8, i, bit(i)); set(8, 7, bit(6)); set(8, 8, bit(7)); set(7, 8, bit(8));
+    for (let i = 9; i < 15; i++) set(14 - i, 8, bit(i));
+    for (let i = 0; i < 8; i++) set(n - 1 - i, 8, bit(i));
+    for (let i = 8; i < 15; i++) set(8, n - 15 + i, bit(i));
+    set(8, n - 8, 1);
+  };
+  format(0);
+  let k = 0;
+  for (let right = n - 1; right >= 1; right -= 2) {
+    if (right === 6) right = 5;
+    for (let vert = 0; vert < n; vert++) for (let j = 0; j < 2; j++) {
+      const cx = right - j, up = ((right + 1) & 2) === 0, cy = up ? n - 1 - vert : vert;
+      if (!res[cy][cx]) { m[cy][cx] = k < all.length * 8 ? (all[k >>> 3] >>> (7 - (k & 7))) & 1 : 0; k++; }
+    }
+  }
+  const MASKS = [(a, b) => (a + b) % 2 === 0, (a, b) => b % 2 === 0, (a) => a % 3 === 0, (a, b) => (a + b) % 3 === 0, (a, b) => (Math.floor(a / 3) + Math.floor(b / 2)) % 2 === 0,
+    (a, b) => (a * b) % 2 + (a * b) % 3 === 0, (a, b) => ((a * b) % 2 + (a * b) % 3) % 2 === 0, (a, b) => ((a + b) % 2 + (a * b) % 3) % 2 === 0];
+  const flip = (mask) => { for (let cy = 0; cy < n; cy++) for (let cx = 0; cx < n; cx++) if (!res[cy][cx] && MASKS[mask](cx, cy)) m[cy][cx] ^= 1; };
+  const score = () => {                 // lower is easier for a camera: few long runs, few solid blocks, an even mix of dark and light
+    let p = 0, dark = 0;
+    for (let a = 0; a < n; a++) for (const row of [true, false]) { let run = 1; for (let b = 1; b < n; b++) { const now = row ? m[a][b] : m[b][a], was = row ? m[a][b - 1] : m[b - 1][a]; if (now === was) { run++; if (run === 5) p += 3; else if (run > 5) p++; } else run = 1; } }
+    for (let cy = 0; cy < n - 1; cy++) for (let cx = 0; cx < n - 1; cx++) { const v = m[cy][cx]; if (v === m[cy][cx + 1] && v === m[cy + 1][cx] && v === m[cy + 1][cx + 1]) p += 3; }
+    for (let cy = 0; cy < n; cy++) for (let cx = 0; cx < n; cx++) dark += m[cy][cx];
+    return p + Math.floor(Math.abs(dark * 20 / (n * n) - 10)) * 10;
+  };
+  let best = 0, bestP = Infinity;
+  for (let mask = 0; mask < 8; mask++) { flip(mask); format(mask); const p = score(); if (p < bestP) { bestP = p; best = mask; } flip(mask); }
+  flip(best); format(best);
+  return m;
+}
+function qrDraw(cv, text, px) {
+  const m = qrMatrix(text); if (!m) return false;
+  const n = m.length, quiet = 4, cell = Math.max(2, Math.floor(px / (n + quiet * 2))), size = cell * (n + quiet * 2);
+  cv.width = size; cv.height = size; const c = cv.getContext('2d');
+  c.fillStyle = '#FFFFFF'; c.fillRect(0, 0, size, size); c.fillStyle = '#000000';
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (m[y][x]) c.fillRect((x + quiet) * cell, (y + quiet) * cell, cell, cell);
+  return true;
+}
+
+// ---------- Inviting riders on any phone: a link (and a square code for it) that opens the map already in your group ----------
+let guest = false; try { guest = localStorage.getItem('buddy-guest') === '1'; } catch (e) {}
+function setGuest(on) { guest = on; try { if (on) localStorage.setItem('buddy-guest', '1'); else localStorage.removeItem('buddy-guest'); } catch (e) {} }
+function joinLink() { return location.origin + location.pathname.replace(/index\.html$/, '') + '?join=' + rideCfg.code; }
+function openInvite() {
+  if (!rideOn()) { openSetup('phone'); setStatus('Join or make a phone group first, then invite riders to it.', ''); return; }
+  closeSetup(); closeMenu();
+  const box = document.getElementById('invbox'); box.hidden = false;
+  document.getElementById('invcode').textContent = 'Ride code ' + rideCfg.code + '. They need cell signal or Wi-Fi.';
+  const side = Math.min(box.clientWidth - 40, box.clientHeight - 40, 460);
+  if (!qrDraw(document.getElementById('invqr'), joinLink(), side * (window.devicePixelRatio > 1 ? 2 : 1))) setStatus('That ride code is too long for a square code. Send the link instead.', 'bad');
+  try { keepAwake(); } catch (e) {}
+}
+function closeInvite() { document.getElementById('invbox').hidden = true; }
+document.getElementById('invclose').addEventListener('click', closeInvite);
+document.getElementById('invbox').addEventListener('click', (e) => { if (e.target.id === 'invbox') closeInvite(); });
+document.getElementById('rideinvite').addEventListener('click', openInvite);
+document.getElementById('mninvite').addEventListener('click', openInvite);
+document.getElementById('invshare').addEventListener('click', async () => {
+  const link = joinLink(), words = 'Join my ride group on the map: ' + link;
+  try { if (navigator.share) { await navigator.share({ title: 'Join my ride', text: 'Join my ride group on the map', url: link }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(words); setStatus('Link copied. Paste it into a text message.', 'ok'); } catch (e) { setStatus(link, ''); }
+});
+// someone opened an invite link
+function joinFromLink() {
+  let code = ''; try { code = (params.get('join') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 24); } catch (e) {}
+  if (code.length < 6) return;
+  try { history.replaceState(null, '', location.pathname); } catch (e) {}       // so a refresh does not ask again
+  if (rideOn() && rideCfg.code === code) { setStatus('You are already in ride group ' + code + '.', 'ok'); return; }
+  document.getElementById('joininfo').textContent = 'You were invited to ride group ' + code + '. Everyone in it shows on the map, with messages and pins. It needs cell signal or Wi-Fi, and this page has to stay open with the screen on.' + (rideOn() ? ' You will leave group ' + rideCfg.code + '.' : '');
+  document.getElementById('joinname').value = rideCfg.name || '';
+  const box = document.getElementById('joinbox'); box.hidden = false; box.dataset.code = code;
+}
+document.getElementById('joinno').addEventListener('click', () => { document.getElementById('joinbox').hidden = true; });
+document.getElementById('joingo').addEventListener('click', () => {
+  const box = document.getElementById('joinbox'), code = box.dataset.code, name = document.getElementById('joinname').value.trim().slice(0, 24);
+  if (!name) { setStatus('Type your name first, so the others know who you are.', 'bad'); document.getElementById('joinname').focus(); return; }
+  box.hidden = true;
+  const fresh = !welcomed && !rideOn() && linkState !== 'live';       // a brand-new visitor gets the simple view; an owner keeps the full app
+  if (!welcomed) { welcomed = true; try { localStorage.setItem('buddy-welcomed', '1'); } catch (e) {} welcomeStep(4); }
+  if (fresh) setGuest(true);
+  if (rideOn() && code !== rideCfg.code) rideLeave(true);
+  rideCfg.code = code; rideCfg.name = name; rideCfg.since = ''; rideCfgSave(); ridePaint(); rideStart();
+  wantMe = true; setFollow(true); schedule();
+  setStatus('You are in ride group ' + code + '. Keep this page open so the others can see you.', 'ok');
+});
+document.getElementById('mnleave').addEventListener('click', () => { closeMenu(); if (!confirm('Leave the ride? The others will stop seeing you.')) return; rideLeave(true); setStatus('You left the ride. Open the invite link again to rejoin.', ''); });
+document.getElementById('mnfull').addEventListener('click', () => { closeMenu(); setGuest(false); setStatus('Full app is on. Setup is under Menu.', 'ok'); });
+ridePaint(); rideStart(); joinFromLink();
 
 // ---------- Hide or remove my own pins ----------
 document.getElementById('markhidemine').addEventListener('click', () => {
