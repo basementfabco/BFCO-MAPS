@@ -166,11 +166,12 @@
       </div>
     </div>
     <div id="right">
-      <a class="btn go" id="cardoApp" href="#">Intercom and groups (Cardo Connect)</a>
+      <a class="btn go" id="cardoQuick" href="#">Intercom controls</a>
+      <a class="btn" id="cardoApp" href="#">Open Cardo Connect</a>
       <a class="btn" id="btApp" href="#">Pair or switch headset (Bluetooth)</a>
       <div class="card"><b>By voice, hands on the bars</b>
         <ul><li>"Hey Cardo, call intercom"</li><li>"Hey Cardo, end call"</li><li>"Hey Cardo, music on" / "music off"</li><li>"Hey Cardo, next track"</li><li>"Hey Cardo, volume up" / "volume down"</li><li>"Hey Cardo, battery status"</li></ul></div>
-      <div class="card"><b>What this screen can and cannot do</b><span>Volume, music and the headset connection are handled right here. Starting the intercom, building a rider group and headset settings only work in Cardo's own app or on the headset itself. Cardo does not open those controls to other apps.</span></div>
+      <div class="card"><b>What this screen can and cannot do</b><span>Volume, music and the headset connection are handled right here. Intercom controls opens Cardo's own Quick Access screen (Private, Bridge, Mute and more), because Cardo does not let other apps send those commands. Groups and headset settings are in Cardo Connect.</span></div>
     </div>
   </div>
   <div id="note"></div>
@@ -245,6 +246,17 @@ function opener(id, query, fallback, name) {
     say('If nothing opened, start ' + name + ' from All apps.'); location.href = fallback;
   });
 }
+// Intercom controls: open Cardo Connect and have Sled Helper press its Quick Access button, so it is one tap from here.
+$('cardoQuick').addEventListener('click', async (e) => {
+  e.preventDefault();
+  try {
+    const r = await ask('/cardo?tap=' + encodeURIComponent('Quick Access'));
+    if (r && r.ok && r.assist) return;
+    if (r && r.ok) { say('Cardo Connect is open: tap Quick Access. To make this one tap, open Sled Helper and do its Step 5.'); return; }
+    if (r && r.why) { say('Cardo Connect: ' + r.why); return; }
+  } catch (err) {}
+  $('cardoApp').click();               // older helper, or no helper: open Cardo Connect the plain way
+});
 opener('cardoApp', 'pkg=com.cardo.smartset', 'intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=com.cardo.smartset;end', 'Cardo Connect');
 opener('btApp', 'what=bluetooth', 'intent:#Intent;action=android.settings.BLUETOOTH_SETTINGS;end', 'Bluetooth settings');
 setInterval(poll, 2000); document.addEventListener('visibilitychange', poll); poll();

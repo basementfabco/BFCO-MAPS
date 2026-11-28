@@ -34,7 +34,7 @@ import java.util.Map;
  * It does not read or keep any notifications.
  */
 public class NowPlayingService extends NotificationListenerService implements LocalServer.Api {
-    public static final String VERSION = "1.6";
+    public static final String VERSION = "1.7";
     public static final String PREFS = "sled";
     public static final String DEFAULT_ORIGIN = "https://bfcomaps.netlify.app";
     static volatile NowPlayingService live;
@@ -327,6 +327,16 @@ public class NowPlayingService extends NotificationListenerService implements Lo
             return LocalServer.Reply.json("{\"ok\":true}");
         }
 
+        if ("/cardo".equals(path)) {            // open Cardo Connect and press one of its buttons, e.g. Quick Access
+            String tap = q.get("tap");
+            Intent i = getPackageManager().getLaunchIntentForPackage(Apps.cardoPackage(this));
+            if (i == null) return LocalServer.Reply.error(404, "Cardo Connect is not installed on this screen");
+            boolean armed = tap != null && tap.length() > 0 && CardoAssist.request(tap, 9000);
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            try { startActivity(i); } catch (Exception e) { return LocalServer.Reply.error(500, "Android would not open Cardo Connect: " + e.getMessage()); }
+            return LocalServer.Reply.json("{\"ok\":true,\"assist\":" + armed + "}");
+        }
+
         if ("/open".equals(path)) {
             Intent i = null;
             String what = q.get("what");
@@ -339,7 +349,7 @@ public class NowPlayingService extends NotificationListenerService implements Lo
             else if ("menu".equals(what)) i = new Intent(this, HomeActivity.class);
             else if ("settings".equals(what)) i = new Intent(Settings.ACTION_SETTINGS);
             else if ("bluetooth".equals(what)) i = new Intent(Settings.ACTION_BLUETOOTH_SETTINGS);
-            else if (pkg != null) i = getPackageManager().getLaunchIntentForPackage(pkg);
+            else if (pkg != null) i = getPackageManager().getLaunchIntentForPackage("com.cardo.smartset".equals(pkg) ? Apps.cardoPackage(this) : pkg);
             if (i == null) return LocalServer.Reply.error(404, "that app is not installed on this screen");
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             try { startActivity(i); } catch (Exception e) { return LocalServer.Reply.error(500, "Android would not open it: " + e.getMessage()); }

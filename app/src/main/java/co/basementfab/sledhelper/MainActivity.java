@@ -110,6 +110,18 @@ public class MainActivity extends Activity {
             }
         }));
 
+        // ----- One tap to Cardo's Quick Access -----
+        col.addView(label("Step 5 (optional): One tap to Cardo's Quick Access", 22, white));
+        col.addView(label("Lets the Intercom controls button in Sled Home open Cardo Connect and press Quick Access for you. Tap the button, find \"Sled Helper: Cardo quick access\" in the list (it may be under Installed apps or Downloaded apps), and switch it on. It only works inside Cardo Connect.", 16, grey));
+        assistStatus = label("", 18, grey);
+        col.addView(assistStatus);
+        col.addView(button("Open accessibility settings", new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                try { startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); }
+                catch (Exception e) { startActivity(new Intent(Settings.ACTION_SETTINGS)); }
+            }
+        }));
+
         // ----- This screen's GPS -----
         col.addView(label("Step 3: Share this screen's GPS with Sled Home", 22, white));
         col.addView(label("Used when your radio has no GPS of its own. The position stays on this screen; it only goes to the radio group the same way a radio's own GPS would.", 16, grey));
@@ -145,6 +157,7 @@ public class MainActivity extends Activity {
 
     private LinearLayout overlayList;
     private TextView gpsStatus;
+    private TextView assistStatus;
 
     /** Lists the apps that may draw over other apps, most likely culprits first. */
     private void showOverlayApps() {
@@ -197,6 +210,8 @@ public class MainActivity extends Activity {
         if (!fine) { gpsStatus.setText("GPS sharing: OFF. Tap Allow location."); gpsStatus.setTextColor(0xFFFF8E7A); }
         else if (!always) { gpsStatus.setText("GPS sharing: half done. Tap Allow location again and choose \"Allow all the time\"."); gpsStatus.setTextColor(0xFFFFC46B); }
         else { gpsStatus.setText("GPS sharing: ON."); gpsStatus.setTextColor(0xFF5BE49B); }
+        if (CardoAssist.live != null) { assistStatus.setText("Cardo quick access: ON." + (CardoAssist.lastResult.length() > 0 ? " Last time: " + CardoAssist.lastResult + "." : "")); assistStatus.setTextColor(0xFF5BE49B); }
+        else { assistStatus.setText("Cardo quick access: OFF."); assistStatus.setTextColor(0xFFA9B4C0); }
         boolean on = accessOn();
         NowPlayingService svc = NowPlayingService.live;
         if (!on) {

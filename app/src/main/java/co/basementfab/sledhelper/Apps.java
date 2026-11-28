@@ -42,6 +42,15 @@ final class Apps {
         return out;
     }
 
+    /** The Cardo Connect app on this screen: found by its name, in case its internal name differs. */
+    static String cardoPackage(Context ctx) {
+        try {
+            if (ctx.getPackageManager().getLaunchIntentForPackage("com.cardo.smartset") != null) return "com.cardo.smartset";
+            for (String[] a : launchable(ctx)) if (a[1].toLowerCase().contains("cardo")) return a[0];
+        } catch (Exception ignored) { }
+        return "com.cardo.smartset";
+    }
+
     /** The home screen that came with this device (not Sled Helper), or null if there is no other. */
     static Intent stockHome(Context ctx) {
         PackageManager pm = ctx.getPackageManager();
