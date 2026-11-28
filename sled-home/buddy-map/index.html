@@ -474,6 +474,20 @@
   #pcard .btn { flex: 1 1 200px; min-height: 64px; font-size: 18px; } #placekinds .btn { flex: 1 1 220px; } #placekinds .btn:not(.on) { color: var(--frost); }
   html[data-skin] #pcard { border-radius: var(--rad-lg); } html[data-skin] #pcard .btn { font-size: 21px; }
   html[data-look="daylight"] #pbox { background: rgba(20,28,36,0.5); }
+  /* choosing an area on the map */
+  #areapick { position: absolute; inset: 0; z-index: 15; pointer-events: none; } #areapick[hidden] { display: none; }
+  #areaframe { position: absolute; left: 11%; right: 11%; top: 13%; bottom: 122px; border: 4px solid var(--blaze); border-radius: 6px; box-shadow: 0 0 0 9999px rgba(0,0,0,0.42), inset 0 0 0 2px rgba(7,10,15,0.7); }
+  #areabar { position: absolute; left: 14px; right: 14px; bottom: 14px; display: flex; align-items: center; gap: 12px; padding: 12px 14px 12px 18px; border-radius: var(--rad-lg); background: var(--solid); border: 2px solid var(--blaze); pointer-events: auto; } #areabar[hidden] { display: none; }
+  #areawords { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px; } #areawords b { font-family: var(--display); font-style: var(--ital); font-size: 26px; font-weight: 700; line-height: 1.05; } #areawords span { font-size: 16px; color: var(--frost); }
+  #areabar .btn { flex: 0 0 auto; min-height: 66px; padding: 0 22px; font-size: 21px; }
+  #app.picking #topbar, #app.picking #list, #app.picking #msg, #app.picking #pin, #app.picking #ctr, #app.picking #fit, #app.picking #layer, #app.picking #guidebar, #app.picking #credit { display: none !important; }
+  #app.picking #homebar { z-index: 27; }
+  #app:has(#areapick:not([hidden])) #status { top: 14px; bottom: auto; z-index: 30; }
+  @media (max-width: 700px), (orientation: portrait) {
+    #areaframe { left: 6%; right: 6%; top: 11%; bottom: 190px; }
+    #areabar { left: 8px; right: 8px; bottom: max(8px, env(safe-area-inset-bottom)); flex-wrap: wrap; padding: 10px; gap: 8px; } #areawords { flex-basis: 100%; } #areawords b { font-size: 22px; } #areawords span { font-size: 14px; }
+    #areabar .btn { flex: 1 1 0; min-height: 58px; font-size: 18px; padding: 0 10px; }
+  }
   /* the look picker */
   #lookpick { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
   .lookcard { display: flex; align-items: center; gap: 14px; min-height: 92px; padding: 10px 14px 10px 10px; text-align: left; border-radius: min(var(--rad), 18px); background: var(--surface); border: 1px solid var(--line); color: var(--snow); }
@@ -583,8 +597,12 @@
       </div>
     </div>
   </div>
+  <div id="areapick" hidden>
+    <div id="areaframe"></div>
+    <div id="areabar"><div id="areawords"><b id="areatitle"></b><span>Slide and zoom the map until the square covers the area you want.</span></div><button id="areago" class="btn go"></button><button id="areacancel" class="btn">Cancel</button></div>
+  </div>
   <div id="homebar" hidden>
-    <span>Slide and zoom the map to your home riding area.</span>
+    <span>Slide and zoom the map until the square covers your home riding area.</span>
     <button id="homeset" class="btn go">Make this my home area</button>
     <button id="homeskip" class="btn">Skip</button>
   </div>
@@ -722,20 +740,20 @@
           <h2>Extra layers</h2>
           <div id="layers" style="display: flex; flex-direction: column; gap: 10px"></div>
           <h2>Saved maps for no signal</h2>
-          <div class="row"><button id="save" class="btn go">Save the area on screen for no-signal use</button></div>
+          <div class="row"><button id="save" class="btn go">Choose an area on the map to save for no signal</button></div>
           <div class="card"><div class="small" id="storage">Checking saved space...</div></div>
           <div class="row"><button id="clearmaps" class="btn warn">Delete saved maps</button></div>
         </section>
         <section class="pane" data-pane="trails" hidden>
           <h2>Trails</h2>
           <div class="card"><div class="cardbig" id="trailcount">No trails loaded</div><div class="small">Blue lines are open trails. Red dashes are trails the state marks closed.</div></div>
-          <div class="row"><button id="osm" class="btn go">Find trails for the area on screen</button><button id="trails" class="btn">Load a GPX or KML trail file</button></div>
+          <div class="row"><button id="osm" class="btn go">Choose an area on the map to find trails</button><button id="trails" class="btn">Load a GPX or KML trail file</button></div>
           <div class="row"><button id="cleartrails" class="btn warn">Remove all trails</button></div>
         </section>
         <section class="pane" data-pane="places" hidden>
           <h2>Places</h2>
           <div class="card"><div class="cardbig" id="placecount">No places saved yet</div><div class="small">Gas, food, lodging, shelters, parking and more, with town, lake and peak names. Once saved they stay on this screen and work with no signal. Tap a place on the map for its options.</div></div>
-          <div class="row"><button id="placefind" class="btn go">Save places for the area on screen</button><button id="placeclear" class="btn warn">Remove all places</button></div>
+          <div class="row"><button id="placefind" class="btn go">Choose an area on the map to save places</button><button id="placeclear" class="btn warn">Remove all places</button></div>
           <div class="stitle2">Show on the map</div>
           <div id="placekinds" class="row"></div>
         </section>
@@ -802,7 +820,7 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '8.1';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '8.2';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 28, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -1550,6 +1568,7 @@ function renderMap() {
     ctx.strokeStyle = 'rgba(7,10,15,0.7)'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(w / 2 - 12, h / 2); ctx.lineTo(w / 2 + 12, h / 2); ctx.moveTo(w / 2, h / 2 - 12); ctx.lineTo(w / 2, h / 2 + 12); ctx.stroke();
     ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 2; ctx.stroke();
   }
+  if (areaShown) drawArea(toScreen);
   if (layersOn.crumbs) drawCrumbs(toScreen);
   drawGuide(toScreen);
   if (layersOn.places) drawPlaces(toScreen, w, h, plainPhoto || !BAKED_NAMES[layer]);
@@ -1734,7 +1753,7 @@ function armRecenter() {                // after a touch stops the map following
   if (follow || !recenterSecs()) return;
   recenterTimer = setTimeout(() => {
     if (follow) return;
-    const busy = fingers.size || !setupEl.hidden || !wpBox.hidden || !document.getElementById('mebox').hidden || !document.getElementById('radiobox').hidden || !document.getElementById('rbox').hidden || !document.getElementById('msgbox').hidden || !document.getElementById('welcome').hidden || !document.getElementById('homebar').hidden;
+    const busy = fingers.size || !setupEl.hidden || !wpBox.hidden || !document.getElementById('mebox').hidden || !document.getElementById('radiobox').hidden || !document.getElementById('rbox').hidden || !document.getElementById('msgbox').hidden || !document.getElementById('welcome').hidden || !document.getElementById('homebar').hidden || picking;
     const here = me();
     if (busy || !here) { armRecenter(); return; }
     setFollow(true); view.lat = here.lat; view.lon = here.lon; aimMap(); schedule();
@@ -1905,7 +1924,7 @@ const DEFAULT_ROWS = [
   { head: 'Maps' },
   { key: 'map',        name: 'Map shown at start',            detail: 'Which map the Maps button opens with.',            start: 'last', opts: () => [['last', 'Last one used']].concat(MAPS.map((m) => [m.id, m.name])) },
   { key: 'startAt',    name: 'Map opens at',                  detail: 'Where I am waits for GPS, then zooms to you and follows.', start: 'me', opts: () => [['me', 'Where I am'], ['home', 'Home area'], ['last', 'Where I left off']] },
-  { action: 'home',    name: 'Home area',                     detail: () => DEF.home ? 'Set to a spot you chose.' : 'Rangeley, Maine (built in).', label: 'Use map on screen' },
+  { action: 'home',    name: 'Home area',                     detail: () => DEF.home ? 'Set to a spot you chose.' : 'Rangeley, Maine (built in).', label: 'Choose on the map' },
   { key: 'sharp',      name: 'Map sharpness',                 detail: 'Extra sharp uses finer map pictures: crisper, but lettering is smaller and it loads more.', start: 'auto', opts: () => [['auto', 'Automatic'], ['on', 'Extra sharp'], ['off', 'Standard']] },
   { key: 'headUp',     name: 'Turn the map to face the way I am going', detail: 'While following you. Off keeps north at the top. Tapping the crosshair button twice also switches this.', start: true, opts: () => YESNO },
   { key: 'upNames',    name: 'Keep names upright when the map turns', detail: 'Photo maps with white roads and names (the hybrids) show the plain photo while turned, and town, lake and place names are drawn upright from your saved Places. Lettering that is part of the Topo map picture cannot be turned.', start: true, opts: () => YESNO },
@@ -1965,10 +1984,7 @@ function buildDefaults() {
     const b = document.createElement('button'); b.className = 'tog wide';
     if (d.action === 'home') {
       b.textContent = d.label;
-      b.addEventListener('click', () => {
-        setDef('home', { lat: view.lat, lon: view.lon, z: view.z }); setDef('startAt', 'home');
-        setStatus('Home area set to what the map is showing now.', 'ok'); buildDefaults();
-      });
+      b.addEventListener('click', () => pickArea('home'));
     } else {
       const opts = d.opts();
       const cur = () => { const v = DEF[d.key] === undefined ? d.start : DEF[d.key]; const i = opts.findIndex((o) => o[0] === v); return i < 0 ? 0 : i; };
@@ -2124,10 +2140,10 @@ canvas.addEventListener('pointercancel', endTouch);
 canvas.addEventListener('wheel', (e) => { e.preventDefault(); const p = canvasPoint(e); zoomBy(e.deltaY < 0 ? 1 : -1, p.x, p.y); }, { passive: false });
 
 // ---------- Save this area for use with no signal ----------
-function tilesForView(extra) {
+function tilesForView(extra, box) {
   const w = canvas.clientWidth, h = canvas.clientHeight, out = [];
   const c = project(view.lat, view.lon, view.z);
-  const nw = unproject(c.x - w / 2, c.y - h / 2, view.z), se = unproject(c.x + w / 2, c.y + h / 2, view.z);
+  const nw = box ? { lat: box.n, lon: box.w } : unproject(c.x - w / 2, c.y - h / 2, view.z), se = box ? { lat: box.s, lon: box.e } : unproject(c.x + w / 2, c.y + h / 2, view.z);
   for (const lyr of partsOf(layer).concat(activeOverlays().map((o) => o.id))) {
     const top = MAP_BY_ID[lyr].maxZ, baseZ = Math.min(Math.round(view.z), top);
     for (let z = Math.max(3, baseZ - 4); z <= Math.min(top, baseZ + extra); z++) {
@@ -2170,12 +2186,7 @@ async function saveUrls(urls, what) {
   setStatus(failed ? 'Saved ' + what + ', but ' + failed + ' pieces failed. Try again.' : 'Saved ' + what + '. It now works with no signal.', failed ? 'bad' : 'ok');
   return failed === 0;
 }
-document.getElementById('save').addEventListener('click', () => {
-  closeSetup();
-  const urls = tilesForView(SAVE_EXTRA_LEVELS);
-  if (urls.length > SAVE_MAX_TILES) { setStatus('Area too big to save at once. Zoom in and save in pieces.', 'bad'); return; }
-  Promise.resolve(saveUrls(urls, 'this area')).then(() => { if (view.z >= 9 && navigator.onLine) findPlaces(viewBox(), true); });
-});
+document.getElementById('save').addEventListener('click', () => pickArea('maps'));
 function tilesForBox(box, lyr) {
   const out = [];
   for (let z = box.minZ; z <= Math.min(MAP_BY_ID[lyr].maxZ, box.maxZ); z++) {
@@ -2412,14 +2423,7 @@ async function findTrails(box, where) {
   }
   finding = false; schedule();
 }
-document.getElementById('osm').addEventListener('click', () => {
-  closeSetup();
-  if (view.z < 8) { setStatus('Zoom in closer first, then tap Find trails.', 'bad'); return; }
-  const w = canvas.clientWidth, h = canvas.clientHeight;
-  const c = project(view.lat, view.lon, view.z);
-  const nw = unproject(c.x - w / 2, c.y - h / 2, view.z), se = unproject(c.x + w / 2, c.y + h / 2, view.z);
-  findTrails({ s: se.lat, w: nw.lon, n: nw.lat, e: se.lon }, 'in this view');
-});
+document.getElementById('osm').addEventListener('click', () => pickArea('trails'));
 
 document.getElementById('cleartrails').addEventListener('click', async () => {
   if (!confirm('Remove all trails from the map?')) return;
@@ -2651,11 +2655,7 @@ async function findPlaces(box, quiet) {
   showPlaceCount(); schedule();
   setStatus(!got.pts.length && !got.names.length ? 'OpenStreetMap has no places listed in this area.' : (fresh ? 'Added ' + fresh + ' places' : 'These places were already on this screen') + '. ' + (kept ? 'Saved for use with no signal: ' + places.length.toLocaleString() + ' in all.' : 'Could not save them on this screen.'), kept || !fresh ? 'ok' : 'bad');
 }
-document.getElementById('placefind').addEventListener('click', () => {
-  closeSetup();
-  if (view.z < 9) { setStatus('Zoom in closer first, then save places.', 'bad'); return; }
-  findPlaces(viewBox(), false);
-});
+document.getElementById('placefind').addEventListener('click', () => pickArea('places'));
 document.getElementById('placeclear').addEventListener('click', async () => {
   if (!confirm('Remove all saved places and names from this screen?')) return;
   places = []; placeNames = []; placeIds = new Set();
@@ -2953,10 +2953,66 @@ const STATES = [['Alaska', 64.2, -149.5, 5], ['California', 39.3, -120.2, 7], ['
   ['Nebraska', 41.5, -99.8, 7], ['Nevada', 39.3, -119.8, 7], ['New Hampshire', 44.0, -71.5, 8], ['New York', 43.6, -75.2, 7], ['North Dakota', 47.5, -100.5, 7], ['Ohio', 41.3, -82.0, 7],
   ['Oregon', 44.0, -121.5, 7], ['Pennsylvania', 41.4, -78.0, 7], ['South Dakota', 44.3, -103.6, 7], ['Utah', 40.6, -111.3, 7], ['Vermont', 44.2, -72.7, 8], ['Washington', 47.4, -121.0, 7],
   ['Wisconsin', 45.3, -89.8, 7], ['Wyoming', 43.5, -109.5, 6]];
+// ---------- Choosing an area: the map comes to the front with a square on it, so you always see what you are picking ----------
+let picking = null, areaShown = null, areaTimer = null;
+const AREA_KINDS = {
+  maps:   { title: 'Maps for no signal', go: 'Save maps in this square',   back: 'maps',     minZ: 0 },
+  trails: { title: 'Trails',             go: 'Find trails in this square', back: 'trails',   minZ: 8 },
+  places: { title: 'Places',             go: 'Save places in this square', back: 'places',   minZ: 9 },
+  home:   { title: 'Home area',          go: 'Make this my home area',     back: 'defaults', minZ: 8 }
+};
+function areaChrome(on, frameOnly) {
+  document.getElementById('app').classList.toggle('picking', on);
+  document.getElementById('areapick').hidden = !on; document.getElementById('areabar').hidden = !!frameOnly;
+}
+function frameBox() {                   // the square on screen, as a piece of the map
+  const f = document.getElementById('areaframe').getBoundingClientRect(), c = canvas.getBoundingClientRect();
+  const nw = latLonAt(f.left - c.left, f.top - c.top), se = latLonAt(f.right - c.left, f.bottom - c.top);
+  return { s: se.lat, w: nw.lon, n: nw.lat, e: se.lon };
+}
+function pickArea(kind) {
+  const k = AREA_KINDS[kind]; if (!k) return;
+  picking = kind; closeSetup(); if (!document.getElementById('dash').hidden) closeDash();
+  setFollow(false); clearTimeout(recenterTimer); mapRot = 0; rotTarget = 0;       // north at the top, so the square is a true square of the map
+  if (kind === 'home' && DEF.home && view.z < 6) { view.lat = DEF.home.lat; view.lon = DEF.home.lon; view.z = DEF.home.z || 10; }
+  document.getElementById('areatitle').textContent = k.title; document.getElementById('areago').textContent = k.go;
+  areaChrome(true); schedule();
+}
+function endPick() { picking = null; areaChrome(false); armRecenter(); schedule(); }
+function showArea(box, busy) {          // keep the square on the map while its download runs, and for a moment after
+  clearTimeout(areaTimer); areaShown = box; schedule();
+  if (!busy) areaTimer = setTimeout(() => { areaShown = null; schedule(); }, 5000);
+}
+function drawArea(toScreen) {
+  const a = toScreen(areaShown.n, areaShown.w), b = toScreen(areaShown.n, areaShown.e), c = toScreen(areaShown.s, areaShown.e), d = toScreen(areaShown.s, areaShown.w);
+  ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.closePath();
+  ctx.lineJoin = 'round'; ctx.lineWidth = 7; ctx.strokeStyle = 'rgba(7,10,15,0.75)'; ctx.stroke();
+  ctx.lineWidth = 3.5; ctx.strokeStyle = ACC; ctx.setLineDash([14, 9]); ctx.stroke(); ctx.setLineDash([]);
+}
+async function saveArea(box) {          // map pictures for the square, then its places
+  const urls = tilesForView(SAVE_EXTRA_LEVELS, box);
+  if (urls.length > SAVE_MAX_TILES) { setStatus('Area too big to save at once. Zoom in and save in pieces.', 'bad'); showArea(box, false); return; }
+  showArea(box, true);
+  await saveUrls(urls, 'this area');
+  if (view.z >= 9 && navigator.onLine) await findPlaces(box, true);
+  showArea(box, false);
+}
+document.getElementById('areacancel').addEventListener('click', () => { const back = picking && AREA_KINDS[picking].back; endPick(); if (back) openSetup(back); });
+document.getElementById('areago').addEventListener('click', async () => {
+  const kind = picking, k = AREA_KINDS[kind]; if (!k) return;
+  if (view.z < k.minZ) { setStatus('Zoom in closer first, then tap again.', 'bad'); return; }
+  const box = frameBox(); endPick();
+  if (kind === 'home') { setDef('home', { lat: (box.n + box.s) / 2, lon: (box.e + box.w) / 2, z: view.z }); setDef('startAt', 'home'); showArea(box, false); setStatus('Home area set. The map will open here.', 'ok'); return; }
+  if (kind === 'maps') { await saveArea(box); return; }
+  showArea(box, true);
+  if (kind === 'trails') await findTrails(box, 'in this square'); else await findPlaces(box, false);
+  showArea(box, false);
+});
 const welcomeEl = document.getElementById('welcome'), homebarEl = document.getElementById('homebar');
 function welcomeStep(n) {
   document.getElementById('wel1').hidden = n !== 1; document.getElementById('wel2').hidden = n !== 2;
   welcomeEl.hidden = n > 2; homebarEl.hidden = n !== 3;
+  if (n === 3) { areaChrome(true, true); mapRot = 0; rotTarget = 0; schedule(); } else if (!picking) areaChrome(false);
 }
 function startWelcome() {
   if (welcomed || demoMode) return;
@@ -2978,12 +3034,13 @@ function finishWelcome() { welcomed = true; try { localStorage.setItem('buddy-we
 document.getElementById('homeskip').addEventListener('click', () => { finishWelcome(); setStatus('You can set a home area any time in Setup, under Defaults.', ''); });
 document.getElementById('homeset').addEventListener('click', async () => {
   if (view.z < 8) { setStatus('Zoom in closer on where you ride, then tap again.', 'bad'); return; }
-  setDef('home', { lat: view.lat, lon: view.lon, z: view.z });
+  const box = frameBox();
+  setDef('home', { lat: (box.n + box.s) / 2, lon: (box.e + box.w) / 2, z: view.z });
   finishWelcome();
   if (!navigator.onLine) { setStatus('Home area set. Connect to Wi-Fi and use Setup, then Maps, to save it for riding with no signal.', 'ok'); return; }
-  const nw = latLonAt(0, 0), se = latLonAt(canvas.clientWidth, canvas.clientHeight);
-  await findTrails({ s: se.lat, w: nw.lon, n: nw.lat, e: se.lon }, 'in your home area');      // trails first (quick), then the map pictures
-  document.getElementById('save').click();
+  showArea(box, true);
+  await findTrails(box, 'in your home area');      // trails first (quick), then the map pictures and places
+  await saveArea(box);
 });
 
 // ---------- About, credits and support ----------
