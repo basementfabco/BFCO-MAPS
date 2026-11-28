@@ -74,10 +74,14 @@ public final class LocalServer {
         }
     }
 
+    private static final String[] OWN_ADDRESSES = { "https://bfcomaps.com", "https://www.bfcomaps.com" };
+
     private boolean originAllowed(String origin) {
         if (origin == null) return false;
         String allowed = api.allowedOrigin();
         if (allowed != null && origin.equalsIgnoreCase(allowed.trim())) return true;
+        // the product's own address, whatever is typed in the helper's address box
+        for (String own : OWN_ADDRESSES) if (origin.equalsIgnoreCase(own)) return true;
         // a copy of Sled Home running on this same device (used when testing)
         return origin.startsWith("http://localhost:") || origin.startsWith("http://127.0.0.1:")
                 || origin.equals("http://localhost") || origin.equals("http://127.0.0.1");

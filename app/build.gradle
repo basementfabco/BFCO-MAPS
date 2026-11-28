@@ -8,20 +8,28 @@ android {
         applicationId 'co.basementfab.sledhelper'
         minSdk 26
         targetSdk 34
-        versionCode 8
-        versionName '1.7'
+        versionCode 9
+        versionName '1.8'
     }
-    // One fixed signing key kept with the project, so every new build installs over the old one.
+    // The signing key is NOT kept with the project. The build gets it from the private
+    // SIGNING_KEY secret (see .github/workflows/build.yml). Only builds signed with that key
+    // install over the app already on a screen, so nobody else can publish an "update".
     signingConfigs {
         shared {
-            storeFile file('sled.keystore')
-            storePassword 'sledhelper'
-            keyAlias 'sled'
-            keyPassword 'sledhelper'
+            def ks = System.getenv('SLED_KEYSTORE')
+            if (ks) {
+                storeFile file(ks)
+                storePassword 'sledhelper'
+                keyAlias 'sled'
+                keyPassword 'sledhelper'
+            }
         }
     }
     buildTypes {
-        debug { signingConfig signingConfigs.shared }
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.shared
+        }
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17

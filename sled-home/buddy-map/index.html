@@ -303,11 +303,11 @@
       <div id="panes">
         <section class="pane" data-pane="radio">
           <h2>Radio</h2>
-          <div class="card"><div class="cardbig" id="linkbig">No radio connected</div><div class="small" id="linksub">Connect the Meshtastic radio that rides with this screen.</div></div>
+          <div class="card"><div class="cardbig" id="linkbig">No radio connected</div><div class="small" id="linksub">Connect the mesh radio that rides with this screen.</div></div>
           <div class="row"><button id="connect" class="btn go">Connect radio</button><button id="disconnect" class="btn warn" hidden>Disconnect</button></div>
           <div class="card"><div class="cardbig" id="posbig">My position: not known yet</div><div class="small" id="possub">The radio's GPS is used when it has one. If not, this screen's GPS is used.</div></div>
           <div class="row"><button id="usegps" class="btn">Use this screen's GPS</button></div>
-          <p>Every rider needs their own Meshtastic radio, set to the same channel. Riders show up on the map by themselves once their radios report in. No cell signal needed.</p>
+          <p>Every rider needs their own mesh radio, set to the same channel. Riders show up on the map by themselves once their radios report in. No cell signal needed.</p>
         </section>
         <section class="pane" data-pane="group" hidden>
           <h2>Buddy group</h2>
@@ -360,7 +360,7 @@
             <div class="small"><b>Help and support</b><br><span id="supportline"></span></div>
             <div class="small" style="margin-top: 10px"><b>Your privacy</b><br>Your position, your group, your trails and your waypoints stay on this screen and on your radios. Nothing is sent to us. Map pictures and trails are fetched from the public map services below, which see the area being asked for, as any map website does.</div>
             <div class="small" style="margin-top: 10px"><b>Map and trail credits</b><br>Topo, satellite, terrain and lidar: U.S. Geological Survey, The National Map and 3D Elevation Program. High-detail aerial: USDA NAIP. New Hampshire aerial: NH GRANIT (not for legal use). Maine aerial: Maine GeoLibrary. Maine snowmobile trails: Maine Bureau of Parks and Lands. Other trails: &copy; OpenStreetMap contributors, openstreetmap.org/copyright. Public land: Bureau of Land Management. Forest trails: USDA Forest Service.</div>
-            <div class="small" style="margin-top: 10px"><b>Names</b><br>Meshtastic&reg; is a registered trademark of Meshtastic LLC. Cardo, Spotify, YouTube Music and Carpuride are trademarks of their owners. This product works with them and is not made, sponsored or endorsed by them.</div>
+            <div class="small" style="margin-top: 10px"><b>Names</b><br>Cardo, Spotify, YouTube Music and Carpuride are trademarks of their owners. This product works with them and is not made, sponsored or endorsed by them.</div>
             <div class="small" style="margin-top: 10px"><b>Use at your own risk</b><br>Provided as is, with no warranty. Not a safety or emergency device. Maps, trails, closures and rider positions may be wrong or out of date.</div>
           </div>
           <div class="row"><button id="supportcopy" class="btn">Show details for support</button><button id="newowner" class="btn warn">Reset for a new owner</button></div>
@@ -389,7 +389,7 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '6.1';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '6.2';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 28, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -471,7 +471,7 @@ const SAVE_EXTRA_LEVELS = 3;        // "Save this area" also saves this many clo
 const SAVE_MAX_TILES = 6000;        // safety limit for one save
 // =====================================================================
 
-// ---------- Meshtastic Bluetooth identifiers ----------
+// ---------- Radio Bluetooth identifiers ----------
 const SERVICE   = '6ba1b218-15a8-461f-9fa8-5dcae273eafd';
 const TORADIO   = 'f75c76d2-129e-4dad-a1dd-7866124401e7';
 const FROMRADIO = '2c55e69e-4993-11ed-b878-0242ac120002';
@@ -1186,7 +1186,7 @@ function refreshChrome() {
   document.getElementById('pilltext').textContent = demoMode ? 'Demo riders' :
     (linkState === 'live' ? (n ? n + (n === 1 ? ' rider' : ' riders') : 'Radio on') : (linkState === 'wait' ? 'Connecting' : 'No radio'));
   document.getElementById('linkbig').textContent = linkState === 'live' ? 'Connected to ' + ((device && device.name) || 'radio') : (linkState === 'wait' ? 'Connecting...' : 'No radio connected');
-  document.getElementById('linksub').textContent = linkState === 'live' ? 'Hearing ' + Math.max(0, riders.size - 1) + ' other radio' + (riders.size - 1 === 1 ? '' : 's') + '.' : 'Connect the Meshtastic radio that rides with this screen.';
+  document.getElementById('linksub').textContent = linkState === 'live' ? 'Hearing ' + Math.max(0, riders.size - 1) + ' other radio' + (riders.size - 1 === 1 ? '' : 's') + '.' : 'Connect the mesh radio that rides with this screen.';
   document.getElementById('disconnect').hidden = linkState === 'off';
   document.getElementById('connect').textContent = linkState === 'off' ? 'Connect radio' : 'Connect a different radio';
   const mine = myNum !== null ? riders.get(myNum) : null;

@@ -19,10 +19,21 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
+      - name: Get the private signing key
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+        run: |
+          if [ -z "$SIGNING_KEY" ]; then
+            echo "::error::The SIGNING_KEY secret is missing. Add it under Settings > Secrets and variables > Actions, then run this again."
+            exit 1
+          fi
+          printf '%s' "$SIGNING_KEY" | tr -d ' \n\r' | base64 -d > "$RUNNER_TEMP/sled.keystore" || { echo "::error::SIGNING_KEY does not look right. Paste it again."; exit 1; }
+          keytool -list -keystore "$RUNNER_TEMP/sled.keystore" -storepass sledhelper -alias sled > /dev/null || { echo "::error::SIGNING_KEY does not look right. Paste it again."; exit 1; }
+          echo "SLED_KEYSTORE=$RUNNER_TEMP/sled.keystore" >> "$GITHUB_ENV"
       - name: Build the app
-        run: gradle --no-daemon assembleDebug
+        run: gradle --no-daemon assembleRelease
       - name: Name the file
-        run: cp app/build/outputs/apk/debug/app-debug.apk sled-helper.apk
+        run: cp app/build/outputs/apk/release/app-release.apk sled-helper.apk
       - uses: actions/upload-artifact@v4
         with:
           name: sled-helper

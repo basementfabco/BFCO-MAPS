@@ -1,7 +1,7 @@
 {
  "name": "Buddy Map",
  "short_name": "Buddy Map",
- "description": "See your riding group on a map with no cell signal, using Meshtastic radios.",
+ "description": "See your riding group on a map with no cell signal, using mesh radios.",
  "start_url": "./index.html",
  "scope": "./",
  "display": "fullscreen",
