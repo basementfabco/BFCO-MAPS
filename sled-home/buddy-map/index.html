@@ -350,7 +350,7 @@
           <div class="card"><div class="cardbig" id="linkbig">No radio connected</div><div class="small" id="linksub">Connect the mesh radio that rides with this screen.</div></div>
           <div class="row"><button id="connect" class="btn go">Connect radio</button><button id="disconnect" class="btn warn" hidden>Disconnect</button></div>
           <div class="card"><div class="cardbig" id="posbig">My position: not known yet</div><div class="small" id="possub">The radio's GPS is used when it has one. If not, this screen's GPS is used.</div></div>
-          <div class="row"><button id="usegps" class="btn">Use this screen's GPS</button></div>
+          <div class="row"><button id="usegps" class="btn">Use this screen's GPS</button><button id="sharegps" class="btn"></button></div>
           <p>Every rider needs their own mesh radio, set to the same channel. Riders show up on the map by themselves once their radios report in. No cell signal needed.</p>
         </section>
         <section class="pane" data-pane="group" hidden>
@@ -433,7 +433,7 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '6.3';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '6.4';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 28, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -613,6 +613,7 @@ function handleFromRadio(bytes) {
     r.heard = Math.floor(Date.now() / 1000);
     if (!payload) return;
     try {
+      if (port === 3 && from === myNum) noteRadioFix(payload);
       if (port === 3) applyPosition(r, payload, true);   // POSITION_APP
       if (port === 1) gotMessage(payload, from);         // TEXT_MESSAGE_APP
       if (port === 8) gotWaypoint(payload, from);        // WAYPOINT_APP
@@ -718,7 +719,8 @@ function startGps(asked) {
       if (err && err.code === 1) { gpsOn = false; if (asked && helperGpsState !== 'ok') setStatus(helperGpsState === 'none' ? 'Chrome is not allowed to use location on this screen. The Sled Helper app can supply it instead (its Step 3), or use a radio with GPS.' : gpsHelp(), 'bad'); }
     }, { enableHighAccuracy: true, maximumAge: 5000 });
 }
-if (navigator.geolocation && navigator.permissions && navigator.permissions.query) {
+if (navigator.geolocation && Math.min(screen.width, screen.height) < 550) startGps(false);      // a phone has no floating button in the way: ask straight away
+else if (navigator.geolocation && navigator.permissions && navigator.permissions.query) {
   navigator.permissions.query({ name: 'geolocation' }).then((st) => { if (st.state === 'granted') startGps(false); }).catch(() => {});
 }
 // ---------- GPS through the Sled Helper app ----------
@@ -2383,6 +2385,49 @@ msgEl('msgsave').addEventListener('click', () => {
   setStatus('Quick messages saved.', 'ok');
 });
 msgPaintBadge();
+
+// ---------- Share this device's GPS with the group when the radio has no GPS of its own ----------
+// The radio sends it on as this rider's position, so buddies see you even with a radio that has no GPS.
+// It stops by itself as soon as the radio reports a fix of its own.
+let shareGps = true; try { shareGps = localStorage.getItem('buddy-sharegps') !== '0'; } catch (e) {}
+let radioFixAt = 0, sharedAt = 0, sharedPos = null, sharedTold = false;
+const sharedKeys = [];                  // positions we sent, so the radio repeating them back is not mistaken for its own GPS
+function noteRadioFix(bytes) {
+  const q = pbRead(bytes), la = q[1] && q[1][0], lo = q[2] && q[2][0];
+  if (!la || !lo || la.wt !== 5 || lo.wt !== 5) return;
+  const key = i32(la.v) + ',' + i32(lo.v);
+  if (key !== '0,0' && !sharedKeys.includes(key)) radioFixAt = Date.now();
+}
+function positionMessage(pos) {         // ToRadio { packet { to everyone, decoded { POSITION_APP, Position } } }
+  const la = Math.round(pos.lat * 1e7), lo = Math.round(pos.lon * 1e7);
+  sharedKeys.push(la + ',' + lo); if (sharedKeys.length > 30) sharedKeys.shift();
+  const body = [...pbw.s32(1, la), ...pbw.s32(2, lo), ...pbw.f32(4, Math.floor(Date.now() / 1000)), ...pbw.v(5, 3)];   // 5 = came from an outside GPS
+  const data = [...pbw.v(1, 3), ...pbw.bytes(2, body)];
+  const pkt = [...pbw.f32(2, 0xFFFFFFFF), ...pbw.bytes(4, data), ...pbw.f32(6, newId()), ...pbw.v(9, 3)];
+  return new Uint8Array(pbw.bytes(1, pkt));
+}
+function maybeSharePosition() {
+  if (!shareGps || linkState !== 'live' || !chTo || !phonePos) return false;
+  const now = Date.now();
+  if (now - (phonePos.at || now) > 600000) return false;          // our own fix is too old to be worth sending
+  if (now - radioFixAt < 300000) return false;                    // the radio has its own GPS: leave it to the radio
+  let moved = Infinity;
+  if (sharedPos) { const dy = (phonePos.lat - sharedPos.lat) * 111320, dx = (phonePos.lon - sharedPos.lon) * 111320 * Math.cos(phonePos.lat * Math.PI / 180); moved = Math.sqrt(dx * dx + dy * dy); }
+  const since = now - sharedAt;
+  if (!(moved >= 50 && since >= 30000) && since < 300000 && sharedPos) return false;     // moving: at most every 30 s; parked: every 5 min
+  const msg = positionMessage(phonePos);
+  sharedPos = { lat: phonePos.lat, lon: phonePos.lon }; sharedAt = now;
+  chain = chain.then(() => chTo.writeValue(msg)).catch(() => {});
+  if (!sharedTold) { sharedTold = true; setStatus("Your radio has no GPS fix, so this screen's GPS is being shared with the group.", 'ok'); }
+  return true;
+}
+setInterval(maybeSharePosition, 10000);
+function paintShareGps() { document.getElementById('sharegps').textContent = "Share this screen's GPS with the group if the radio has none: " + (shareGps ? 'ON' : 'OFF'); }
+document.getElementById('sharegps').addEventListener('click', () => {
+  shareGps = !shareGps; try { localStorage.setItem('buddy-sharegps', shareGps ? '1' : '0'); } catch (e) {}
+  paintShareGps(); if (shareGps) { startGps(true); sharedAt = 0; sharedPos = null; maybeSharePosition(); }
+});
+paintShareGps();
 </script>
 </body>
 </html>
