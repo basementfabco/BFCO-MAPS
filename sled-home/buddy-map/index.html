@@ -323,7 +323,8 @@
           <div class="row"><button id="install" class="btn go">Install as app</button><button id="awake" class="btn">Keep the screen awake</button></div>
           <div class="stitle" style="padding: 8px 0 0">This screen</div>
           <div class="row"><button id="stockhome" class="btn">Open the Carpuride's own home screen</button><button id="homechooser" class="btn">Choose which home screen it starts in</button></div>
-          <div class="row"><button id="helpermenu" class="btn">Open the Sled Helper menu</button></div>
+          <div class="row"><button id="helpermenu" class="btn">Open the Sled Helper menu</button><a id="helperget" class="btn" href="https://github.com/basementfabco/BFCO-MAPS/releases/latest/download/sled-helper.apk" style="display: flex; align-items: center; justify-content: center">Download Sled Helper</a></div>
+          <div class="small" id="helperinfo"></div>
           <div class="card" id="installhelp" hidden><div class="cardbig">Install from the Chrome menu</div><div class="small">Tap the three dots at the top right of Chrome, then "Add to Home screen" or "Install app". If you do not see either, open this page in Chrome itself (not another browser) from its https web address.</div></div>
         </section>
       </div>
@@ -348,7 +349,7 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '5.5';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '5.6';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 27, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -1236,6 +1237,7 @@ function showTab(name) {
   if (name === 'maps') { buildPicker(); buildLayers(); showStorage(); }
   if (name === 'defaults') buildDefaults();
   if (name === 'marks') renderMarks();
+  if (name === 'app') helperInfo();
   refreshChrome();
 }
 function openSetup(tab) { setupEl.hidden = false; showTab(tab || currentTab); }
@@ -2061,6 +2063,19 @@ async function helperOpen(query, what) {
     if (!r || !r.ok) setStatus(what + ': ' + ((r && r.why) || 'Sled Helper could not do that.'), 'bad');
   } catch (e) { setStatus(what + ' needs the Sled Helper app. Install it, open it and do its Step 1.', 'bad'); }
   finally { clearTimeout(timer); }
+}
+async function helperInfo() {            // which Sled Helper is running, and whether a newer one is out
+  const el = document.getElementById('helperinfo'), link = document.getElementById('helperget');
+  let have = null, want = null;
+  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 1500);
+  try { have = (await (await fetch('http://127.0.0.1:8765/ping', { signal: stop.signal, cache: 'no-store' })).json()).v || null; } catch (e) {} finally { clearTimeout(timer); }
+  try { want = await (await fetch('../helper.json', { cache: 'no-store' })).json(); } catch (e) {}
+  if (want && want.url) link.href = want.url;
+  const latest = want && want.version;
+  el.textContent = (have ? 'Sled Helper ' + have + ' is running on this screen.' : 'Sled Helper is not running on this screen.') +
+    (latest ? (have === latest ? ' That is the newest.' : ' The newest is ' + latest + '.') : '') + ' The button downloads it; open the downloaded file to install.';
+  link.textContent = have ? (latest && have !== latest ? 'Update Sled Helper' : 'Download Sled Helper again') : 'Get Sled Helper';
+  link.classList.toggle('go', !have || (!!latest && have !== latest));
 }
 document.getElementById('stockhome').addEventListener('click', () => helperOpen('what=home', "Opening the Carpuride's home screen"));
 document.getElementById('homechooser').addEventListener('click', () => helperOpen('what=homechooser', 'Choosing the home screen'));
