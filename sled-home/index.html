@@ -224,7 +224,7 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const HOME_VERSION = '3.3';
+const HOME_VERSION = '3.4';
 // The four big buttons. "link" is where each one goes.
 //   A web address or folder opens that page (the Maps and Buddies buttons open the Buddy Map app).
 //   app:<package name> opens an app installed on the screen (the package name is on the app's Play Store page address, after "id=").
@@ -387,13 +387,22 @@ async function camOpen(deviceId) {
   else video.facingMode = { ideal: 'environment' };      // start on the rear (outward-facing) camera when there is one
   return navigator.mediaDevices.getUserMedia({ video, audio: false });
 }
+async function camFirst() {              // some screens refuse the first ask (wrong size, or a camera socket with nothing plugged in): work down to anything that opens
+  let why = null;
+  const tries = [() => camOpen(), () => navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false }), () => navigator.mediaDevices.getUserMedia({ video: true, audio: false })];
+  for (const t of tries) { try { return await t(); } catch (e) { why = e; if (e && e.name === 'NotAllowedError') throw e; } }
+  let list = []; try { list = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'videoinput' && d.deviceId); } catch (e) {}
+  for (const d of list) { try { return await navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: d.deviceId } }, audio: false }); } catch (e) { why = e; } }
+  throw why;
+}
 async function camStart() {
   if (camStream) return true;
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { say('This browser cannot use cameras. Open Sled Home in Chrome from its https address.'); return false; }
-  try { camStream = await camOpen(); }
+  try { camStream = await camFirst(); }
   catch (e) {
     if (e && e.name === 'NotAllowedError') say('Chrome is not allowed to use the cameras. Android Settings, Apps, Chrome, Permissions: allow Camera. The floating button can also block the question.');
     else if (e && (e.name === 'NotFoundError' || e.name === 'OverconstrainedError')) say('This screen does not share its cameras with other apps. Use its own camera app from All apps.');
+    else if (e && e.name === 'NotReadableError') say('No camera would start. Check a camera is plugged in, and close any other app that is using it (the screen\'s own camera or recorder app), then tap again.');
     else say('The cameras could not start: ' + ((e && e.message) || e));
     return false;
   }
@@ -413,7 +422,7 @@ camSwap.addEventListener('click', async (e) => {
   if (camRecorder) { say('Stop the recording before switching cameras.'); return; }
   const next = (camAt + 1) % camList.length;
   try {
-    const s = await camOpen(camList[next].deviceId);
+    let s; try { s = await camOpen(camList[next].deviceId); } catch (e1) { s = await navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: camList[next].deviceId } }, audio: false }); }
     camStream.getTracks().forEach((t) => t.stop()); camStream = s; camAt = next; camShow();
   } catch (err) { say('That camera could not be opened.'); }
 });
