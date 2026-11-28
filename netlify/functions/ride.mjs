@@ -1,5 +1,5 @@
 import { getStore } from '@netlify/blobs';
-import { handle } from '../../lib/core.mjs';
+import { handle } from '../lib/core.mjs';
 
 // Web addresses allowed to use this service from a browser.
 const ALLOWED = ['https://bfcomaps.com', 'https://www.bfcomaps.com', 'https://bfcomaps.netlify.app'];

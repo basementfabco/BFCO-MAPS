@@ -446,7 +446,7 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '6.6';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '6.7';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 28, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -2505,7 +2505,7 @@ paintShareGps();
 // ---------- Phone group: riders with no radio share position, messages and pins by a ride code ----------
 // A separate, optional path. It talks to the BFCO ride service over the internet and does nothing until a
 // ride code is joined. Radio riders and phone riders end up on the same map.
-const RIDE_URL = 'https://bfcoride.netlify.app/api/ride';
+const RIDE_URL = new URL('/api/ride', location.origin).href;      // the ride service lives on the same site as the app
 const RIDE_EVERY_MS = 15000;
 function rideUrl() { let u = RIDE_URL; try { const t = localStorage.getItem('buddy-rideurl'); if (t && /^http:\/\/(localhost|127\.0\.0\.1):\d+\//.test(t)) u = t; } catch (e) {} return u; }     // the override is for testing on this device only
 function rideSave() { try { localStorage.setItem('buddy-ride', JSON.stringify(rideCfg)); } catch (e) {} }

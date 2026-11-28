@@ -1,0 +1,8 @@
+# bfcomaps.com: the app (the sled-home folder) plus the phone-group ride service (netlify/functions).
+# Netlify publishes from the "live" branch only, so everyday pushes to main do not cost a deploy.
+[build]
+  publish = "sled-home"
+  command = "echo 'nothing to build'"
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
