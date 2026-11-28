@@ -2,6 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="apple-touch-icon" href="icon-192.png">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0B0F14">
 <title>Sled Home</title>
@@ -145,7 +148,7 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const HOME_VERSION = '3.0';
+const HOME_VERSION = '3.1';
 // The four big buttons. "link" is where each one goes.
 //   A web address or folder opens that page (the Maps and Buddies buttons open the Buddy Map app).
 //   app:<package name> opens an app installed on the screen (the package name is on the app's Play Store page address, after "id=").
@@ -409,7 +412,7 @@ document.addEventListener('click', (e) => {
   e.preventDefault(); openOnTop(href);
 }, true);
 
-if (Math.min(screen.width, screen.height) < 550) document.getElementById('allapps').hidden = true;     // a phone has its own app list
+if ((Math.min(screen.width, screen.height) < 550 || !/Android/i.test(navigator.userAgent))) document.getElementById('allapps').hidden = true;     // a phone has its own app list
 // ---------- Sled Helper: one tap to get it or update it ----------
 // helper.json (next to this page) says which helper version is current and where to download it.
 (async function helperChip() {
@@ -425,18 +428,24 @@ if (Math.min(screen.width, screen.height) < 550) document.getElementById('allapp
   if (!onAndroid) return;                                   // the helper only installs on the sled screen
   // A phone runs the map fine without the helper (and phones block installing it), so do not nag there.
   // Phones are narrow on their short side; the sled screen is 600 or more.
-  if (!have && Math.min(screen.width, screen.height) < 550) return;
+  if (!have && (Math.min(screen.width, screen.height) < 550 || !/Android/i.test(navigator.userAgent))) return;
   if (!have) { chip.textContent = 'Get Sled Helper'; chip.hidden = false; }
   else if (newer(want.version, have)) { chip.textContent = 'Update Sled Helper'; chip.hidden = false; }
 })();
 
 // ---------- Install as a standalone app ----------
 let installEvent = null;
+function installHow() {
+  const ios = (/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+  if (ios) return 'To install on an iPhone or iPad: tap the Share button (the square with an arrow pointing up), then "Add to Home Screen".';
+  if (/Android/i.test(navigator.userAgent)) return 'To install: tap the three dots at the top right of Chrome, then "Install and create shortcut". Older Chrome calls it "Add to Home screen" or "Install app". On the sled screen, if it is not in the menu, install Sled Helper and make it the home app first.';
+  return 'To install: use the install button at the right end of the address bar, or the browser menu, then "Install".';
+}
 const instBtn = document.getElementById('inst');
-instBtn.hidden = window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches;
+instBtn.hidden = navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches;
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvent = e; });
 instBtn.addEventListener('click', async () => {
-  if (!installEvent) { say('To install: tap the three dots at the top right of Chrome, then "Add to Home screen" or "Install app". Not in the menu? Install Sled Helper and make it the home app first.'); return; }
+  if (!installEvent) { say(installHow()); return; }
   installEvent.prompt();
   try { await installEvent.userChoice; } catch (e) {}
   installEvent = null;

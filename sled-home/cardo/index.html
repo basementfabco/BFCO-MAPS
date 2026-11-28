@@ -229,9 +229,9 @@ async function poll() {
   } catch (e) {
     found = false;
     $('hdot').classList.remove('on');
-    if (Math.min(screen.width, screen.height) < 550) {     // a phone: no helper there, and it is not needed
-      $('hname').textContent = 'Cardo on a phone';
-      $('hsub').textContent = "Use the phone's volume buttons or the headset roller, and Cardo Connect for intercom. The volume and intercom buttons on this page are for the sled screen.";
+    if ((Math.min(screen.width, screen.height) < 550 || !/Android/i.test(navigator.userAgent))) {     // a phone: no helper there, and it is not needed
+      $('hname').textContent = 'Cardo on a phone or tablet';
+      $('hsub').textContent = "Use this device's volume buttons or the headset roller, and Cardo Connect for intercom. The volume and intercom buttons on this page are for the sled screen.";
       $('volcard').hidden = true; $('cardoQuick').hidden = true;
     } else {
       $('hname').textContent = 'Sled Helper is not answering';

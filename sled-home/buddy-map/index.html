@@ -2,6 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="apple-touch-icon" href="icon-192.png">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0B0F14">
 <title>Buddy Map</title>
@@ -254,6 +257,8 @@
   }
   .ridein { width: 100%; height: 60px; padding: 0 14px; border-radius: 10px; background: var(--ink); border: 1px solid var(--line); color: var(--snow); font-size: 20px; font-weight: 600; user-select: text; -webkit-user-select: text; }
   #ridecode { text-transform: uppercase; letter-spacing: 0.06em; } #ridecode::placeholder { text-transform: none; letter-spacing: 0; }
+  #menu { width: auto; padding: 0 14px 0 12px; gap: 8px; } .rblabel { font-size: 17px; font-weight: 600; }
+  @media (max-width: 700px) { #menu { padding: 0 10px 0 9px; gap: 6px; } .rblabel { font-size: 15px; } }
 </style>
 </head>
 <body>
@@ -262,7 +267,7 @@
   <div id="vignette"></div>
   <div id="topbar">
     <a id="home" class="rb" href="../index.html" aria-label="Home" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11 12 4l8 7"/><path d="M6 10v9h12v-9"/></svg></a>
-    <button id="menu" class="rb" aria-label="Setup"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
+    <button id="menu" class="rb" aria-label="Setup"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="rblabel">Setup</span></button>
     <button id="pill" aria-label="Radio status"><span id="dot"></span><span id="pilltext">No radio</span></button>
   </div>
   <div id="zoom">
@@ -422,7 +427,7 @@
           </div>
           <div class="row"><button id="supportcopy" class="btn">Show details for support</button><button id="newowner" class="btn warn">Reset for a new owner</button></div>
           <pre id="supporttext" hidden style="white-space: pre-wrap; font: 13px/1.4 monospace; color: var(--frost); margin: 0; -webkit-user-select: text; user-select: text"></pre>
-          <div class="card" id="installhelp" hidden><div class="cardbig">Install from the Chrome menu</div><div class="small">Tap the three dots at the top right of Chrome, then "Add to Home screen" or "Install app". If you do not see either, open this page in Chrome itself (not another browser) from its https web address.</div></div>
+          <div class="card" id="installhelp" hidden><div class="cardbig">Install from the browser menu</div><div class="small" id="installhow"></div></div>
         </section>
       </div>
     </div>
@@ -446,7 +451,7 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '6.7';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '6.8';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 28, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -695,7 +700,8 @@ function onDrop() {
 }
 async function connect() {
   if (!navigator.bluetooth) {
-    setStatus('This browser cannot use Bluetooth. Open this page in Chrome.', 'bad');
+    const ios = (/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+    setStatus(ios ? 'iPhones and iPads cannot connect to a radio from Safari or Chrome. Use Setup, Phone group to ride with your group over cell signal. To use a radio, the free Bluefy browser from the App Store may work: open bfcomaps.com in it.' : 'This browser cannot use Bluetooth. Open this page in Chrome.', 'bad');
     return;
   }
   try {
@@ -739,7 +745,7 @@ function startGps(asked) {
       if (err && err.code === 1) { gpsOn = false; if (asked && helperGpsState !== 'ok') setStatus(helperGpsState === 'none' ? 'Chrome is not allowed to use location on this screen. The Sled Helper app can supply it instead (its Step 3), or use a radio with GPS.' : gpsHelp(), 'bad'); }
     }, { enableHighAccuracy: true, maximumAge: 5000 });
 }
-if (navigator.geolocation && Math.min(screen.width, screen.height) < 550) startGps(false);      // a phone has no floating button in the way: ask straight away
+if (navigator.geolocation && (Math.min(screen.width, screen.height) < 550 || !/Android/i.test(navigator.userAgent))) startGps(false);      // a phone has no floating button in the way: ask straight away
 else if (navigator.geolocation && navigator.permissions && navigator.permissions.query) {
   navigator.permissions.query({ name: 'geolocation' }).then((st) => { if (st.state === 'granted') startGps(false); }).catch(() => {});
 }
@@ -2339,7 +2345,9 @@ if (params.get('setup')) openSetup(params.get('setup'));      // the home screen
 // ---------- Install as a standalone app ----------
 let installEvent = null;
 const installBtn = document.getElementById('install');
-const isInstalled = window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches;
+document.getElementById('installhow').textContent = (/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) ? 'On an iPhone or iPad: tap the Share button (the square with an arrow pointing up), then "Add to Home Screen".'
+  : 'Tap the three dots at the top right of Chrome, then "Install and create shortcut". Older Chrome calls it "Add to Home screen" or "Install app". If you do not see it, open this page in Chrome itself (not another browser).';
+const isInstalled = navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches;
 installBtn.hidden = isInstalled;        // always offered unless already running as an installed app
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvent = e; });
 installBtn.addEventListener('click', async () => {
