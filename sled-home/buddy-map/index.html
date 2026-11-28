@@ -10,7 +10,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <style>
   /* no text selection or pop-up menus from a long press: everything here is a button, not a document */
-  html { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  html { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: pan-x pan-y; }
   input { -webkit-user-select: text; user-select: text; }
   :root { --bg: #070A0F; --panel: rgba(13,18,25,0.86); --solid: #111821; --card: #18212C; --line: rgba(255,255,255,0.09);
     --text: #F2F5F7; --dim: #9FB0C0; --accent: #FF8A1F; --accent2: #FFC46B; --good: #5BE49B; --bad: #FF8E7A; }
@@ -20,7 +20,7 @@
   button, a, input { font: inherit; color: inherit; }
   button, a { cursor: pointer; border: 0; text-decoration: none; }
   [hidden] { display: none !important; }
-  #app { position: fixed; inset: 0; }
+  #app { position: fixed; left: 0; top: 0; width: 100%; height: var(--app-h, 100%); }
   #map { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; background: #0D131A; }
   #vignette { position: absolute; inset: 0; pointer-events: none;
     background: linear-gradient(180deg, rgba(7,10,15,0.55) 0, rgba(7,10,15,0) 90px), linear-gradient(0deg, rgba(7,10,15,0.7) 0, rgba(7,10,15,0) 150px); }
@@ -135,16 +135,16 @@
     .pane h2 { font-size: 24px; } .btn { min-height: 54px; font-size: 16px; flex-basis: 150px; }
     .cardbig { font-size: 20px; } .tog { width: 104px; font-size: 15px; } .tog.wide { width: 150px; font-size: 14px; } .swatch { width: 46px; height: 46px; } .grow input { font-size: 16px; }
   }
-  :root { --ink: #071318; --surface: #0D1D25; --raised: #142B36; --line: #23424E; --hair: rgba(170,210,225,0.13);
-    --snow: #EEF4F6; --frost: #8FA9B3; --blaze: #FF8A1F; --ok: #58D68D; --warn: #FFB454; --bad: #FF7B6B;
+  :root { --ink: #040506; --surface: #0F1113; --raised: #1A1D20; --line: #2C3034; --hair: rgba(255,255,255,0.10);
+    --snow: #F3F4F5; --frost: #9BA3A8; --blaze: #FF8A1F; --ok: #58D68D; --warn: #FFB454; --bad: #FF7B6B;
     --display: "sans-serif-condensed", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;
     --body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
   /* ===== premium pass: one calm dark surface, hairlines instead of glows, a single signal colour ===== */
-  :root { --bg: var(--ink); --panel: rgba(11,26,33,0.95); --solid: #081820; --card: var(--surface); --line: var(--hair);
+  :root { --bg: var(--ink); --panel: rgba(12,14,16,0.95); --solid: #08090A; --card: var(--surface); --line: var(--hair);
     --text: var(--snow); --dim: var(--frost); --accent: var(--blaze); --accent2: var(--blaze); --good: var(--ok); }
   html, body { font-family: var(--body); }
   :focus-visible { outline: 2px solid var(--blaze); outline-offset: 2px; }
-  #vignette { background: linear-gradient(180deg, rgba(7,19,24,0.5) 0, rgba(7,19,24,0) 84px), linear-gradient(0deg, rgba(7,19,24,0.62) 0, rgba(7,19,24,0) 130px); }
+  #vignette { background: linear-gradient(180deg, rgba(4,5,6,0.5) 0, rgba(4,5,6,0) 84px), linear-gradient(0deg, rgba(4,5,6,0.62) 0, rgba(4,5,6,0) 130px); }
 
   /* map controls: two joined rails instead of nine separate tiles */
   #topbar { right: auto; max-width: calc(100% - 110px); gap: 0; border-radius: 14px; overflow: hidden; background: var(--panel); border: 1px solid var(--hair); box-shadow: 0 8px 22px rgba(0,0,0,0.38); }
@@ -156,11 +156,11 @@
   #topbar > :not([hidden]) ~ * { border-left: 1px solid var(--hair); }
   #zoom > * + * { border-top: 1px solid var(--hair); }
   #pill { height: 64px; padding: 0 20px 0 16px; font-size: 18px; font-weight: 600; }
-  #dot { width: 10px; height: 10px; border-radius: 5px; background: #47616B; }
+  #dot { width: 10px; height: 10px; border-radius: 5px; background: #5A6166; }
   #dot.live { background: var(--ok); box-shadow: none; } #dot.wait { background: var(--warn); box-shadow: none; }
-  #status { top: 92px; border-radius: 12px; background: #0B1C24; border: 1px solid var(--line); font-weight: 500; box-shadow: 0 8px 22px rgba(0,0,0,0.4); }
+  #status { top: 92px; border-radius: 12px; background: #101214; border: 1px solid var(--line); font-weight: 500; box-shadow: 0 8px 22px rgba(0,0,0,0.4); }
   #status.ok { border-color: rgba(88,214,141,0.55); } #status.bad { border-color: rgba(255,123,107,0.6); color: #FFD9D3; }
-  #credit { background: rgba(7,19,24,0.72); border-radius: 6px; color: #9DB4BD; }
+  #credit { background: rgba(4,5,6,0.72); border-radius: 6px; color: #A7AEB3; }
 
   /* riders */
   .rider { border-radius: 14px; background: var(--panel); border: 1px solid var(--hair); box-shadow: 0 8px 22px rgba(0,0,0,0.38); padding: 9px 16px 9px 9px; }
@@ -171,7 +171,7 @@
   .hint .name { font-family: var(--body); font-weight: 500; }
 
   /* setup */
-  #setup { background: rgba(3,10,13,0.74); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+  #setup { background: rgba(0,0,0,0.74); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
   #setupbox { border-radius: 16px; background: var(--solid); border: 1px solid var(--line); box-shadow: 0 24px 60px rgba(0,0,0,0.55); }
   #tabs { width: 224px; gap: 4px; padding: 16px 12px; background: var(--surface); border-right: 1px solid var(--hair); }
   .stitle { font-size: 15px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--frost); }
@@ -199,7 +199,7 @@
   .tog { border-radius: 10px; background: var(--ink); border: 1px solid var(--line); font-weight: 600; }
   .tog.on { background: rgba(88,214,141,0.12); border-color: rgba(88,214,141,0.5); color: var(--ok); }
   .tog.wide { color: var(--snow); }
-  #wpbox { background: rgba(3,10,13,0.66); }
+  #wpbox { background: rgba(0,0,0,0.66); }
   #wpcard { border-radius: 16px; background: var(--solid); border: 1px solid var(--line); padding: 22px; gap: 12px; }
   .wpicon { border-radius: 12px; background: var(--surface); border: 1px solid var(--hair); } .wpicon.on { box-shadow: inset 0 0 0 2px var(--blaze); }
   /* notes move to the bottom while a sheet is open, so they never cover what you are reading */
@@ -333,8 +333,22 @@
 
 <script>
 'use strict';
+// Keep the page exactly the size of the visible screen. On this screen the visible area can change
+// (bars appearing, coming back from another page) without the browser re-measuring by itself.
+(function () {
+  function fit() {
+    const vv = window.visualViewport;
+    const h = vv ? vv.height * (vv.scale || 1) : window.innerHeight;
+    if (h > 100) document.documentElement.style.setProperty('--app-h', Math.round(h) + 'px');
+  }
+  ['resize', 'orientationchange', 'pageshow', 'focus'].forEach((ev) => window.addEventListener(ev, fit));
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', fit);
+  document.addEventListener('visibilitychange', fit);
+  setInterval(fit, 1500);
+  fit();
+})();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '5.1';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '5.2';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 27, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -814,7 +828,7 @@ function renderMap() {
     canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
   }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.fillStyle = '#0A1920'; ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = '#08090A'; ctx.fillRect(0, 0, w, h);
 
   // map pictures
   ctx.imageSmoothingEnabled = true;

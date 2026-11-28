@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#071318">
+<meta name="theme-color" content="#040506">
 <title>Cardo</title>
 <style>
   /* no text selection or pop-up menus from a long press: everything here is a button, not a document */
-  html { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  html { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: pan-x pan-y; }
   input { -webkit-user-select: text; user-select: text; }
   :root { --panel: rgba(24,33,44,0.9); --card: #18212C; --line: rgba(255,255,255,0.09); --text: #F2F5F7; --dim: #9FB0C0; --accent: #FF9A2E; --accent2: #FFC46B; --bad: #FF8E7A; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -17,7 +17,7 @@
     background: radial-gradient(1100px 520px at 12% -10%, rgba(255,154,46,0.16), rgba(255,154,46,0) 60%), radial-gradient(900px 600px at 100% 110%, rgba(77,184,255,0.10), rgba(77,184,255,0) 60%), #070A0F; }
   button, a, input { font: inherit; color: inherit; }
   button, a { cursor: pointer; border: 0; text-decoration: none; }
-  #app { height: 100dvh; display: flex; flex-direction: column; gap: 14px;
+  #app { position: fixed; left: 0; top: 0; width: 100%; height: var(--app-h, 100dvh); display: flex; flex-direction: column; gap: 14px;
     padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); }
   #top { display: flex; align-items: center; gap: 12px; }
   .rb { width: 68px; height: 68px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-radius: 22px; background: var(--panel); border: 1px solid var(--line); }
@@ -93,8 +93,8 @@
   #cards { flex: 1 1 0; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; align-content: start; }
   #cards .row { grid-column: 1 / -1; }
   .card b { font-size: 21px; } .card span, .card li { font-size: 17px; }
-  :root { --ink: #071318; --surface: #0D1D25; --raised: #142B36; --line: #23424E; --hair: rgba(170,210,225,0.13);
-    --snow: #EEF4F6; --frost: #8FA9B3; --blaze: #FF8A1F; --ok: #58D68D; --warn: #FFB454; --bad: #FF7B6B;
+  :root { --ink: #040506; --surface: #0F1113; --raised: #1A1D20; --line: #2C3034; --hair: rgba(255,255,255,0.10);
+    --snow: #F3F4F5; --frost: #9BA3A8; --blaze: #FF8A1F; --ok: #58D68D; --warn: #FFB454; --bad: #FF7B6B;
     --display: "sans-serif-condensed", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;
     --body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
   /* ===== premium pass ===== */
@@ -108,10 +108,10 @@
   .btn { height: 62px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); font-size: 18px; font-weight: 600; }
   .btn.go { background: var(--blaze); color: #111; border-color: transparent; }
   .segb { border-radius: 12px; background: var(--surface); border: 1px solid var(--line); color: var(--snow); font-weight: 600; } .segb.on { box-shadow: none; }
-  #note { color: #5F7882; font-size: 13px; }
+  #note { color: #6B7378; font-size: 13px; }
   .card { border-radius: 14px; background: var(--surface); border: 1px solid var(--hair); padding: 20px 22px; }
   .card b { font-family: var(--display); font-size: 25px; font-weight: 700; line-height: 1.1; margin-bottom: 8px; }
-  .card span, .card li { font-size: 17px; line-height: 1.5; color: #B4C8D0; }
+  .card span, .card li { font-size: 17px; line-height: 1.5; color: #C2C8CC; }
   #cards { gap: 12px; }
   .segb.on { color: var(--snow); }
   @media (max-width: 700px), (orientation: portrait) {
@@ -124,7 +124,7 @@
   #left, #right { min-height: 0; display: flex; flex-direction: column; gap: 12px; }
   #right { overflow-y: auto; }
   #head { display: flex; align-items: center; gap: 14px; }
-  #hdot { width: 12px; height: 12px; border-radius: 6px; background: #47616B; flex-shrink: 0; } #hdot.on { background: var(--ok); }
+  #hdot { width: 12px; height: 12px; border-radius: 6px; background: #5A6166; flex-shrink: 0; } #hdot.on { background: var(--ok); }
   #hname { font-family: var(--display); font-size: 30px; font-weight: 700; line-height: 1.05; }
   #hsub { font-size: 16px; color: var(--frost); margin-top: 2px; }
   #volcard { flex: 1 1 0; display: flex; flex-direction: column; justify-content: center; gap: 14px; }
@@ -133,8 +133,8 @@
   #volnum { font-family: var(--display); font-size: 30px; font-weight: 700; min-width: 3ch; text-align: right; font-variant-numeric: tabular-nums; }
   .keys { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
   .key { height: 84px; border-radius: 14px; background: var(--raised); border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; font-size: 19px; font-weight: 600; color: var(--snow); gap: 10px; }
-  .key:active { background: #1B3A48; } .key svg { width: 34px; height: 34px; } .key.on { color: var(--blaze); border-color: var(--blaze); }
-  #song { font-size: 17px; color: #B4C8D0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .key:active { background: #262A2E; } .key svg { width: 34px; height: 34px; } .key.on { color: var(--blaze); border-color: var(--blaze); }
+  #song { font-size: 17px; color: #C2C8CC; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .card ul { margin: 6px 0 0; padding-left: 20px; }
   #right .btn { flex: 0 0 auto; }
   @media (max-width: 700px), (orientation: portrait) { #main { grid-template-columns: minmax(0, 1fr); overflow-y: auto; } #right { overflow: visible; } #volcard { flex: 0 0 auto; } .key { height: 66px; font-size: 16px; } #hname { font-size: 24px; } }
@@ -176,6 +176,20 @@
 </div>
 <script>
 'use strict';
+// Keep the page exactly the size of the visible screen. On this screen the visible area can change
+// (bars appearing, coming back from another page) without the browser re-measuring by itself.
+(function () {
+  function fit() {
+    const vv = window.visualViewport;
+    const h = vv ? vv.height * (vv.scale || 1) : window.innerHeight;
+    if (h > 100) document.documentElement.style.setProperty('--app-h', Math.round(h) + 'px');
+  }
+  ['resize', 'orientationchange', 'pageshow', 'focus'].forEach((ev) => window.addEventListener(ev, fit));
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', fit);
+  document.addEventListener('visibilitychange', fit);
+  setInterval(fit, 1500);
+  fit();
+})();
 // Cardo: headset connection, volume and music, through the Sled Helper app.
 // Intercom and group controls belong to Cardo's own app; this page opens it.
 const HELPER = 'http://127.0.0.1:8765';
