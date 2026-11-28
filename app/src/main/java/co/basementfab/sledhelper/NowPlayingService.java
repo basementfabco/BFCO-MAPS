@@ -31,7 +31,7 @@ import java.util.Map;
  * It does not read or keep any notifications.
  */
 public class NowPlayingService extends NotificationListenerService implements LocalServer.Api {
-    public static final String VERSION = "1.2";
+    public static final String VERSION = "1.3";
     public static final String PREFS = "sled";
     public static final String DEFAULT_ORIGIN = "https://bfcomaps.netlify.app";
     static volatile NowPlayingService live;
@@ -223,10 +223,17 @@ public class NowPlayingService extends NotificationListenerService implements Lo
             return new LocalServer.Reply(200, "image/jpeg", out.toByteArray());
         }
 
+        if ("/icon".equals(path)) {
+            byte[] png = q.get("pkg") == null ? null : Apps.iconPng(this, q.get("pkg"));
+            if (png == null) return LocalServer.Reply.error(404, "no icon");
+            return new LocalServer.Reply(200, "image/png", png);
+        }
+
         // everything below changes something, so it must come from the Sled Home web address
         if (!trusted) return LocalServer.Reply.error(403, "this web address is not allowed to control Sled Helper");
 
         if ("/gps".equals(path)) return LocalServer.Reply.json(gpsJson());
+        if ("/apps".equals(path)) return LocalServer.Reply.json(Apps.json(this));
 
         if ("/cmd".equals(path)) {
             String what = q.get("do");
@@ -256,7 +263,12 @@ public class NowPlayingService extends NotificationListenerService implements Lo
             Intent i = null;
             String what = q.get("what");
             String pkg = q.get("pkg");
-            if ("home".equals(what)) { i = new Intent(Intent.ACTION_MAIN); i.addCategory(Intent.CATEGORY_HOME); }
+            if ("home".equals(what)) {             // the home screen the device came with, even when Sled Helper is the home app
+                i = Apps.stockHome(this);
+                if (i == null) { i = new Intent(Intent.ACTION_MAIN); i.addCategory(Intent.CATEGORY_HOME); }
+            }
+            else if ("homechooser".equals(what)) i = new Intent(Settings.ACTION_HOME_SETTINGS);
+            else if ("menu".equals(what)) i = new Intent(this, HomeActivity.class);
             else if ("settings".equals(what)) i = new Intent(Settings.ACTION_SETTINGS);
             else if ("bluetooth".equals(what)) i = new Intent(Settings.ACTION_BLUETOOTH_SETTINGS);
             else if (pkg != null) i = getPackageManager().getLaunchIntentForPackage(pkg);

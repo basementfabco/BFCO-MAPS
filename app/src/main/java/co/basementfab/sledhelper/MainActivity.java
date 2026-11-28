@@ -100,6 +100,16 @@ public class MainActivity extends Activity {
             }
         }));
 
+        // ----- Replace the screen's own home screen -----
+        col.addView(label("Step 4 (optional): Start the screen in Sled Home", 22, white));
+        col.addView(label("Makes Sled Home the home screen of this device, in place of the one it came with. Tap the button, choose Sled Home, and pick Always if asked. To go back, come here and choose the original one again.", 16, grey));
+        col.addView(button("Choose this screen's home app", new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                try { startActivity(new Intent(Settings.ACTION_HOME_SETTINGS)); }
+                catch (Exception e) { startActivity(new Intent(Settings.ACTION_SETTINGS)); }
+            }
+        }));
+
         // ----- This screen's GPS -----
         col.addView(label("Step 3: Share this screen's GPS with Sled Home", 22, white));
         col.addView(label("Used when your radio has no GPS of its own. The position stays on this screen; it only goes to the radio group the same way a radio's own GPS would.", 16, grey));
