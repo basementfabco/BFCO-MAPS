@@ -348,7 +348,7 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '5.2';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '5.3';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 27, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -1037,9 +1037,16 @@ function refreshChrome() {
   const open = trails.filter((t) => !t.closed).length, shut = trails.length - open;
   document.getElementById('trailcount').textContent = trails.length ? trails.length + ' trail pieces loaded' + (shut ? ' (' + shut + ' marked closed)' : '') : 'No trails loaded';
 }
+let wantMe = (DEF.startAt === undefined || DEF.startAt === 'me');     // jump to my position the first time it is known
 function dataChanged() {
   const here = me();
   if (here) addCrumb('me', here.lat, here.lon);
+  if (wantMe && here && !demoMode) {     // first fix since opening: go there, zoom in, and keep following
+    wantMe = false;
+    view.lat = here.lat; view.lon = here.lon; view.z = clampZ(14);
+    setFollow(true);
+    setStatus('Found you. The map is following your position.', 'ok');
+  }
   if (follow && here) { view.lat = here.lat; view.lon = here.lon; if (view.z < 11) view.z = 13; }
   renderList(); schedule();
   if (!document.getElementById('setup').hidden && currentTab === 'group') renderGroup(false);
@@ -1175,7 +1182,7 @@ const YESNO = [[true, 'Yes'], [false, 'No']];
 const DEFAULT_ROWS = [
   { head: 'Maps' },
   { key: 'map',        name: 'Map shown at start',            detail: 'Which map the Maps button opens with.',            start: 'last', opts: () => [['last', 'Last one used']].concat(MAPS.map((m) => [m.id, m.name])) },
-  { key: 'startAt',    name: 'Map opens at',                  detail: 'Your home area, or wherever you last had the map.', start: 'home', opts: () => [['home', 'Home area'], ['last', 'Where I left off']] },
+  { key: 'startAt',    name: 'Map opens at',                  detail: 'Where I am waits for GPS, then zooms to you and follows.', start: 'me', opts: () => [['me', 'Where I am'], ['home', 'Home area'], ['last', 'Where I left off']] },
   { action: 'home',    name: 'Home area',                     detail: () => DEF.home ? 'Set to a spot you chose.' : 'Rangeley, Maine (built in).', label: 'Use map on screen' },
   { key: 'follow',     name: 'Follow me when the radio connects', detail: 'Keeps the map centred on your sled.',          start: true,   opts: () => YESNO },
   { head: 'Buddies' },
@@ -1290,6 +1297,7 @@ const cancelHold = () => { clearTimeout(holdTimer); holdTimer = null; };
 const spread = () => { const p = [...fingers.values()]; return Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y); };
 const middle = () => { const p = [...fingers.values()]; return { x: (p[0].x + p[1].x) / 2, y: (p[0].y + p[1].y) / 2 }; };
 canvas.addEventListener('pointerdown', (e) => {
+  wantMe = false;
   fingers.set(e.pointerId, canvasPoint(e));
   try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
   if (fingers.size === 1) {
