@@ -5,6 +5,36 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#040506">
 <title>All apps</title>
+<script>/* LOOKBOOT-START */
+// The look (colours, lettering, corner shapes) is set before anything is drawn, so the screen never flashes the wrong one.
+(function () {
+  var FONTS = { blaze: 'Saira+Condensed:wght@600;700;800', ridgeline: 'Barlow+Condensed:ital,wght@0,600;0,700;1,600;1,700', flare: 'Rajdhani:wght@600;700' };
+  var NAMES = ['blaze', 'ridgeline', 'flare', 'timber', 'volt', 'stealth', 'daylight', 'classic'];
+  var BAR = { blaze: '#0B0907', ridgeline: '#05080D', flare: '#09090B', timber: '#060A07', volt: '#000000', stealth: '#000000', daylight: '#EEF0F2', classic: '#0B0F14' };
+  window.sledLook = function (name) {
+    if (NAMES.indexOf(name) < 0) name = 'blaze';
+    var h = document.documentElement;
+    h.setAttribute('data-look', name);
+    if (name === 'classic') h.removeAttribute('data-skin'); else h.setAttribute('data-skin', '2');
+    var old = document.getElementById('lookfont'); if (old) old.remove();
+    if (FONTS[name]) {            // lettering for this look; the screen's own lettering is used until it arrives, and whenever there is no internet
+      var l = document.createElement('link'); l.id = 'lookfont'; l.rel = 'stylesheet';
+      l.href = 'https://fonts.googleapis.com/css2?family=' + FONTS[name] + '&display=swap';
+      document.head.appendChild(l);
+    }
+    var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', BAR[name]);
+    return name;
+  };
+  var look = 'blaze';
+  try { var d = JSON.parse(localStorage.getItem('sled-defaults') || '{}'); if (d && d.look) look = d.look; } catch (e) {}
+  try { var q = new URLSearchParams(location.search).get('look'); if (q) look = q; } catch (e) {}
+  window.sledLookNow = window.sledLook(look);
+  window.addEventListener('storage', function (ev) {      // changed on another page of the app: follow it
+    if (ev.key !== 'sled-defaults') return;
+    try { var d2 = JSON.parse(ev.newValue || '{}'); if (d2 && d2.look && d2.look !== document.documentElement.getAttribute('data-look')) window.sledLookNow = window.sledLook(d2.look); } catch (e) {}
+  });
+})();
+/* LOOKBOOT-END */</script>
 <style>
   /* no text selection or pop-up menus from a long press: everything here is a button, not a document */
   html { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: pan-x pan-y; }
@@ -128,6 +158,38 @@
   #grid .card { grid-column: 1 / -1; }
   #pick.on { border-color: var(--blaze); color: var(--blaze); }
   @media (max-width: 700px), (orientation: portrait) { #grid { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; } .app img { width: 52px; height: 52px; } .app span { font-size: 14px; } }
+/* LOOKS-START */
+  /* ===== Looks: one set of colours, lettering and corner shapes per look. Chosen in Setup > Start-up > Look. ===== */
+  html { --onacc: #111; --rad: 12px; --rad-lg: 16px; --rad-chip: 14px; --cut: none; --cut-sm: none; --ital: normal; --dw: 700; }
+  html[data-look="blaze"] { --blaze: #FF6A13; --onacc: #170A02; --ink: #0B0907; --surface: #171310; --raised: #241D17; --line: #3D332A; --hair: rgba(255,236,220,0.14);
+    --snow: #FBF6F1; --frost: #C2B5A8; --panel: rgba(20,17,14,0.93); --solid: #100D0A;
+    --display: "Saira Condensed", "sans-serif-condensed", "Roboto Condensed", "Avenir Next Condensed", "Arial Narrow", system-ui, sans-serif;
+    --rad: 0px; --rad-lg: 0px; --rad-chip: 0px;
+    --cut: polygon(13px 0, 100% 0, 100% calc(100% - 13px), calc(100% - 13px) 100%, 0 100%, 0 13px);
+    --cut-sm: polygon(9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%, 0 9px); }
+  html[data-look="ridgeline"] { --blaze: #35C6FF; --onacc: #04121C; --ink: #05080D; --surface: #0C131C; --raised: #152130; --line: #26384A; --hair: rgba(200,230,255,0.15);
+    --snow: #F2F7FB; --frost: #A9B7C4; --panel: rgba(8,14,22,0.93); --solid: #070B11;
+    --display: "Barlow Condensed", "sans-serif-condensed", "Roboto Condensed", "Avenir Next Condensed", "Arial Narrow", system-ui, sans-serif;
+    --rad: 4px; --rad-lg: 8px; --rad-chip: 4px; --ital: italic;
+    --cut: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+    --cut-sm: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%); }
+  html[data-look="flare"] { --blaze: #FF3B4A; --onacc: #FFFFFF; --ink: #09090B; --surface: #131316; --raised: #1F1F24; --line: #36363D; --hair: rgba(255,255,255,0.16);
+    --snow: #FFFFFF; --frost: #B4B4BC; --panel: rgba(14,14,17,0.94); --solid: #0D0D10;
+    --display: "Rajdhani", "sans-serif-condensed", "Roboto Condensed", "Avenir Next Condensed", "Arial Narrow", system-ui, sans-serif;
+    --rad: 999px; --rad-lg: 26px; --rad-chip: 999px; }
+  html[data-look="timber"] { --blaze: #8BD450; --onacc: #0B1A04; --ink: #060A07; --surface: #0E1611; --raised: #18241B; --line: #2B3D30; --hair: rgba(220,255,225,0.13);
+    --snow: #F1F7F1; --frost: #A9BBAD; --panel: rgba(9,16,11,0.93); --solid: #080D09;
+    --rad: 18px; --rad-lg: 22px; --rad-chip: 18px; }
+  html[data-look="volt"] { --blaze: #E4FF3A; --onacc: #121500; --ink: #000000; --surface: #0D0E0A; --raised: #1A1C12; --line: #3A3D26; --hair: rgba(240,255,170,0.18);
+    --snow: #FFFFFF; --frost: #C3C7AE; --panel: rgba(4,5,2,0.95); --solid: #060703;
+    --rad: 2px; --rad-lg: 2px; --rad-chip: 2px; --dw: 800; }
+  html[data-look="stealth"] { --blaze: #F3F4F5; --onacc: #050607; --ink: #000000; --surface: #0B0C0D; --raised: #17191B; --line: #34383C; --hair: rgba(255,255,255,0.2);
+    --snow: #F3F4F5; --frost: #8F979D; --panel: rgba(0,0,0,0.9); --solid: #040506;
+    --rad: 8px; --rad-lg: 10px; --rad-chip: 8px; --dw: 600; }
+  html[data-look="daylight"] { --blaze: #C2410C; --onacc: #FFFFFF; --ink: #EEF0F2; --surface: #FFFFFF; --raised: #E3E7EA; --line: #B9C0C6; --hair: rgba(10,20,30,0.16);
+    --snow: #0E1318; --frost: #4B5660; --panel: rgba(255,255,255,0.95); --solid: #F4F5F6; --ok: #15803D; --warn: #A65A00; --bad: #B42318;
+    --rad: 12px; --rad-lg: 16px; --rad-chip: 14px; }
+  /* LOOKS-END */
 </style>
 </head>
 <body>

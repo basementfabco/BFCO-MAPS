@@ -2,7 +2,7 @@
 // Map pictures and trails are saved separately by the app, not here.
 // The saved copy is shown at once and a fresh copy is fetched quietly for next time,
 // so a weak signal never holds up opening the app. An update shows the second time the app is opened.
-const CACHE = 'buddy-map-v47';
+const CACHE = 'buddy-map-v49';
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png'])).then(() => self.skipWaiting()));
 });
@@ -14,6 +14,13 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
   const u = new URL(e.request.url);
+  if (u.hostname === 'fonts.googleapis.com' || u.hostname === 'fonts.gstatic.com') {     // lettering for the chosen look: keep it once fetched, so it also shows with no signal
+    e.respondWith(caches.match(e.request.url).then((hit) => hit || fetch(e.request).then((res) => {
+      if (res && (res.ok || res.type === 'opaque')) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(e.request.url, copy)).catch(() => {}); }
+      return res;
+    })));
+    return;
+  }
   if (u.origin !== self.location.origin) return;
   const plain = u.origin + u.pathname;                       // one saved copy per page, whatever follows the "?"
   const fresh = () => fetch(e.request).then((res) => {

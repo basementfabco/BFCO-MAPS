@@ -11,6 +11,36 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <meta name="mobile-web-app-capable" content="yes">
+<script>/* LOOKBOOT-START */
+// The look (colours, lettering, corner shapes) is set before anything is drawn, so the screen never flashes the wrong one.
+(function () {
+  var FONTS = { blaze: 'Saira+Condensed:wght@600;700;800', ridgeline: 'Barlow+Condensed:ital,wght@0,600;0,700;1,600;1,700', flare: 'Rajdhani:wght@600;700' };
+  var NAMES = ['blaze', 'ridgeline', 'flare', 'timber', 'volt', 'stealth', 'daylight', 'classic'];
+  var BAR = { blaze: '#0B0907', ridgeline: '#05080D', flare: '#09090B', timber: '#060A07', volt: '#000000', stealth: '#000000', daylight: '#EEF0F2', classic: '#0B0F14' };
+  window.sledLook = function (name) {
+    if (NAMES.indexOf(name) < 0) name = 'blaze';
+    var h = document.documentElement;
+    h.setAttribute('data-look', name);
+    if (name === 'classic') h.removeAttribute('data-skin'); else h.setAttribute('data-skin', '2');
+    var old = document.getElementById('lookfont'); if (old) old.remove();
+    if (FONTS[name]) {            // lettering for this look; the screen's own lettering is used until it arrives, and whenever there is no internet
+      var l = document.createElement('link'); l.id = 'lookfont'; l.rel = 'stylesheet';
+      l.href = 'https://fonts.googleapis.com/css2?family=' + FONTS[name] + '&display=swap';
+      document.head.appendChild(l);
+    }
+    var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', BAR[name]);
+    return name;
+  };
+  var look = 'blaze';
+  try { var d = JSON.parse(localStorage.getItem('sled-defaults') || '{}'); if (d && d.look) look = d.look; } catch (e) {}
+  try { var q = new URLSearchParams(location.search).get('look'); if (q) look = q; } catch (e) {}
+  window.sledLookNow = window.sledLook(look);
+  window.addEventListener('storage', function (ev) {      // changed on another page of the app: follow it
+    if (ev.key !== 'sled-defaults') return;
+    try { var d2 = JSON.parse(ev.newValue || '{}'); if (d2 && d2.look && d2.look !== document.documentElement.getAttribute('data-look')) window.sledLookNow = window.sledLook(d2.look); } catch (e) {}
+  });
+})();
+/* LOOKBOOT-END */</script>
 <style>
   /* no text selection or pop-up menus from a long press: everything here is a button, not a document */
   html { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: pan-x pan-y; }
@@ -339,6 +369,174 @@
     #driders { flex-direction: column; } .drider b { font-size: 27px; } #dbtns { flex-wrap: wrap; } #dbtns .btn { flex: 1 1 40%; min-height: 62px; font-size: 18px; } #dguide { padding: 6px 10px; gap: 8px; } #dgarrow { width: 38px; height: 38px; } #dguide b { font-size: 28px; } #dhead b { font-size: 30px; } #dneedle { width: 46px; height: 46px; }
     #dstats b { white-space: nowrap; font-size: 24px; }
   }
+  .iconpick { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; } .iconpick[hidden] { display: none; }
+  .iconpick button { height: 76px; border-radius: 12px; background: var(--raised); border: 1px solid var(--line); font-size: 36px; color: var(--snow); } .iconpick button.on { border-color: var(--blaze); background: rgba(255,138,31,0.18); } .iconpick button.none { font-size: 16px; font-weight: 700; }
+/* LOOKS-START */
+  /* ===== Looks: one set of colours, lettering and corner shapes per look. Chosen in Setup > Start-up > Look. ===== */
+  html { --onacc: #111; --rad: 12px; --rad-lg: 16px; --rad-chip: 14px; --cut: none; --cut-sm: none; --ital: normal; --dw: 700; }
+  html[data-look="blaze"] { --blaze: #FF6A13; --onacc: #170A02; --ink: #0B0907; --surface: #171310; --raised: #241D17; --line: #3D332A; --hair: rgba(255,236,220,0.14);
+    --snow: #FBF6F1; --frost: #C2B5A8; --panel: rgba(20,17,14,0.93); --solid: #100D0A;
+    --display: "Saira Condensed", "sans-serif-condensed", "Roboto Condensed", "Avenir Next Condensed", "Arial Narrow", system-ui, sans-serif;
+    --rad: 0px; --rad-lg: 0px; --rad-chip: 0px;
+    --cut: polygon(13px 0, 100% 0, 100% calc(100% - 13px), calc(100% - 13px) 100%, 0 100%, 0 13px);
+    --cut-sm: polygon(9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%, 0 9px); }
+  html[data-look="ridgeline"] { --blaze: #35C6FF; --onacc: #04121C; --ink: #05080D; --surface: #0C131C; --raised: #152130; --line: #26384A; --hair: rgba(200,230,255,0.15);
+    --snow: #F2F7FB; --frost: #A9B7C4; --panel: rgba(8,14,22,0.93); --solid: #070B11;
+    --display: "Barlow Condensed", "sans-serif-condensed", "Roboto Condensed", "Avenir Next Condensed", "Arial Narrow", system-ui, sans-serif;
+    --rad: 4px; --rad-lg: 8px; --rad-chip: 4px; --ital: italic;
+    --cut: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+    --cut-sm: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%); }
+  html[data-look="flare"] { --blaze: #FF3B4A; --onacc: #FFFFFF; --ink: #09090B; --surface: #131316; --raised: #1F1F24; --line: #36363D; --hair: rgba(255,255,255,0.16);
+    --snow: #FFFFFF; --frost: #B4B4BC; --panel: rgba(14,14,17,0.94); --solid: #0D0D10;
+    --display: "Rajdhani", "sans-serif-condensed", "Roboto Condensed", "Avenir Next Condensed", "Arial Narrow", system-ui, sans-serif;
+    --rad: 999px; --rad-lg: 26px; --rad-chip: 999px; }
+  html[data-look="timber"] { --blaze: #8BD450; --onacc: #0B1A04; --ink: #060A07; --surface: #0E1611; --raised: #18241B; --line: #2B3D30; --hair: rgba(220,255,225,0.13);
+    --snow: #F1F7F1; --frost: #A9BBAD; --panel: rgba(9,16,11,0.93); --solid: #080D09;
+    --rad: 18px; --rad-lg: 22px; --rad-chip: 18px; }
+  html[data-look="volt"] { --blaze: #E4FF3A; --onacc: #121500; --ink: #000000; --surface: #0D0E0A; --raised: #1A1C12; --line: #3A3D26; --hair: rgba(240,255,170,0.18);
+    --snow: #FFFFFF; --frost: #C3C7AE; --panel: rgba(4,5,2,0.95); --solid: #060703;
+    --rad: 2px; --rad-lg: 2px; --rad-chip: 2px; --dw: 800; }
+  html[data-look="stealth"] { --blaze: #F3F4F5; --onacc: #050607; --ink: #000000; --surface: #0B0C0D; --raised: #17191B; --line: #34383C; --hair: rgba(255,255,255,0.2);
+    --snow: #F3F4F5; --frost: #8F979D; --panel: rgba(0,0,0,0.9); --solid: #040506;
+    --rad: 8px; --rad-lg: 10px; --rad-chip: 8px; --dw: 600; }
+  html[data-look="daylight"] { --blaze: #C2410C; --onacc: #FFFFFF; --ink: #EEF0F2; --surface: #FFFFFF; --raised: #E3E7EA; --line: #B9C0C6; --hair: rgba(10,20,30,0.16);
+    --snow: #0E1318; --frost: #4B5660; --panel: rgba(255,255,255,0.95); --solid: #F4F5F6; --ok: #15803D; --warn: #A65A00; --bad: #B42318;
+    --rad: 12px; --rad-lg: 16px; --rad-chip: 14px; }
+  /* ===== New layout (every look except Classic): the map fills the screen and the controls float on it ===== */
+  #dtape, #dgauge, .rbl2, #lookpick:empty { display: none; }
+  html[data-skin] body { font-family: var(--body); }
+  html[data-skin] #vignette { background: linear-gradient(180deg, rgba(0,0,0,0.42) 0, rgba(0,0,0,0) 104px), linear-gradient(0deg, rgba(0,0,0,0.5) 0, rgba(0,0,0,0) 116px); }
+  html[data-skin] #topbar, html[data-skin] #zoom { background: none; border: 0; box-shadow: none; overflow: visible; border-radius: 0; gap: 8px; }
+  html[data-skin] #topbar > :not([hidden]) ~ * { border-left: 1px solid var(--hair); }
+  html[data-skin] #zoom > * + * { border-top: 1px solid var(--hair); }
+  html[data-skin] .rb, html[data-skin] #pill { height: 58px; background: var(--panel); border: 1px solid var(--hair); border-radius: var(--rad); clip-path: var(--cut-sm); color: var(--snow); }
+  html[data-skin] .rb { width: 58px; } html[data-skin] .rb svg { width: 26px; height: 26px; stroke-width: 2; }
+  html[data-skin] #menu, html[data-skin] #dashbtn { width: auto; padding: 0 18px 0 15px; }
+  html[data-skin] .rblabel { font-family: var(--display); font-style: var(--ital); font-size: 21px; font-weight: var(--dw); }
+  html[data-skin] #pill { padding: 0 20px 0 16px; font-family: var(--display); font-style: var(--ital); font-size: 20px; font-weight: 600; }
+  html[data-skin] .rb:active, html[data-skin] #pill:active { background: var(--raised); }
+  html[data-skin] .rb.on { background: var(--blaze); color: var(--onacc); border-color: transparent; box-shadow: none; }
+  html[data-skin] #dot.wait { background: var(--warn); } html[data-skin] #dot.live { background: var(--ok); }
+  /* Message and Pin: the two things you reach for most, big and in the corner */
+  html[data-skin] .rbl2 { display: inline; font-family: var(--display); font-style: var(--ital); font-size: 25px; font-weight: var(--dw); }
+  html[data-skin] #msg, html[data-skin] #pin { position: fixed; bottom: max(14px, env(safe-area-inset-bottom)); z-index: 5; height: 68px; gap: 10px; padding: 0 12px; clip-path: var(--cut); }
+  html[data-skin] #msg { right: max(14px, env(safe-area-inset-right)); width: 182px; background: var(--blaze); color: var(--onacc); border-color: transparent; }
+  html[data-skin] #pin { right: calc(max(14px, env(safe-area-inset-right)) + 190px); width: 122px; }
+  html[data-skin] #msg:active { filter: brightness(0.88); background: var(--blaze); }
+  html[data-skin] #msg svg, html[data-skin] #pin svg { width: 28px; height: 28px; flex-shrink: 0; }
+  html[data-skin] #msgbadge { right: auto; left: 8px; top: 8px; background: var(--onacc); color: var(--blaze); }
+  /* riders: slim chips */
+  html[data-skin] #list { right: 336px; gap: 8px; padding: 0 4px 14px 14px; align-items: flex-end; }
+  html[data-skin] .rider { min-width: 0; max-width: 330px; height: 58px; padding: 0 16px 0 7px; gap: 10px; background: var(--panel); border: 1px solid var(--hair); border-radius: var(--rad-chip); clip-path: var(--cut-sm); box-shadow: none; }
+  html[data-skin] .rider:active { background: var(--raised); }
+  html[data-skin] .badge { width: 42px; height: 42px; border-width: 3px; background: var(--ink); color: var(--snow); font-size: 13px; }
+  html[data-skin] .name { font-family: var(--display); font-style: var(--ital); font-size: 21px; font-weight: var(--dw); line-height: 1.05; max-width: 150px; }
+  html[data-skin] .sub { font-size: 13px; line-height: 1.1; }
+  html[data-skin] .dist { font-family: var(--display); font-style: var(--ital); font-size: 25px; font-weight: var(--dw); gap: 6px; } html[data-skin] .dist svg { width: 22px; height: 22px; }
+  html[data-skin] .rider.hint { height: auto; min-height: 58px; max-width: 520px; padding: 8px 18px; } html[data-skin] .hint .name { font-family: var(--body); font-style: normal; font-size: 16px; font-weight: 500; max-width: none; }
+  html[data-skin] #credit { bottom: 90px; }
+  /* notes, guidance, banners */
+  :where(html[data-skin]) #status { top: 84px; }
+  html[data-skin] #status { background: var(--surface); border: 1px solid var(--line); border-radius: var(--rad-lg); color: var(--snow); }
+  html[data-skin] #status.bad { color: var(--bad); }
+  html[data-skin] #guidebar { top: 80px; background: var(--blaze); color: var(--onacc); border: 0; border-radius: var(--rad-chip); clip-path: var(--cut-sm); padding: 8px 10px 8px 16px; }
+  html[data-skin] #guidearrow { color: var(--onacc); width: 46px; height: 46px; }
+  html[data-skin] #guidedist { font-style: var(--ital); font-weight: var(--dw); } html[data-skin] #guidename { color: var(--onacc); opacity: 0.82; font-weight: 600; }
+  html[data-skin] #guidestop { background: rgba(0,0,0,0.24); border: 0; color: inherit; border-radius: var(--rad-chip); min-height: 50px; }
+  :where(html[data-skin]) #app:has(#guidebar:not([hidden])) #status { top: 156px; }
+  :where(html[data-skin]) #app:has(#setup:not([hidden])) #status, :where(html[data-skin]) #app:has(#wpbox:not([hidden])) #status, :where(html[data-skin]) #app:has(#msgbox:not([hidden])) #status { top: auto; bottom: 22px; }
+  :where(html[data-skin]) #app:has(#dash:not([hidden])) #status { top: auto; bottom: 100px; }
+  html[data-skin] #msgbanner { background: var(--surface); border-radius: var(--rad-lg); }
+  html[data-skin] #msgbtext { font-style: var(--ital); }
+  html[data-skin] #alerttext { color: #F3F4F5; }
+  /* sheets and Setup */
+  html[data-skin] #setupbox, html[data-skin] #wpcard, html[data-skin] #rcard, html[data-skin] #mecard, html[data-skin] #radiocardbox, html[data-skin] #msgcard, html[data-skin] #welcard { border-radius: var(--rad-lg); }
+  html[data-skin] .btn, html[data-skin] .tab, html[data-skin] .sechead, html[data-skin] #closeSetup, html[data-skin] #msgquick button, html[data-skin] #regionpick button { border-radius: min(var(--rad), 34px); clip-path: var(--cut-sm); }
+  html[data-skin] .card, html[data-skin] .pick, html[data-skin] .grow, html[data-skin] .tog, html[data-skin] .wpicon, html[data-skin] .iconpick button, html[data-skin] #mestats div, html[data-skin] .msgrow { border-radius: min(var(--rad), 18px); }
+  html[data-skin] .grow input, html[data-skin] #wpname, html[data-skin] .ridein, html[data-skin] #msgtext, html[data-skin] #msglines { border-radius: min(var(--rad), 14px); }
+  html[data-skin] .btn { font-family: var(--display); font-style: var(--ital); font-weight: var(--dw); letter-spacing: 0.01em; }
+  html[data-skin] #setup .btn, html[data-skin] #radiocardbox .btn { font-size: 22px; } html[data-skin] #rcard .btn, html[data-skin] #mecard .btn, html[data-skin] #wpcard .btn { font-size: 21px; }
+  html[data-skin] .btn.go, html[data-skin] #closeSetup { background: var(--blaze); color: var(--onacc); }
+  html[data-skin] .btn.go:active { background: var(--blaze); filter: brightness(0.88); }
+  html[data-skin] #closeSetup, html[data-skin] .tab { font-family: var(--display); font-style: var(--ital); font-weight: var(--dw); }
+  html[data-skin] .tab { font-size: 24px; } html[data-skin] #closeSetup { font-size: 24px; }
+  html[data-skin] .tab.on { background: var(--raised); box-shadow: inset 4px 0 0 var(--blaze); }
+  html[data-skin] .sechead, html[data-skin] .cardbig, html[data-skin] .pane h2, html[data-skin] #alerthead, html[data-skin] #msgquick button, html[data-skin] #mestats b { font-style: var(--ital); font-weight: var(--dw); }
+  html[data-skin] .sechead { padding: 0 24px; }
+  html[data-skin] #msgquick button:active { background: var(--blaze); color: var(--onacc); }
+  html[data-skin] #msgquick button.help { color: var(--bad); }
+  html[data-skin] #regionpick button.on, html[data-skin] .iconpick button.on { background: var(--raised); border-color: var(--blaze); box-shadow: inset 0 0 0 2px var(--blaze); color: var(--snow); }
+  html[data-skin] #msgbadge, html[data-skin] #dmsgn { font-family: var(--body); }
+  html[data-skin] #dmsgn { background: var(--blaze); color: var(--onacc); }
+  html[data-skin] #homebar { border-radius: var(--rad-lg); }
+  /* the look picker */
+  #lookpick { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
+  .lookcard { display: flex; align-items: center; gap: 14px; min-height: 92px; padding: 10px 14px 10px 10px; text-align: left; border-radius: min(var(--rad), 18px); background: var(--surface); border: 1px solid var(--line); color: var(--snow); }
+  .lookcard.on { border-color: var(--blaze); box-shadow: inset 0 0 0 2px var(--blaze); background: var(--raised); }
+  .lookprev { position: relative; width: 92px; height: 70px; flex-shrink: 0; background: var(--li); border: 1px solid rgba(128,128,128,0.45); border-radius: 8px; overflow: hidden; }
+  .lookprev i { position: absolute; left: 10px; top: 10px; width: 30px; height: 16px; background: var(--lp); border-radius: var(--lr); clip-path: var(--lc); }
+  .lookprev b { position: absolute; right: 10px; bottom: 10px; width: 50px; height: 24px; background: var(--la); border-radius: var(--lr); clip-path: var(--lc); }
+  .lookprev u { position: absolute; left: 10px; bottom: 14px; width: 20px; height: 4px; background: var(--lt); border-radius: 2px; }
+  .lookcard .pname { font-size: 21px; font-weight: 700; } .lookcard .pdetail { font-size: 14.5px; color: var(--frost); line-height: 1.3; }
+  /* ===== Dash: a real gauge ===== */
+  html[data-skin] #dash { background: var(--ink); padding: 12px 20px 14px; gap: 10px 26px; grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr); grid-template-rows: 52px minmax(0, 1fr) auto auto auto;
+    grid-template-areas: "tape tape" "speed stats" "speed guide" "riders riders" "btns btns"; }
+  html[data-skin] #dhead, html[data-skin] #dmph, html[data-skin] #dspeed > span { display: none; }
+  html[data-skin] #dtape { display: block; grid-area: tape; position: relative; overflow: hidden; border-bottom: 1px solid var(--hair);
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 18%, #000 82%, transparent 100%); mask-image: linear-gradient(90deg, transparent 0, #000 18%, #000 82%, transparent 100%); }
+  #dtapein { position: absolute; left: 0; top: 0; height: 100%; width: 4320px; transition: transform 0.35s linear; will-change: transform; }
+  #dtapein span { position: absolute; top: 2px; width: 60px; margin-left: -30px; text-align: center; font-family: var(--display); font-style: var(--ital); font-size: 27px; font-weight: var(--dw); line-height: 1; color: var(--frost); }
+  #dtapein span.c { color: var(--snow); font-size: 31px; top: 0; }
+  #dtapein i { position: absolute; bottom: 0; width: 2px; margin-left: -1px; height: 9px; background: var(--line); } #dtapein i.c { height: 15px; background: var(--frost); }
+  #dtapemark { position: absolute; left: 50%; bottom: 0; width: 0; height: 0; margin-left: -9px; border-left: 9px solid transparent; border-right: 9px solid transparent; border-bottom: 13px solid var(--blaze); }
+  html[data-skin] #dspeed { position: relative; min-height: 0; min-width: 0; }
+  html[data-skin] #dgauge { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
+  #dgauge text { font-family: var(--display); font-style: var(--ital); fill: var(--snow); font-variant-numeric: tabular-nums; }
+  #dgtrack { stroke: var(--raised); } #dgarc { stroke: var(--blaze); transition: stroke-dasharray 0.5s ease-out; }
+  #dgticks line { stroke: var(--frost); stroke-width: 1.4; } #dgticks line.c { stroke: var(--snow); stroke-width: 2.2; } #dgticks text { font-size: 10.5px; font-weight: 600; fill: var(--frost); font-style: normal; }
+  #dgnum { font-size: 74px; font-weight: var(--dw); letter-spacing: -1px; } #dgunit { font-size: 15px; font-weight: 600; fill: var(--frost) !important; font-style: normal !important; } #dghead { font-size: 17px; font-weight: 700; fill: var(--blaze) !important; }
+  html[data-skin] #dstats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; align-content: center; }
+  html[data-skin] #dstats div { background: none; border: 0; border-radius: 0; padding: 12px 6px 12px 18px; border-left: 1px solid var(--hair); min-width: 0; }
+  html[data-skin] #dstats div:nth-child(3n+1) { border-left: 0; padding-left: 4px; } html[data-skin] #dstats div:nth-child(n+4) { border-top: 1px solid var(--hair); }
+  html[data-skin] #dstats b { font-style: var(--ital); font-weight: var(--dw); font-size: 36px; white-space: nowrap; overflow: hidden; text-overflow: clip; } html[data-skin] #dstats span { font-size: 15px; white-space: nowrap; }
+  html[data-skin] #dguide { grid-area: guide; justify-self: stretch; background: var(--blaze); color: var(--onacc); border: 0; border-radius: var(--rad-chip); clip-path: var(--cut-sm); padding: 8px 18px; }
+  html[data-skin] #dgarrow { color: var(--onacc); } html[data-skin] #dguide span { color: var(--onacc); opacity: 0.82; font-weight: 600; } html[data-skin] #dguide b { font-style: var(--ital); font-weight: var(--dw); }
+  html[data-skin] .drider { background: none; border: 1px solid var(--hair); border-radius: var(--rad-chip); padding: 8px 16px; min-height: 64px; }
+  html[data-skin] .drider b { font-style: var(--ital); font-weight: var(--dw); } html[data-skin] .dnone { border-radius: var(--rad-chip); }
+  html[data-skin] #dbtns .btn { min-height: 70px; font-size: 25px; clip-path: var(--cut); }
+  @media (max-width: 700px), (orientation: portrait) {
+    html[data-skin] #topbar { gap: 6px; } html[data-skin] #zoom { gap: 6px; }
+    html[data-skin] .rb, html[data-skin] #pill { height: 48px; } html[data-skin] .rb { width: 48px; } html[data-skin] .rb svg { width: 22px; height: 22px; }
+    html[data-skin] #menu { padding: 0 12px 0 10px; } html[data-skin] #dashbtn { padding: 0 12px; } html[data-skin] .rblabel { font-size: 17px; }
+    html[data-skin] #pill { padding: 0 13px 0 11px; font-size: 16px; }
+    html[data-skin] #list { right: 0; padding: 0 8px max(8px, env(safe-area-inset-bottom)); gap: 6px; }
+    html[data-skin] .rider { height: 52px; padding: 0 13px 0 6px; } html[data-skin] .badge { width: 38px; height: 38px; } html[data-skin] .name { font-size: 18px; max-width: 120px; } html[data-skin] .dist { font-size: 21px; }
+    html[data-skin] .rider.hint { min-height: 52px; }
+    html[data-skin] #msg, html[data-skin] #pin { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 62px); height: 58px; }
+    html[data-skin] #msg { right: max(8px, env(safe-area-inset-right)); width: 150px; } html[data-skin] #pin { right: calc(max(8px, env(safe-area-inset-right)) + 156px); width: 100px; }
+    html[data-skin] .rbl2 { font-size: 21px; } html[data-skin] #msg svg, html[data-skin] #pin svg { width: 24px; height: 24px; }
+    html[data-skin] #credit { bottom: 134px; }
+    :where(html[data-skin]) #status { top: 66px; } html[data-skin] #guidebar { top: 64px; } :where(html[data-skin]) #app:has(#guidebar:not([hidden])) #status { top: 132px; }
+    :where(html[data-skin]) #app:has(#setup:not([hidden])) #status, :where(html[data-skin]) #app:has(#wpbox:not([hidden])) #status, :where(html[data-skin]) #app:has(#msgbox:not([hidden])) #status { top: auto; bottom: 22px; }
+    :where(html[data-skin]) #app:has(#dash:not([hidden])) #status { top: auto; bottom: 100px; }
+    html[data-skin] #setupbox, html[data-skin] #msgcard, html[data-skin] #radiocardbox { border-radius: 0; }
+    html[data-skin] .tab { font-size: 15px; clip-path: none; border-radius: min(var(--rad), 12px); } html[data-skin] .tab.on { box-shadow: inset 0 -3px 0 var(--blaze); }
+    html[data-skin] #closeSetup { font-size: 19px; } html[data-skin] #setup .btn, html[data-skin] #radiocardbox .btn { font-size: 19px; }
+    html[data-skin] #dash { padding: max(10px, env(safe-area-inset-top)) 12px 12px; gap: 8px; grid-template-columns: minmax(0, 1fr); grid-template-rows: 46px minmax(170px, 1fr) auto auto auto auto;
+      grid-template-areas: "tape" "speed" "guide" "stats" "riders" "btns"; }
+    html[data-skin] #dstats b { font-size: 27px; } html[data-skin] #dstats span { font-size: 13px; } html[data-skin] #dstats div { padding: 7px 4px 7px 12px; }
+    html[data-skin] #dbtns .btn { min-height: 60px; font-size: 20px; } #dtapein span { font-size: 23px; } #dtapein span.c { font-size: 26px; }
+    #lookpick { grid-template-columns: 1fr; }
+  }
+  /* Daylight: dark words on light panels, for bright sun */
+  html[data-look="daylight"] #setup, html[data-look="daylight"] #wpbox, html[data-look="daylight"] #rbox, html[data-look="daylight"] #mebox, html[data-look="daylight"] #msgbox, html[data-look="daylight"] #radiobox, html[data-look="daylight"] #welcome { background: rgba(20,28,36,0.5); }
+  html[data-look="daylight"] #tabs { background: var(--raised); }
+  html[data-look="daylight"] .drider svg { filter: drop-shadow(0 0 1.5px rgba(0,0,0,0.8)); } html[data-look="daylight"] .badge { box-shadow: 0 0 0 1px rgba(0,0,0,0.4); }
+  html[data-look="daylight"] .rb, html[data-look="daylight"] #pill, html[data-look="daylight"] .rider { box-shadow: 0 2px 10px rgba(0,0,0,0.25); }
+  html[data-look="daylight"] .tog.on { background: rgba(21,128,61,0.12); border-color: var(--ok); }
+  html[data-look="daylight"] #dot { background: #8A939A; }
+  html[data-look="stealth"] .rb.on, html[data-look="stealth"] #msg { background: var(--snow); }
+  /* LOOKS-END */
 </style>
 </head>
 <body>
@@ -356,8 +554,8 @@
     <button id="zout" class="rb" aria-label="Zoom out"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
     <button id="ctr" class="rb" aria-label="Follow me"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v4M12 17.500v4M2.500 12h4M17.500 12h4"/></svg></button>
     <button id="fit" class="rb" aria-label="Show whole group"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 19.500c.5-3.300 2.900-5 6-5s5.500 1.700 6 5"/><circle cx="17.500" cy="9" r="2.300"/><path d="M17.500 14.500c2 0 3.400 1.200 3.800 3.300"/></svg></button>
-    <button id="pin" class="rb" aria-label="Drop a pin where I am"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.200 7-11.500A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21z"/><path d="M12 6.500v6M9 9.500h6"/></svg></button>
-    <button id="msg" class="rb" aria-label="Messages"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg><span id="msgbadge" hidden></span></button>
+    <button id="pin" class="rb" aria-label="Drop a pin where I am"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.200 7-11.500A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21z"/><path d="M12 6.500v6M9 9.500h6"/></svg><span class="rbl2">Pin</span></button>
+    <button id="msg" class="rb" aria-label="Messages"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg><span class="rbl2">Message</span><span id="msgbadge" hidden></span></button>
     <button id="layer" class="rb" aria-label="Choose map"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5 9-5z"/><path d="m3 13 9 5 9-5"/></svg></button>
   </div>
   <div id="status" hidden></div>
@@ -408,11 +606,13 @@
       <div class="small" id="rinfo"></div>
       <div class="row"><button id="rguide" class="btn go">Guide me to them</button><button id="rgo" class="btn">Center the map on them</button><button id="rmsg" class="btn">Message the group</button></div>
       <div class="row"><button id="rpin" class="btn">Drop a pin where they are</button><button id="rtrail" class="btn"></button></div>
-      <div class="row"><button id="rname" class="btn">Change name or color</button><button id="rclose" class="btn">Close</button></div>
+      <div class="row"><button id="ricon" class="btn">Change icon</button><button id="rname" class="btn">Change name or color</button><button id="rclose" class="btn">Close</button></div>
+      <div class="iconpick" id="ricons" hidden></div>
     </div>
   </div>
   <div id="dash" hidden>
-    <div id="dspeed"><b id="dmph">0</b><span>mph</span></div>
+    <div id="dtape" aria-hidden="true"><div id="dtapein"></div><div id="dtapemark"></div></div>
+    <div id="dspeed"><svg id="dgauge" aria-hidden="true" viewBox="0 0 200 200"><circle id="dgtrack" cx="100" cy="100" r="88" fill="none" stroke-width="9" pathLength="360" stroke-dasharray="270 360" transform="rotate(135 100 100)"/><circle id="dgarc" cx="100" cy="100" r="88" fill="none" stroke-width="9" pathLength="360" stroke-dasharray="0 360" transform="rotate(135 100 100)"/><g id="dgticks"></g><text id="dgnum" x="100" y="122" text-anchor="middle">0</text><text id="dgunit" x="100" y="142" text-anchor="middle">mph</text><text id="dghead" x="100" y="176" text-anchor="middle"></text></svg><b id="dmph">0</b><span>mph</span></div>
     <div id="dhead"><svg id="dneedle" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 17 12H7z" fill="#FF5A4D"/><path d="M12 22 7 12h10z" fill="#F3F4F5"/></svg><div><b id="dcompass">--</b><span id="ddeg">heading</span></div></div>
     <div id="dguide" hidden><svg id="dgarrow" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 20 21l-8-4.500L4 21z"/></svg><div><b id="dgdist"></b><span id="dgname"></span></div></div>
     <div id="dstats">
@@ -434,7 +634,8 @@
       <div class="cardbig" id="metitle">My ride</div>
       <div id="mestats"></div>
       <div class="row"><button id="meback" class="btn go">Take me back the way I came</button><button id="mehome" class="btn">Guide me to my home area</button></div>
-      <div class="row"><button id="meend" class="btn">End this ride and save it</button><button id="meclose" class="btn">Close</button></div>
+      <div class="row"><button id="meicon" class="btn">Change my icon</button><button id="meend" class="btn">End this ride and save it</button><button id="meclose" class="btn">Close</button></div>
+      <div class="iconpick" id="meicons" hidden></div>
     </div>
   </div>
   <div id="radiobox" hidden>
@@ -530,6 +731,11 @@
           <div id="crumblist" style="display: flex; flex-direction: column; gap: 10px"></div>
           <div class="row"><button id="crumbrec" class="btn">Recording: on</button><button id="crumbshare" class="btn">Send my track to the group</button><button id="crumbclear" class="btn warn">Erase all breadcrumbs</button></div>
         </section>
+        <section class="pane" data-pane="look" hidden>
+          <h2>Look</h2>
+          <p>Colors, lettering and button shapes. Tap one to try it. It changes right away, on the home screen too.</p>
+          <div id="lookpick"></div>
+        </section>
         <section class="pane" data-pane="defaults" hidden>
           <h2>Start-up choices</h2>
           <p>Tap a button to step through its choices.</p>
@@ -546,7 +752,7 @@
           <h2>About and help</h2>
           <div class="card">
             <div class="small"><b>Help and support</b><br><span id="supportline"></span></div>
-            <div class="small" style="margin-top: 10px"><b>Your privacy</b><br>Your position, your group, your trails and your waypoints stay on this screen and on your radios. Nothing is sent to us, with one exception you switch on yourself: if you join a Phone group, your name, position, messages and pins pass through the BFCO ride service so that group can see them, and are deleted within a day. Map pictures and trails are fetched from the public map services below, which see the area being asked for, as any map website does.</div>
+            <div class="small" style="margin-top: 10px"><b>Your privacy</b><br>Your position, your group, your trails and your waypoints stay on this screen and on your radios. Nothing is sent to us, with one exception you switch on yourself: if you join a Phone group, your name, position, messages and pins pass through the BFCO ride service so that group can see them, and are deleted within a day. The lettering for some looks is fetched once from Google Fonts and then kept on this screen. Map pictures and trails are fetched from the public map services below, which see the area being asked for, as any map website does.</div>
             <div class="small" style="margin-top: 10px"><b>Map and trail credits</b><br>Topo, satellite, terrain and lidar: U.S. Geological Survey, The National Map and 3D Elevation Program. High-detail aerial: USDA NAIP. New Hampshire aerial: NH GRANIT (not for legal use). Maine aerial: Maine GeoLibrary. Maine snowmobile trails: Maine Bureau of Parks and Lands. Other trails: &copy; OpenStreetMap contributors, openstreetmap.org/copyright. Public land: Bureau of Land Management. Forest trails: USDA Forest Service.</div>
             <div class="small" style="margin-top: 10px"><b>Names</b><br>Cardo, Spotify, YouTube Music and Carpuride are trademarks of their owners. This product works with them and is not made, sponsored or endorsed by them.</div>
             <div class="small" style="margin-top: 10px"><b>Use at your own risk</b><br>Provided as is, with no warranty. Not a safety or emergency device. Maps, trails, closures and rider positions may be wrong or out of date.</div>
@@ -577,7 +783,7 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '7.4';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '8.0';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 28, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -651,6 +857,9 @@ const START_VIEW = { lat: 44.966, lon: -70.643, z: 11 };   // Rangeley, Maine: w
 // Area saved automatically the first time the app opens with internet.
 const PRELOAD = { name: 'Rangeley, Maine', south: 44.75, north: 45.15, west: -71.00, east: -70.30, minZ: 8, maxZ: 14 };
 // Defaults the rider picks in Setup > Defaults (shared with the home screen and the music screen).
+let ACC = '#FF8A1F';                 // the look's signal colour, used for things drawn on the map
+function readAccent() { try { const v = getComputedStyle(document.documentElement).getPropertyValue('--blaze').trim(); if (/^#[0-9a-f]{6}$/i.test(v)) ACC = v; } catch (e) {} }
+readAccent();
 let DEF = {};
 try { DEF = JSON.parse(localStorage.getItem('sled-defaults') || '{}') || {}; } catch (e) {}
 function setDef(key, val) { DEF[key] = val; try { localStorage.setItem('sled-defaults', JSON.stringify(DEF)); } catch (e) {} }
@@ -707,6 +916,7 @@ function num(m, f) {
 // ---------- Rider data ----------
 const riders = new Map();   // node number -> { num, name, short, lat, lon, heard }
 let myNum = null;
+let myIcon = 0; try { myIcon = +localStorage.getItem('buddy-myicon') || 0; } catch (e) {}
 // state for My ride and for guidance (the code for both is at the end of this file)
 let ride = null, rideLast = null, speedMph = null, speedAt = 0, guide = null;
 try { const saved = JSON.parse(localStorage.getItem('buddy-ride-now') || 'null'); if (saved && saved.start && Date.now() / 1000 - saved.last < 4 * 3600) ride = saved; } catch (e) {}
@@ -730,12 +940,20 @@ function applyUser(r, bytes) {
   if (ln) r.name = text(ln);
   if (sn) r.short = text(sn);
 }
+function noteRiderHeading(r, lat, lon) {
+  if (r.hfrom === undefined) { r.hfrom = { lat, lon }; return; }
+  const m = distMi(r.hfrom, { lat, lon }) * 1609;
+  if (m < 12) return;
+  if (m < 5000) r.hdg = bearing(r.hfrom, { lat, lon });
+  r.hfrom = { lat, lon };
+}
 function applyPosition(r, bytes, live) {
   const p = pbRead(bytes);
   const la = p[1] && p[1][0], lo = p[2] && p[2][0];
   if (!la || !lo || la.wt !== 5 || lo.wt !== 5) return;
   const lat = i32(la.v) * 1e-7, lon = i32(lo.v) * 1e-7;
   if (lat === 0 && lon === 0) return;
+  noteRiderHeading(r, lat, lon);
   r.lat = lat; r.lon = lon;
   if (p[3]) { const a = num(p, 3); if (a !== undefined && a > 0 && a < 9000) r.alt = a; }     // meters
   if (live && r.num !== myNum) addCrumb(r.num, lat, lon);     // breadcrumb for a buddy, from fresh reports only
@@ -1314,29 +1532,42 @@ function renderMap() {
   drawGuide(toScreen);
   if (layersOn.marks) drawWaypoints(toScreen, w, h);
 
-  // riders: dark disc, ring in the rider's colour, initials
+  // riders and me: ring in the rider's colour, their icon or initials, and a pointer showing which way they are travelling
   const now = Math.floor(Date.now() / 1000);
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const marker = (p, colour, words, icon, hdg, faded, mine) => {
+    const R = mine ? 28 : 30;
+    ctx.globalAlpha = faded ? 0.55 : 1;
+    if (hdg !== null && hdg !== undefined) {          // pointer on the edge of the ring, turned with the map
+      const a = hdg * RAD - mapRot;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(a);
+      ctx.beginPath(); ctx.moveTo(0, -(R + 20)); ctx.lineTo(13, -(R + 1)); ctx.lineTo(-13, -(R + 1)); ctx.closePath();
+      ctx.fillStyle = 'rgba(7,10,15,0.9)'; ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(7,10,15,0.9)'; ctx.lineJoin = 'round'; ctx.stroke(); ctx.fillStyle = colour; ctx.fill();
+      ctx.restore();
+    }
+    if (mine) { ctx.globalAlpha = 0.22; ctx.fillStyle = ACC; ctx.beginPath(); ctx.arc(p.x, p.y, 42, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1; }
+    ctx.fillStyle = 'rgba(7,10,15,0.55)'; ctx.beginPath(); ctx.arc(p.x, p.y + 3, R + 2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = mine ? '#0B0F14' : colour; ctx.beginPath(); ctx.arc(p.x, p.y, R, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = mine ? colour : '#0B0F14'; ctx.beginPath(); ctx.arc(p.x, p.y, R - 5.5, 0, Math.PI * 2); ctx.fill();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    if (icon) { ctx.font = '30px system-ui, sans-serif'; ctx.fillStyle = '#FFFFFF'; ctx.fillText(emoji(icon), p.x, p.y + 2); }
+    else { ctx.fillStyle = mine ? '#0B0F14' : '#FFFFFF'; ctx.font = (mine ? '700 16px' : '800 15px') + ' system-ui, sans-serif'; ctx.fillText(words, p.x, p.y + 1); }
+    if (icon && !mine) {                              // with an icon, the name goes underneath so you still know who it is
+      ctx.font = '700 13px system-ui, sans-serif'; const tw = ctx.measureText(words).width + 12;
+      let down = false; if (hdg !== null && hdg !== undefined) { const on = (((hdg - mapRot / RAD) % 360) + 360) % 360; down = on > 110 && on < 250; }      // pointer aims down the screen: put the name above instead
+      const ly = down ? p.y - R - 25 : p.y + R + 5;
+      ctx.fillStyle = 'rgba(7,10,15,0.82)'; ctx.fillRect(p.x - tw / 2, ly, tw, 20); ctx.fillStyle = '#FFFFFF'; ctx.fillText(words, p.x, ly + 10);
+    }
+    ctx.globalAlpha = 1;
+  };
   riders.forEach((r) => {
     if (r.num === myNum || r.lat === null || !inGroup(r)) return;
     const p = toScreen(r.lat, r.lon);
-    if (p.x < -40 || p.y < -40 || p.x > w + 40 || p.y > h + 40) return;
+    if (p.x < -60 || p.y < -60 || p.x > w + 60 || p.y > h + 60) return;
     const stale = !r.heard || now - r.heard > STALE_SECONDS;
-    ctx.globalAlpha = stale ? 0.55 : 1;
-    ctx.fillStyle = 'rgba(7,10,15,0.55)'; ctx.beginPath(); ctx.arc(p.x, p.y + 3, 28, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = colorOf(r); ctx.beginPath(); ctx.arc(p.x, p.y, 26, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#0B0F14'; ctx.beginPath(); ctx.arc(p.x, p.y, 20.5, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#FFFFFF'; ctx.font = '800 14px system-ui, sans-serif'; ctx.fillText(label(r), p.x, p.y + 1);
-    ctx.globalAlpha = 1;
+    marker(p, colorOf(r), pref(r).icon ? nameOf(r).slice(0, 12) : label(r), pref(r).icon || 0, stale ? null : r.hdg, stale, false);
   });
   const here = me();
-  if (here) {
-    const p = toScreen(here.lat, here.lon);
-    ctx.fillStyle = 'rgba(255,138,31,0.22)'; ctx.beginPath(); ctx.arc(p.x, p.y, 40, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#0B0F14'; ctx.beginPath(); ctx.arc(p.x, p.y, 26, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#FF8A1F'; ctx.beginPath(); ctx.arc(p.x, p.y, 22, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#0B0F14'; ctx.font = '700 16px system-ui, sans-serif'; ctx.fillText('Me', p.x, p.y + 1);
-  }
+  if (here) marker(toScreen(here.lat, here.lon), ACC, 'Me', myIcon, heading, false, true);
 
   if (turned) {                          // small compass: the red tip points north
     const nx = 44, ny = h - (listEl.offsetHeight + 96);
@@ -1393,7 +1624,7 @@ function renderList() {
   for (const o of others) {
     const row = document.createElement('button');
     row.className = 'rider' + (o.stale ? ' stale' : '');
-    const badge = document.createElement('span'); badge.className = 'badge'; badge.style.setProperty('--c', colorOf(o.r)); badge.textContent = label(o.r);
+    const badge = document.createElement('span'); badge.className = 'badge'; badge.style.setProperty('--c', colorOf(o.r)); badge.textContent = pref(o.r).icon ? emoji(pref(o.r).icon) : label(o.r); if (pref(o.r).icon) badge.style.fontSize = '24px';
     const who = document.createElement('span'); who.className = 'who';
     const nm = document.createElement('div'); nm.className = 'name'; nm.textContent = nameOf(o.r);
     const sub = document.createElement('div'); sub.className = 'sub';
@@ -1558,7 +1789,7 @@ document.getElementById('fit').addEventListener('click', () => {
 const setupEl = document.getElementById('setup');
 let currentTab = 'radio';
 // Four tabs; each holds one or more of the old pages, and every heading in a page is a bar that opens its section.
-const TAB_OF = { radio: 'radio', group: 'radio', maps: 'maps', trails: 'maps', marks: 'marks', defaults: 'defaults', app: 'defaults' };
+const TAB_OF = { radio: 'radio', group: 'radio', maps: 'maps', trails: 'maps', marks: 'marks', look: 'defaults', defaults: 'defaults', app: 'defaults' };
 function tabShows(name) { return !setupEl.hidden && TAB_OF[currentTab] === TAB_OF[name]; }
 (function buildSections() {
   document.querySelectorAll('.pane').forEach((pane) => {
@@ -1583,6 +1814,7 @@ function paintPane(name) {
   if (name === 'group') renderGroup(true);
   if (name === 'maps') { buildPicker(); buildLayers(); showStorage(); }
   if (name === 'defaults') buildDefaults();
+  if (name === 'look') buildLooks();
   if (name === 'marks') renderMarks();
   if (name === 'app') helperInfo();
 }
@@ -1667,6 +1899,35 @@ const DEFAULT_ROWS = [
   { key: 'open',       name: 'When the screen starts, open',  detail: 'Skip the home screen and go straight to one part.', start: 'home', opts: () => [['home', 'Home screen'], ['maps', 'Maps + Buddies'], ['music', 'Music'], ['cardo', 'Cardo']] },
   { key: 'dim',        name: 'Night dim at start',            detail: 'Darkens the home screen for night riding.',        start: 0,      opts: () => [[0, 'Off'], [1, 'Dim 1'], [2, 'Dim 2']] }
 ];
+const LOOKS = [
+  { id: 'blaze',     name: 'Blaze',     detail: 'BFCO orange on warm charcoal, notched corners.', ink: '#0B0907', acc: '#FF6A13', pan: '#2A221B', txt: '#FBF6F1', r: '0', c: 'polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px)' },
+  { id: 'ridgeline', name: 'Ridgeline', detail: 'Ice blue on blue-black, slanted and fast.',       ink: '#05080D', acc: '#35C6FF', pan: '#1A293A', txt: '#F2F7FB', r: '2px', c: 'polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%)' },
+  { id: 'flare',     name: 'Flare',     detail: 'Signal red on graphite, round pill buttons.',     ink: '#09090B', acc: '#FF3B4A', pan: '#26262C', txt: '#FFFFFF', r: '99px', c: 'none' },
+  { id: 'timber',    name: 'Timber',    detail: 'Trail-marker green on deep forest, soft corners.', ink: '#060A07', acc: '#8BD450', pan: '#1C2A20', txt: '#F1F7F1', r: '7px', c: 'none' },
+  { id: 'volt',      name: 'Volt',      detail: 'Hi-vis yellow on pure black, square and bold.',   ink: '#000000', acc: '#E4FF3A', pan: '#22241A', txt: '#FFFFFF', r: '1px', c: 'none' },
+  { id: 'stealth',   name: 'Stealth',   detail: 'White on black, no color. Easy on the eyes at night.', ink: '#000000', acc: '#F3F4F5', pan: '#1D2023', txt: '#8F979D', r: '4px', c: 'none' },
+  { id: 'daylight',  name: 'Daylight',  detail: 'Dark lettering on light panels, for bright sun.', ink: '#EEF0F2', acc: '#C2410C', pan: '#FFFFFF', txt: '#0E1318', r: '5px', c: 'none' },
+  { id: 'classic',   name: 'Classic',   detail: 'The original look and layout.',                   ink: '#040506', acc: '#FF8A1F', pan: '#1A1D20', txt: '#F3F4F5', r: '5px', c: 'none' }
+];
+function setLook(id) {
+  const name = window.sledLook ? window.sledLook(id) : id;
+  setDef('look', name); readAccent(); schedule(); renderList();
+  if (!document.getElementById('dash').hidden) dashPaint();
+  return name;
+}
+function buildLooks() {
+  const box = document.getElementById('lookpick'), now = document.documentElement.getAttribute('data-look') || 'blaze'; box.textContent = '';
+  for (const L of LOOKS) {
+    const b = document.createElement('button'); b.className = 'lookcard' + (L.id === now ? ' on' : ''); b.setAttribute('aria-pressed', L.id === now ? 'true' : 'false');
+    const pv = document.createElement('span'); pv.className = 'lookprev';
+    pv.style.setProperty('--li', L.ink); pv.style.setProperty('--la', L.acc); pv.style.setProperty('--lp', L.pan); pv.style.setProperty('--lt', L.txt); pv.style.setProperty('--lr', L.r); pv.style.setProperty('--lc', L.c);
+    pv.append(document.createElement('i'), document.createElement('u'), document.createElement('b'));
+    const w = document.createElement('span'), n = document.createElement('div'), d = document.createElement('div'); n.className = 'pname'; n.textContent = L.name; d.className = 'pdetail'; d.textContent = L.detail; w.append(n, d);
+    b.append(pv, w);
+    b.addEventListener('click', () => { setLook(L.id); buildLooks(); setStatus(L.name + ' look is on.', 'ok'); });
+    box.appendChild(b);
+  }
+}
 function buildDefaults() {
   const box = document.getElementById('defaults'); box.textContent = '';
   for (const d of DEFAULT_ROWS) {
@@ -1821,9 +2082,10 @@ canvas.addEventListener('pointermove', (e) => {
 const endTouch = (e) => {
   cancelHold();
   if (e.type === 'pointerup' && downAt && downAt.still && Date.now() - downAt.t < 400) {
-    const who = riderAt(downAt.x, downAt.y), hit = who ? null : (layersOn.marks ? waypointAt(downAt.x, downAt.y) : null);
-    if (who) { lastTap = 0; openRider(who); }
-    else if (!hit && meAt(downAt.x, downAt.y)) { lastTap = 0; openMe(); }
+    const who = riderAt(downAt.x, downAt.y), onMe = meAt(downAt.x, downAt.y);       // whichever is closer to the tap wins
+    const hit = who || onMe ? null : (layersOn.marks ? waypointAt(downAt.x, downAt.y) : null);
+    if (onMe && meAt.d <= riderAt.d) { lastTap = 0; openMe(); }
+    else if (who) { lastTap = 0; openRider(who); }
     else if (hit) { lastTap = 0; openWaypoint(hit); }
   }
   downAt = null;
@@ -2190,7 +2452,7 @@ function drawCrumbs(toScreen) {
     if (pts.length < 2 || crumbHidden.has(key)) return;
     const who = crumbOwner(key);
     if (who && !crumbShared(key) && !inGroup(who)) return;
-    const colour = who ? colorOf(who) : '#FF8A1F';
+    const colour = who ? colorOf(who) : ACC;
     const line = new Path2D();
     let lx = 0, ly = 0;
     for (let i = 0; i < pts.length; i++) {
@@ -2276,7 +2538,7 @@ function drawWaypoints(toScreen, w, h) {
     ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(p.x, p.y, 21, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#0B0F14'; ctx.beginPath(); ctx.arc(p.x, p.y, 17.5, 0, Math.PI * 2); ctx.fill();
     if (wp.icon) { ctx.font = '19px system-ui, sans-serif'; ctx.fillStyle = '#FFFFFF'; ctx.fillText(emoji(wp.icon), p.x, p.y + 1); }
-    else { ctx.fillStyle = '#FF8A1F'; ctx.beginPath(); ctx.arc(p.x, p.y, 7, 0, Math.PI * 2); ctx.fill(); }
+    else { ctx.fillStyle = ACC; ctx.beginPath(); ctx.arc(p.x, p.y, 7, 0, Math.PI * 2); ctx.fill(); }
     ctx.font = '700 14px system-ui, sans-serif';
     const tw = ctx.measureText(wp.name).width + 14;
     ctx.fillStyle = 'rgba(7,10,15,0.82)'; ctx.fillRect(p.x - tw / 2, p.y + 26, tw, 22);
@@ -2402,7 +2664,7 @@ function renderMarks() {
     if (pts.length < 2) return;
     const who = crumbOwner(key), hid = crumbHidden.has(key);
     const row = document.createElement('div'); row.className = 'grow';
-    const sw = document.createElement('div'); sw.className = 'swatch'; sw.style.setProperty('--c', who ? colorOf(who) : '#FF8A1F');
+    const sw = document.createElement('div'); sw.className = 'swatch'; sw.style.setProperty('--c', who ? colorOf(who) : ACC);
     const words = document.createElement('div'); words.style.cssText = 'flex: 1 1 0; min-width: 0';
     const n = document.createElement('div'); n.className = 'pname'; n.textContent = crumbTitle(key);
     const d = document.createElement('div'); d.className = 'pdetail'; d.textContent = fmtDist(crumbMiles(pts)) + (hid ? ' · hidden' : '');
@@ -2804,6 +3066,7 @@ function rideApply(out) {
     }
     const n = rideNum(p.id), r = rider(n); seen.add(n); rideNums.add(n);
     if (r.lat !== p.lat || r.lon !== p.lon) addCrumb(n, p.lat, p.lon);
+    noteRiderHeading(r, p.lat, p.lon);
     r.name = p.name; r.short = (p.name || '?').slice(0, 2).toUpperCase(); r.lat = p.lat; r.lon = p.lon; r.heard = when; r.phone = true; r.live = true;
   });
   rideNums.forEach((n) => { if (!seen.has(n)) { riders.delete(n); rideNums.delete(n); } });
@@ -2938,12 +3201,13 @@ document.getElementById('crumbshare').addEventListener('click', async () => {
 let riderShown = null;
 function riderAt(px, py) {              // which rider, if any, is under a tap
   const w = canvas.clientWidth, h = canvas.clientHeight, c0 = project(view.lat, view.lon, view.z);
-  let best = null, bestD = 34;
+  let best = null, bestD = 56;          // a generous target: gloves and a moving sled
   riders.forEach((r) => {
     if (r.num === myNum || r.lat === null || !inGroup(r)) return;
     const q = project(r.lat, r.lon, view.z), o = toScreenOffset(q.x - c0.x, q.y - c0.y), d = Math.hypot(o.x + w / 2 - px, o.y + h / 2 - py);
     if (d < bestD) { best = r; bestD = d; }
   });
+  riderAt.d = best ? bestD : Infinity;
   return best;
 }
 function openRider(r) {
@@ -2956,6 +3220,7 @@ function openRider(r) {
   const key = '' + r.num, has = (crumbs.get(key) || []).length > 1;
   el('rtrail').hidden = !has; el('rtrail').textContent = crumbHidden.has(key) ? 'Show their trail' : 'Hide their trail';
   el('rmsg').hidden = !(linkState === 'live' || rideOn());
+  el('ricons').hidden = true;
   el('rbox').hidden = false;
 }
 function closeRider() { document.getElementById('rbox').hidden = true; riderShown = null; }
@@ -3114,7 +3379,7 @@ function rideNote() {                   // called whenever a position comes in
 }
 function fmtDur(sec) { sec = Math.max(0, Math.round(sec)); const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60); return h ? h + ' h ' + m + ' min' : m + ' min'; }
 function ridePoints() { const pts = crumbs.get('me') || []; return ride ? pts.filter((p) => p[2] >= ride.start - 5) : pts; }
-function meAt(px, py) { const here = me(); if (!here) return false; const w = canvas.clientWidth, h = canvas.clientHeight, c0 = project(view.lat, view.lon, view.z), q = project(here.lat, here.lon, view.z), o = toScreenOffset(q.x - c0.x, q.y - c0.y); return Math.hypot(o.x + w / 2 - px, o.y + h / 2 - py) < 34; }
+function meAt(px, py) { meAt.d = Infinity; const here = me(); if (!here) return false; const w = canvas.clientWidth, h = canvas.clientHeight, c0 = project(view.lat, view.lon, view.z), q = project(here.lat, here.lon, view.z), o = toScreenOffset(q.x - c0.x, q.y - c0.y); meAt.d = Math.hypot(o.x + w / 2 - px, o.y + h / 2 - py); return meAt.d < 50; }
 function openMe() {
   const box = document.getElementById('mestats'); box.textContent = '';
   const cell = (big, small) => { const d = document.createElement('div'), b = document.createElement('b'), sp = document.createElement('span'); b.textContent = big; sp.textContent = small; d.append(b, sp); box.appendChild(d); };
@@ -3122,6 +3387,7 @@ function openMe() {
   else cell('--', 'No ride yet. It starts by itself when you move.');
   document.getElementById('metitle').textContent = ride ? 'My ride, started ' + new Date(ride.start * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : 'My ride';
   document.getElementById('meend').hidden = !ride; document.getElementById('meback').hidden = ridePoints().length < 3; document.getElementById('mehome').hidden = !DEF.home;
+  document.getElementById('meicons').hidden = true;
   document.getElementById('mebox').hidden = false;
 }
 function closeMe() { document.getElementById('mebox').hidden = true; }
@@ -3182,7 +3448,7 @@ function drawGuide(toScreen) {
   else { const b = toScreen(t.lat, t.lon); line.moveTo(a.x, a.y); line.lineTo(b.x, b.y); }
   ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.setLineDash([]);
   ctx.strokeStyle = 'rgba(7,10,15,0.75)'; ctx.lineWidth = 10; ctx.stroke(line);
-  ctx.strokeStyle = '#FF8A1F'; ctx.lineWidth = 5; ctx.stroke(line);
+  ctx.strokeStyle = ACC; ctx.lineWidth = 5; ctx.stroke(line);
 }
 function drawSpeed() {                  // small speed readout, bottom right above the rider strip
   if (DEF.showSpeed === false || speedMph === null || Date.now() / 1000 - speedAt > 30 || speedMph < 2) return;
@@ -3230,7 +3496,39 @@ function dashPaint() {
     const w = document.createElement('div'), b = document.createElement('b'), sp = document.createElement('span'); b.textContent = fmtDist(o.d); sp.textContent = nameOf(o.r) + ' · ' + fmtAge(o.age);
     w.append(b, sp); d.appendChild(w); d.addEventListener('click', () => openRider(o.r)); box.appendChild(d);
   });
+  dialPaint(mph);
   el('dmsgn').hidden = !msgUnread; el('dmsgn').textContent = msgUnread > 9 ? '9+' : '' + msgUnread;
+}
+let dialMax = 0;
+function dialTicks(max) {               // marks round the dial: one every 10, a number every 20 (or 40 on the long scale)
+  dialMax = max; const g = document.getElementById('dgticks'), NS = 'http://www.w3.org/2000/svg'; g.textContent = '';
+  const every = max > 100 ? 40 : 20;
+  for (let v = 0; v <= max; v += 10) {
+    const a = (135 + 270 * v / max) * Math.PI / 180, big = v % every === 0, r1 = big ? 70 : 74, r2 = 79;
+    const ln = document.createElementNS(NS, 'line'); ln.setAttribute('x1', (100 + r1 * Math.cos(a)).toFixed(1)); ln.setAttribute('y1', (100 + r1 * Math.sin(a)).toFixed(1));
+    ln.setAttribute('x2', (100 + r2 * Math.cos(a)).toFixed(1)); ln.setAttribute('y2', (100 + r2 * Math.sin(a)).toFixed(1)); if (big) ln.setAttribute('class', 'c'); g.appendChild(ln);
+    if (big) { const t = document.createElementNS(NS, 'text'); t.setAttribute('x', (100 + 60 * Math.cos(a)).toFixed(1)); t.setAttribute('y', (100 + 60 * Math.sin(a) + 3.7).toFixed(1)); t.setAttribute('text-anchor', 'middle'); t.textContent = v; g.appendChild(t); }
+  }
+}
+function tapeBuild() {                  // the strip of compass letters across the top; it slides so your heading sits under the pointer
+  const box = document.getElementById('dtapein'); if (box.firstChild) return;
+  const names = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+  for (let d = -360; d <= 720; d += 15) {
+    const x = (d + 360) * 4, main = d % 45 === 0, t = document.createElement('i'); t.style.left = x + 'px'; if (main) t.className = 'c'; box.appendChild(t);
+    if (main) { const s = document.createElement('span'); const k = ((d % 360) + 360) % 360 / 45; s.textContent = names[k]; s.style.left = x + 'px'; if (k % 2 === 0) s.className = 'c'; box.appendChild(s); }
+  }
+}
+function dialPaint(mph) {
+  const top = ride ? ride.top : 0, max = (mph !== null && mph > 95) || top > 95 ? 160 : 100;
+  if (max !== dialMax) dialTicks(max);
+  const shown = mph === null ? 0 : Math.max(0, Math.min(max, mph));
+  document.getElementById('dgarc').setAttribute('stroke-dasharray', (270 * shown / max).toFixed(1) + ' 360');
+  document.getElementById('dgnum').textContent = mph === null ? '--' : '' + Math.round(mph);
+  document.getElementById('dghead').textContent = heading === null ? '' : compass(heading) + ' ' + Math.round(heading) + '°';
+  tapeBuild();
+  const tape = document.getElementById('dtape'), w = tape.clientWidth || 0;
+  document.getElementById('dtapein').style.transform = 'translateX(' + Math.round(w / 2 - ((heading === null ? 0 : heading) + 360) * 4) + 'px)';
+  tape.style.opacity = heading === null ? '0.45' : '1';
 }
 function openDash() { document.getElementById('dash').hidden = false; closeSetup(); startGps(false); dashPaint(); clearInterval(dashTimer); dashTimer = setInterval(dashPaint, 700); try { keepAwake(); } catch (e) {} try { localStorage.setItem('buddy-dash', '1'); } catch (e) {} }
 function closeDash() { document.getElementById('dash').hidden = true; clearInterval(dashTimer); try { localStorage.removeItem('buddy-dash'); } catch (e) {} schedule(); }
@@ -3240,6 +3538,26 @@ document.getElementById('dmsg').addEventListener('click', openMessages);
 document.getElementById('dpin').addEventListener('click', () => { const here = me(); if (!here) { setStatus('Waiting for your position.', ''); return; } openNewWaypoint(here.lat, here.lon); });
 document.getElementById('dme').addEventListener('click', openMe);
 if (params.get('dash') || (function () { try { return localStorage.getItem('buddy-dash') === '1' && !params.get('setup'); } catch (e) { return false; } })()) openDash();
+
+// ---------- Rider icons: pick a picture for each rider (and for yourself) on this map ----------
+const RIDER_ICONS = [0x1F6F7, 0x1F3C2, 0x26F7, 0x2744, 0x1F3D4, 0x1F332, 0x2B50, 0x1F525, 0x26A1, 0x1F43B, 0x1F98C, 0x1F43A, 0x1F985, 0x1F98A, 0x1F417, 0x1F480, 0x1F451, 0x1F3AF, 0x1F6A9, 0x1F37A, 0x2615, 0x1F3A3, 0x1F527, 0x1F4F7];
+function buildIconPick(box, current, choose) {
+  box.textContent = '';
+  const add = (cp) => { const b = document.createElement('button'); if (cp) b.textContent = emoji(cp); else { b.textContent = 'Initials'; b.className = 'none'; } if ((current || 0) === cp) b.classList.add('on'); b.addEventListener('click', () => choose(cp)); box.appendChild(b); };
+  add(0); RIDER_ICONS.forEach(add);
+}
+document.getElementById('ricon').addEventListener('click', () => {
+  const box = document.getElementById('ricons'), r = riderShown; if (!r) return;
+  if (!box.hidden) { box.hidden = true; return; }
+  buildIconPick(box, pref(r).icon, (cp) => { setPref(r, 'icon', cp || undefined); box.hidden = true; closeRider(); schedule(); renderList(); });
+  box.hidden = false; box.scrollIntoView({ block: 'nearest' });
+});
+document.getElementById('meicon').addEventListener('click', () => {
+  const box = document.getElementById('meicons');
+  if (!box.hidden) { box.hidden = true; return; }
+  buildIconPick(box, myIcon, (cp) => { myIcon = cp; try { localStorage.setItem('buddy-myicon', '' + cp); } catch (e) {} box.hidden = true; closeMe(); schedule(); });
+  box.hidden = false; box.scrollIntoView({ block: 'nearest' });
+});
 </script>
 </body>
 </html>
