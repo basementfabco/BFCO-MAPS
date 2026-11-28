@@ -226,6 +226,32 @@
     #panes { padding: 18px 14px max(20px, env(safe-area-inset-bottom)); }
     .pane h2 { font-size: 30px; } .cardbig { font-size: 22px; } .btn { min-height: 54px; font-size: 16px; }
   }
+  /* ---- messages: big targets for gloves ---- */
+  #msg { position: relative; }
+  #msgbadge { position: absolute; right: 7px; top: 7px; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 11px; background: var(--blaze); color: #111; font-size: 13px; font-weight: 800; line-height: 22px; text-align: center; }
+  #msgbanner { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 31; width: min(720px, calc(100% - 28px)); padding: 16px 20px; border-radius: 14px; background: #101214; border: 2px solid var(--blaze); box-shadow: 0 10px 30px rgba(0,0,0,0.6); cursor: pointer; display: flex; flex-direction: column; gap: 4px; }
+  #msgbanner[hidden] { display: none; }
+  #msgbfrom { font-size: 16px; color: var(--blaze); font-weight: 700; } #msgbtext { font-family: var(--display); font-size: 30px; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; }
+  #msgbox { position: absolute; inset: 0; z-index: 26; background: rgba(0,0,0,0.7); display: flex; align-items: stretch; justify-content: center; padding: 10px; }
+  #msgbox[hidden] { display: none; }
+  #msgcard { width: min(980px, 100%); max-height: 100%; overflow-y: auto; padding: 16px; border-radius: 16px; background: var(--solid); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px; }
+  .msghead { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .msghead .btn { min-height: 60px; min-width: 120px; font-size: 19px; }
+  #msgmain, #msgeditor { display: flex; flex-direction: column; gap: 12px; } #msgeditor[hidden], #msgmain[hidden] { display: none; }
+  #msgquick { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+  #msgquick button { min-height: 86px; padding: 8px 12px; border-radius: 12px; background: var(--raised); border: 1px solid var(--line); color: var(--snow); font-family: var(--display); font-size: 25px; font-weight: 700; line-height: 1.1; overflow-wrap: anywhere; }
+  #msgquick button:active { background: var(--blaze); color: #111; }
+  #msgquick button.help { border-color: var(--bad); color: #FFD9D3; }
+  #msgtyperow { display: flex; gap: 10px; } #msgtext { flex: 1; min-width: 0; height: 60px; padding: 0 14px; border-radius: 10px; background: var(--ink); border: 1px solid var(--line); color: var(--snow); font-size: 19px; font-weight: 600; user-select: text; -webkit-user-select: text; }
+  #msgsend { min-height: 60px; min-width: 110px; font-size: 19px; }
+  #msglog { display: flex; flex-direction: column; gap: 6px; } #msglog:empty { display: none; }
+  .msgrow { padding: 10px 12px; border-radius: 10px; background: var(--ink); border: 1px solid var(--hair); font-size: 18px; line-height: 1.25; overflow-wrap: anywhere; } .msgrow b { color: var(--blaze); font-weight: 700; } .msgrow.mine b { color: var(--frost); } .msgrow i { font-style: normal; color: var(--frost); font-size: 14px; margin-left: 8px; }
+  #msglines { width: 100%; padding: 12px 14px; border-radius: 10px; background: var(--ink); border: 1px solid var(--line); color: var(--snow); font: 600 19px/1.5 inherit; font-family: inherit; resize: vertical; user-select: text; -webkit-user-select: text; }
+  #app:has(#msgbox:not([hidden])) #status { top: auto; bottom: 22px; z-index: 32; }
+  @media (max-width: 700px) {
+    #msgbox { padding: 0; } #msgcard { border-radius: 0; border: 0; padding: max(12px, env(safe-area-inset-top)) 12px 12px; }
+    #msgquick { grid-template-columns: 1fr 1fr; gap: 8px; } #msgquick button { min-height: 76px; font-size: 21px; }
+    #msgbtext { font-size: 24px; } .msghead .btn { min-height: 52px; }
+  }
 </style>
 </head>
 <body>
@@ -243,6 +269,7 @@
     <button id="ctr" class="rb" aria-label="Follow me"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v4M12 17.500v4M2.500 12h4M17.500 12h4"/></svg></button>
     <button id="fit" class="rb" aria-label="Show whole group"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 19.500c.5-3.300 2.900-5 6-5s5.500 1.700 6 5"/><circle cx="17.500" cy="9" r="2.300"/><path d="M17.500 14.500c2 0 3.400 1.200 3.800 3.300"/></svg></button>
     <button id="pin" class="rb" aria-label="Drop a pin where I am"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.200 7-11.500A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21z"/><path d="M12 6.500v6M9 9.500h6"/></svg></button>
+    <button id="msg" class="rb" aria-label="Messages"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg><span id="msgbadge" hidden></span></button>
     <button id="layer" class="rb" aria-label="Choose map"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5 9-5z"/><path d="m3 13 9 5 9-5"/></svg></button>
   </div>
   <div id="status" hidden></div>
@@ -284,6 +311,23 @@
       <div id="wpold" hidden>
         <div class="row"><button id="wpgo" class="btn go">Show on map</button><button id="wpresend" class="btn">Send to group</button></div>
         <div class="row"><button id="wpdel" class="btn warn">Remove here</button><button id="wpdelall" class="btn warn">Remove for everyone</button><button id="wpclose" class="btn">Close</button></div>
+      </div>
+    </div>
+  </div>
+  <div id="msgbanner" hidden><b id="msgbfrom"></b><span id="msgbtext"></span></div>
+  <div id="msgbox" hidden>
+    <div id="msgcard">
+      <div class="msghead"><div class="cardbig">Message the group</div><button id="msgclose" class="btn">Close</button></div>
+      <div id="msgmain">
+        <div id="msgquick"></div>
+        <div id="msgtyperow"><input id="msgtext" type="text" maxlength="180" placeholder="Or type a message" autocomplete="off" aria-label="Message"><button id="msgsend" class="btn go">Send</button></div>
+        <div id="msglog"></div>
+        <div class="row"><button id="msgedit" class="btn">Change the quick messages</button><button id="msgclear" class="btn">Clear the list</button></div>
+      </div>
+      <div id="msgeditor" hidden>
+        <div class="small">One message per line. Short works best: each becomes a big button, in this order.</div>
+        <textarea id="msglines" rows="9" spellcheck="false" aria-label="Quick messages, one per line"></textarea>
+        <div class="row"><button id="msgsave" class="btn go">Save</button><button id="msgreset" class="btn">Put back the standard ones</button><button id="msgcancel" class="btn">Cancel</button></div>
       </div>
     </div>
   </div>
@@ -389,7 +433,7 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '6.2';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '6.3';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 28, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -570,6 +614,7 @@ function handleFromRadio(bytes) {
     if (!payload) return;
     try {
       if (port === 3) applyPosition(r, payload, true);   // POSITION_APP
+      if (port === 1) gotMessage(payload, from);         // TEXT_MESSAGE_APP
       if (port === 8) gotWaypoint(payload, from);        // WAYPOINT_APP
       if (port === 4) applyUser(r, payload);       // NODEINFO_APP
     } catch (e) { /* ignore a packet we cannot read */ }
@@ -2252,6 +2297,92 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
 document.getElementById('version').textContent = 'Buddy Map version ' + APP_VERSION + ' \u00b7 ' + APP_DATE;
 renderList(); schedule();
 startWelcome();
+
+// ---------- Messages to the group (sent as ordinary text messages on the radios' main channel) ----------
+const MSG_STANDARD = ['Stopping', 'Wait for me', "I'm OK", 'Need help', 'Stuck', 'Low on gas', 'Where are you?', 'Heading back', 'On my way', 'Meet at my pin', 'Yes', 'No'];
+let quickMsgs = MSG_STANDARD.slice(), msgLog = [], msgUnread = 0, msgBannerTimer = null;
+try { const q = JSON.parse(localStorage.getItem('buddy-quickmsgs') || 'null'); if (Array.isArray(q) && q.length) quickMsgs = q.map(String); } catch (e) {}
+try { const l = JSON.parse(localStorage.getItem('buddy-msgs') || 'null'); if (Array.isArray(l)) msgLog = l; } catch (e) {}
+const msgEl = (id) => document.getElementById(id);
+function msgKeep() { msgLog = msgLog.slice(-40); try { localStorage.setItem('buddy-msgs', JSON.stringify(msgLog)); } catch (e) {} }
+function msgTime(t) { const d = new Date(t * 1000), now = Date.now() / 1000; const hm = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); return now - t > 72000 ? d.toLocaleDateString([], { month: 'short', day: 'numeric' }) + ' ' + hm : hm; }
+function msgPaintBadge() { const b = msgEl('msgbadge'); b.hidden = !msgUnread; b.textContent = msgUnread > 9 ? '9+' : '' + msgUnread; }
+function msgPaintLog() {
+  const box = msgEl('msglog'); box.textContent = '';
+  msgLog.slice(-8).reverse().forEach((m) => {
+    const row = document.createElement('div'); row.className = 'msgrow' + (m.mine ? ' mine' : '');
+    const who = document.createElement('b'); who.textContent = (m.mine ? 'You' : m.name) + ': ';
+    const when = document.createElement('i'); when.textContent = msgTime(m.t) + (m.mine && m.ok === false ? ' (not sent)' : '');
+    row.append(who, document.createTextNode(m.text), when); box.appendChild(row);
+  });
+  msgEl('msgclear').hidden = !msgLog.length;
+}
+function msgPaintQuick() {
+  const box = msgEl('msgquick'); box.textContent = '';
+  quickMsgs.forEach((t) => {
+    const b = document.createElement('button'); b.textContent = t; if (/help|sos|emergency|hurt/i.test(t)) b.className = 'help';
+    b.addEventListener('click', () => sendMessage(t)); box.appendChild(b);
+  });
+}
+function textMessage(str) {             // ToRadio { packet { to everyone, decoded { TEXT_MESSAGE_APP, the words } } }
+  let enc = new TextEncoder().encode(str);
+  while (enc.length > 200) { str = str.slice(0, -1); enc = new TextEncoder().encode(str); }      // radios carry about 200 bytes
+  const data = [...pbw.v(1, 1), ...pbw.bytes(2, [...enc])];
+  const pkt = [...pbw.f32(2, 0xFFFFFFFF), ...pbw.bytes(4, data), ...pbw.f32(6, newId()), ...pbw.v(9, 3)];
+  return new Uint8Array(pbw.bytes(1, pkt));
+}
+async function sendMessage(str) {
+  str = ('' + str).trim(); if (!str) return false;
+  if (linkState !== 'live' || !chTo) { setStatus('No radio connected, so the message was not sent. Open Setup, Radio to connect.', 'bad'); return false; }
+  const entry = { t: Math.floor(Date.now() / 1000), mine: true, text: str, ok: true };
+  const bytes = textMessage(str);
+  chain = chain.then(() => chTo.writeValue(bytes));
+  let ok = true;
+  try { await chain; } catch (e) { ok = false; chain = Promise.resolve(); }
+  entry.ok = ok; msgLog.push(entry); msgKeep(); msgPaintLog();
+  if (ok) { setStatus('Sent to the group: ' + str, 'ok'); closeMessages(); }
+  else setStatus('The radio did not take the message. Check it is still connected, then try again.', 'bad');
+  return ok;
+}
+function msgBeep() {                    // two short tones, heard through the helmet headset
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    const ac = msgBeep.ac || (msgBeep.ac = new AC()); if (ac.state === 'suspended') ac.resume();
+    [0, 0.22].forEach((at, i) => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = i ? 1175 : 880; g.gain.setValueAtTime(0.0001, ac.currentTime + at); g.gain.exponentialRampToValueAtTime(0.4, ac.currentTime + at + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + at + 0.18); o.connect(g).connect(ac.destination); o.start(ac.currentTime + at); o.stop(ac.currentTime + at + 0.2); });
+  } catch (e) {}
+}
+function gotMessage(bytes, from) {      // words heard from another radio
+  const str = text(bytes).trim(); if (!str || from === myNum) return;
+  const name = nameOf(rider(from));
+  msgLog.push({ t: Math.floor(Date.now() / 1000), from, name, text: str }); msgKeep();
+  if (msgEl('msgbox').hidden) { msgUnread++; msgPaintBadge(); } else msgPaintLog();
+  msgEl('msgbfrom').textContent = name; msgEl('msgbtext').textContent = str; msgEl('msgbanner').hidden = false;
+  clearTimeout(msgBannerTimer); msgBannerTimer = setTimeout(() => { msgEl('msgbanner').hidden = true; }, 25000);
+  msgBeep();
+}
+function openMessages() {
+  msgUnread = 0; msgPaintBadge(); msgEl('msgbanner').hidden = true;
+  msgEl('msgmain').hidden = false; msgEl('msgeditor').hidden = true;
+  msgPaintQuick(); msgPaintLog(); msgEl('msgbox').hidden = false;
+}
+function closeMessages() { msgEl('msgbox').hidden = true; msgEl('msgtext').blur(); }
+msgEl('msg').addEventListener('click', openMessages);
+msgEl('msgbanner').addEventListener('click', openMessages);
+msgEl('msgclose').addEventListener('click', closeMessages);
+msgEl('msgsend').addEventListener('click', async () => { if (await sendMessage(msgEl('msgtext').value)) msgEl('msgtext').value = ''; });
+msgEl('msgtext').addEventListener('keydown', (e) => { if (e.key === 'Enter') msgEl('msgsend').click(); });
+msgEl('msgclear').addEventListener('click', () => { msgLog = []; msgKeep(); msgPaintLog(); });
+msgEl('msgedit').addEventListener('click', () => { msgEl('msglines').value = quickMsgs.join('\n'); msgEl('msgmain').hidden = true; msgEl('msgeditor').hidden = false; });
+msgEl('msgcancel').addEventListener('click', () => { msgEl('msgmain').hidden = false; msgEl('msgeditor').hidden = true; });
+msgEl('msgreset').addEventListener('click', () => { msgEl('msglines').value = MSG_STANDARD.join('\n'); });
+msgEl('msgsave').addEventListener('click', () => {
+  const list = msgEl('msglines').value.split('\n').map((x) => x.trim().slice(0, 60)).filter(Boolean).slice(0, 24);
+  quickMsgs = list.length ? list : MSG_STANDARD.slice();
+  try { localStorage.setItem('buddy-quickmsgs', JSON.stringify(quickMsgs)); } catch (e) {}
+  msgPaintQuick(); msgEl('msgmain').hidden = false; msgEl('msgeditor').hidden = true;
+  setStatus('Quick messages saved.', 'ok');
+});
+msgPaintBadge();
 </script>
 </body>
 </html>

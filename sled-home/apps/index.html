@@ -181,7 +181,8 @@ function card(title, text) {
 async function load() {
   let r;
   try { r = await ask('/apps'); }
-  catch (e) { card('Sled Helper is not answering', 'The list of apps comes from the Sled Helper app. Install it, open it and do its Step 1, then come back here. If it is installed but an older version, update it from the same download link.'); return; }
+  catch (e) { if (Math.min(screen.width, screen.height) < 550) { card('All apps is for the sled screen', "On a phone, use the phone's own home screen to open other apps."); return; }
+    card('Sled Helper is not answering', 'The list of apps comes from the Sled Helper app. Install it, open it and do its Step 1, then come back here. If it is installed but an older version, update it from the same download link.'); return; }
   if (!r || !r.ok || !r.apps) { card('The app list could not be read', (r && r.why) || 'Update Sled Helper to the newest version and try again.'); return; }
   grid.textContent = '';
   for (const a of r.apps) {

@@ -203,6 +203,12 @@ $('seek').addEventListener('change', () => { if (state && state.dur) command('se
 
 function showSetup(head, html) { $('setuphead').textContent = head; $('setupbody').innerHTML = html; $('setup').hidden = false; $('now').hidden = true; }
 function showMissing() {
+  if (Math.min(screen.width, screen.height) < 550) {       // a phone: no helper there, and it is not needed
+    showSetup('Music on a phone',
+      '<p>On a phone your music app already puts its controls on the lock screen, in the notification bar and on the headset buttons, so use those.</p>' +
+      '<p>The buttons below open Spotify or YouTube Music. The now-playing remote on this page is for the sled screen.</p>');
+    return;
+  }
   const get = HELPER_DOWNLOAD ? '<a class="btn go" style="align-self: flex-start" href="' + HELPER_DOWNLOAD + '">Download Sled Helper</a>' : '';
   showSetup('Sled Helper is not answering',
     '<p>This screen shows and controls Spotify, YouTube Music and other music apps through a small helper app called Sled Helper.</p>' +

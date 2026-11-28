@@ -228,8 +228,15 @@ async function poll() {
     try { paintSong(await ask('/now')); } catch (e) {}
   } catch (e) {
     found = false;
-    $('hdot').classList.remove('on'); $('hname').textContent = 'Sled Helper is not answering';
-    $('hsub').textContent = 'Install or update the Sled Helper app and switch it on (its Step 1). Volume and music controls need it.';
+    $('hdot').classList.remove('on');
+    if (Math.min(screen.width, screen.height) < 550) {     // a phone: no helper there, and it is not needed
+      $('hname').textContent = 'Cardo on a phone';
+      $('hsub').textContent = "Use the phone's volume buttons or the headset roller, and Cardo Connect for intercom. The volume and intercom buttons on this page are for the sled screen.";
+      $('volcard').hidden = true; $('cardoQuick').hidden = true;
+    } else {
+      $('hname').textContent = 'Sled Helper is not answering';
+      $('hsub').textContent = 'Install or update the Sled Helper app and switch it on (its Step 1). Volume and music controls need it.';
+    }
     $('volnum').textContent = '--'; $('song').textContent = '';
   }
 }

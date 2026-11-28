@@ -2,7 +2,7 @@
 // The Buddy Map app in the buddy-map folder keeps its own copy.
 // The saved copy is shown at once and a fresh copy is fetched quietly for next time,
 // so a weak signal never holds up opening the app. An update shows the second time the app is opened.
-const CACHE = 'sled-home-v26';
+const CACHE = 'sled-home-v27';
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'music/index.html', 'cardo/index.html', 'apps/index.html', 'helper.json'])).then(() => self.skipWaiting()));
 });
