@@ -2,7 +2,7 @@
 // The Buddy Map app in the buddy-map folder keeps its own copy.
 const CACHE = 'sled-home-v18';
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'music/index.html', 'cardo/index.html', 'apps/index.html', 'cameras/index.html'])).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'music/index.html', 'cardo/index.html', 'apps/index.html'])).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys()

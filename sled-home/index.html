@@ -75,7 +75,7 @@
   /* another screen opened on top of this one while a recording runs */
   #framebox { position: fixed; inset: 0; z-index: 30; background: var(--ink); }
   #frame { width: 100%; height: 100%; border: 0; display: block; }
-  #recpill { position: fixed; z-index: 35; left: 50%; bottom: 10px; transform: translateX(-50%); height: 46px; padding: 0 18px; border-radius: 23px; background: rgba(15,17,19,0.94); border: 1.5px solid #E5484D;
+  #recpill { position: fixed; z-index: 35; left: 50%; top: 22px; transform: translateX(-50%); height: 46px; padding: 0 18px; border-radius: 23px; background: rgba(15,17,19,0.94); border: 1.5px solid #E5484D;
     display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 700; color: var(--snow); font-variant-numeric: tabular-nums; }
   #recpill i { border-radius: 3px; }
 
@@ -344,7 +344,7 @@ function camSave(recorder) {
 function camPaint() {
   const on = !!camRecorder, t = on ? camFmt(Date.now() - camStarted) : '';
   camRec.classList.toggle('on', on); camRecText.textContent = on ? 'Stop ' + t : 'Record';
-  recPill.hidden = !on || frameBox.hidden; recPillText.textContent = 'Recording ' + t + '  —  tap to stop';
+  recPill.hidden = !on || frameBox.hidden; recPillText.textContent = 'Recording ' + t + ', tap to stop';
 }
 function camBegin() {
   const want = ['video/mp4;codecs=avc1', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find((t) => MediaRecorder.isTypeSupported(t));
