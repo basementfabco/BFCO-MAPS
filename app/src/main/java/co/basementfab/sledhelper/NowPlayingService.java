@@ -34,7 +34,7 @@ import java.util.Map;
  * It does not read or keep any notifications.
  */
 public class NowPlayingService extends NotificationListenerService implements LocalServer.Api {
-    public static final String VERSION = "1.5";
+    public static final String VERSION = "1.6";
     public static final String PREFS = "sled";
     public static final String DEFAULT_ORIGIN = "https://bfcomaps.netlify.app";
     static volatile NowPlayingService live;
@@ -164,7 +164,9 @@ public class NowPlayingService extends NotificationListenerService implements Lo
         int vol = am.getStreamVolume(AudioManager.STREAM_MUSIC), max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
         boolean muted = false;
         try { muted = am.isStreamMute(AudioManager.STREAM_MUSIC); } catch (Exception ignored) { }
-        return "{\"ok\":true,\"headset\":\"" + LocalServer.esc(headset) + "\",\"vol\":" + vol + ",\"max\":" + max + ",\"muted\":" + muted + "}";
+        boolean fixed = false;           // some screens lock the volume so apps cannot change it
+        try { fixed = am.isVolumeFixed(); } catch (Exception ignored) { }
+        return "{\"ok\":true,\"headset\":\"" + LocalServer.esc(headset) + "\",\"vol\":" + vol + ",\"max\":" + max + ",\"muted\":" + muted + ",\"fixed\":" + fixed + "}";
     }
 
     /** The music app to talk to: whichever is playing, otherwise the most recent one. */
@@ -284,12 +286,20 @@ public class NowPlayingService extends NotificationListenerService implements Lo
         if ("/vol".equals(path)) {
             AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
             String what = q.get("do");
+            int before = am.getStreamVolume(AudioManager.STREAM_MUSIC);
             try {
-                if ("up".equals(what)) am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, 0);
-                else if ("down".equals(what)) am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, 0);
-                else if ("mute".equals(what)) am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_TOGGLE_MUTE, 0);
+                // flag 1 = also show Android's own volume bar, so you can see whether the screen accepted the change
+                if ("up".equals(what)) am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, 1);
+                else if ("down".equals(what)) am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, 1);
+                else if ("mute".equals(what)) am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_TOGGLE_MUTE, 1);
                 else return LocalServer.Reply.error(400, "unknown do");
             } catch (Exception e) { return LocalServer.Reply.error(500, "Android would not change the volume: " + e.getMessage()); }
+            int after = am.getStreamVolume(AudioManager.STREAM_MUSIC), max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
+            boolean atEnd = ("up".equals(what) && before >= max) || ("down".equals(what) && before <= 0);
+            if (!"mute".equals(what) && after == before && !atEnd) {
+                String json = audioJson();
+                return LocalServer.Reply.json(json.substring(0, json.length() - 1) + ",\"stuck\":true}");
+            }
             return LocalServer.Reply.json(audioJson());
         }
 

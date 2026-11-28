@@ -156,6 +156,7 @@
           <button class="key" id="vmute">Mute</button>
           <button class="key" id="vup" aria-label="Volume up"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
         </div>
+        <div id="volhelp" style="font-size: 15px; color: var(--warn); line-height: 1.4"></div>
         <div id="song"></div>
         <div class="keys">
           <button class="key" id="mprev" aria-label="Previous song"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2.500v14H6zM20 5v14L9.500 12z"/></svg></button>
@@ -210,6 +211,9 @@ function paintAudio(a) {
   $('volfill').style.width = (a.muted ? 0 : pct) + '%';
   $('volnum').textContent = a.muted ? 'Off' : pct + '%';
   $('vmute').classList.toggle('on', !!a.muted); $('vmute').textContent = a.muted ? 'Unmute' : 'Mute';
+  if (a.fixed) $('volhelp').textContent = 'This screen reports that its volume is locked, so apps and headsets cannot change it. Look for a volume or audio setting in the screen maker\'s own Settings.';
+  else if (a.stuck) $('volhelp').textContent = 'The screen did not accept that volume change (level ' + a.vol + ' of ' + a.max + '). The screen maker may control volume itself; try its own volume control.';
+  else $('volhelp').textContent = '';
 }
 function paintSong(s) {
   $('song').textContent = s && s.active ? (s.title || 'Unknown song') + (s.artist ? ', ' + s.artist : '') : 'Nothing playing';

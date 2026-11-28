@@ -8,8 +8,8 @@ android {
         applicationId 'co.basementfab.sledhelper'
         minSdk 26
         targetSdk 34
-        versionCode 6
-        versionName '1.5'
+        versionCode 7
+        versionName '1.6'
     }
     // One fixed signing key kept with the project, so every new build installs over the old one.
     signingConfigs {
