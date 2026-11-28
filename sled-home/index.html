@@ -417,7 +417,7 @@ const instBtn = document.getElementById('inst');
 instBtn.hidden = window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches;
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvent = e; });
 instBtn.addEventListener('click', async () => {
-  if (!installEvent) { say('To install: tap the three dots at the top right of Chrome, then "Add to Home screen" or "Install app".'); return; }
+  if (!installEvent) { say('To install: tap the three dots at the top right of Chrome, then "Add to Home screen" or "Install app". Not in the menu? Install Sled Helper and make it the home app first.'); return; }
   installEvent.prompt();
   try { await installEvent.userChoice; } catch (e) {}
   installEvent = null;

@@ -4,6 +4,9 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.LauncherApps;
+import android.content.pm.ResolveInfo;
+import android.os.Process;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.SystemClock;
@@ -48,10 +51,29 @@ public class HomeActivity extends Activity {
 
     private boolean openSledHome() {
         String origin = prefs().getString("origin", NowPlayingService.DEFAULT_ORIGIN);
+        // 1. The installed Sled Home (added from Chrome's menu): opens full screen with no address bar.
+        String pinPkg = prefs().getString("pinPkg", null), pinId = prefs().getString("pinId", null);
+        if (pinPkg != null && pinId != null) {
+            try {
+                LauncherApps la = (LauncherApps) getSystemService(Context.LAUNCHER_APPS_SERVICE);
+                la.startShortcut(pinPkg, pinId, null, null, Process.myUserHandle());
+                return true;
+            } catch (Exception gone) { /* removed, or we are not the home app right now: fall through */ }
+        }
         try {
             Intent i = new Intent(Intent.ACTION_VIEW);
             i.setData(Uri.parse(origin + "/"));
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            // 2. Sled Home installed as a full app by Chrome: prefer it over a plain Chrome tab.
+            try {
+                for (ResolveInfo r : getPackageManager().queryIntentActivities(i, 0)) {
+                    if (r.activityInfo != null && r.activityInfo.packageName != null && r.activityInfo.packageName.startsWith("org.chromium.webapk")) {
+                        i.setPackage(r.activityInfo.packageName);
+                        break;
+                    }
+                }
+            } catch (Exception ignored) { }
+            // 3. Otherwise a Chrome tab.
             startActivity(i);
             return true;
         } catch (Exception e) {

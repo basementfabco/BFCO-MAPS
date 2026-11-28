@@ -23,7 +23,7 @@ public final class LocalServer {
     public interface Api {
         /** trusted = the request came from the Sled Home web address, so it may change things. */
         Reply handle(String path, Map<String, String> query, boolean trusted);
-        /** The one web address allowed to use the helper, e.g. https://bfcomaps.netlify.app */
+        /** The one web address allowed to use the helper, e.g. https://bfcomaps.com */
         String allowedOrigin();
     }
 

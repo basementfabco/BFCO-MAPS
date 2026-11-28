@@ -36,6 +36,13 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+        <!-- Tells Chrome this home app accepts "Add to Home screen", so Chrome offers to install Sled Home. -->
+        <activity android:name=".PinActivity" android:exported="true" android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.content.pm.action.CONFIRM_PIN_SHORTCUT" />
+            </intent-filter>
+        </activity>
         <!-- Presses the Quick Access button inside Cardo Connect when asked. Limited to that app (see res/xml/cardo_assist.xml). -->
         <service
             android:name=".CardoAssist"
