@@ -1071,7 +1071,7 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '10.6';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '10.7';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 28, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -1542,7 +1542,7 @@ async function saveTrails() {
 const canvas = document.getElementById('map');
 let ctx = canvas.getContext('2d');
 // ---------- 3D view while being guided: the map leans back so you see further ahead, the way a car's navigation does ----------
-const mainCtx = ctx; let TILT = null, tiltAmt = 0, tiltAt = 0, tiltHold = null, tiltCv = null, manualTilt = 0, tiltByHand = false;
+const mainCtx = ctx, tiltCvs = [null, null]; let TILT = null, tiltAmt = 0, tiltAt = 0, tiltHold = null, tiltCv = null, manualTilt = 0, tiltByHand = false;
 function tiltWanted() { return DEF.tilt3d !== false && !!guide && follow && !picking && view.z >= 12; }
 function tiltStep(w, h) {               // eases the lean in and out; returns the numbers the drawing needs, or null when the map is flat
   const now = Date.now(), want = tiltWanted() ? 1 : (view.z >= 9 ? manualTilt : 0), dt = Math.min(100, now - (tiltAt || now)); tiltAt = now;
@@ -1550,7 +1550,7 @@ function tiltStep(w, h) {               // eases the lean in and out; returns th
   if (tiltAmt !== want) { tiltAmt = want > tiltAmt ? Math.min(1, tiltAmt + dt / 500) : Math.max(0, tiltAmt - dt / 350); setTimeout(schedule, 16); }
   if (tiltAmt < 0.01) { TILT = null; return null; }
   const e = tiltAmt * tiltAmt * (3 - 2 * tiltAmt);
-  TILT = { y0: h / 2 + e * 0.24 * h, T: e / (1.7 * h) }; return TILT;
+  TILT = { y0: h / 2 + e * 0.19 * h, T: e / (1.05 * h) }; return TILT;
 }
 function scr(o, w, h) {                 // a spot's offset from the map centre (already turned to face the screen) -> where it lands on the screen
   if (!TILT) return { x: o.x + w / 2, y: o.y + h / 2 };
@@ -1670,7 +1670,7 @@ function prepTrail(t) {                 // where this trail sits on the flat wor
   t._m = { xs, ys, x0, x1, y0, y1 };
   return t._m;
 }
-let trailSheet = null;                  // { cv, z, x, y (centre on the flat world map), w, h, count, dpr }
+const trailSheets = [null, null];                  // { cv, z, x, y (centre on the flat world map), w, h, count, dpr }
 function paintTrails(g, w, h, cx, cy, z) {   // draw every trail that touches a w-by-h window centred on (cx, cy)
   const ws = 256 * Math.pow(2, z), ox = w / 2 - cx * ws, oy = h / 2 - cy * ws, pad = 10 / ws;
   const vx0 = -ox / ws - pad, vx1 = (w - ox) / ws + pad, vy0 = -oy / ws - pad, vy1 = (h - oy) / ws + pad;
@@ -1692,9 +1692,9 @@ function paintTrails(g, w, h, cx, cy, z) {   // draw every trail that touches a 
   if (anyOpen) { g.strokeStyle = '#FFFFFF'; g.lineWidth = 7; g.stroke(open); g.strokeStyle = '#1F5FFF'; g.lineWidth = 4; g.stroke(open); }
   if (anyShut) { g.setLineDash([10, 9]); g.strokeStyle = '#FFFFFF'; g.lineWidth = 7; g.stroke(shut); g.strokeStyle = '#C62828'; g.lineWidth = 4; g.stroke(shut); g.setLineDash([]); }
 }
-function drawTrailSheet(w, h, dpr, c0, grow) {
+function drawTrailSheet(w, h, dpr, c0, grow, slot) {
   const ws = 256 * Math.pow(2, view.z), cx = c0.x / ws, cy = c0.y / ws;      // where the screen centre sits on the flat world map
-  let sh = trailSheet;
+  let sh = trailSheets[slot || 0];
   const fits = sh && sh.count === trails.length && sh.dpr === dpr && sh.w >= w && sh.h >= h;
   const sameZoom = fits && Math.abs(sh.z - view.z) < 0.001;
   const inside = sameZoom && Math.abs(cx - sh.x) * ws <= (sh.w - w) / 2 && Math.abs(cy - sh.y) * ws <= (sh.h - h) / 2;
@@ -1706,7 +1706,7 @@ function drawTrailSheet(w, h, dpr, c0, grow) {
     const g = cv.getContext('2d');
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, sw, shh);
     paintTrails(g, sw, shh, cx, cy, view.z);
-    sh = trailSheet = { cv, z: view.z, x: cx, y: cy, w: sw, h: shh, count: trails.length, dpr };
+    sh = trailSheets[slot || 0] = { cv, z: view.z, x: cx, y: cy, w: sw, h: shh, count: trails.length, dpr };
   }
   const k = Math.pow(2, view.z - sh.z), sws = 256 * Math.pow(2, sh.z);          // slide (and, mid-zoom, stretch) the sheet into place
   const left = w / 2 - (cx - sh.x) * sws * k - sh.w / 2 * k, top = h / 2 - (cy - sh.y) * sws * k - sh.h / 2 * k;
@@ -1742,7 +1742,7 @@ let pending = false;
 function schedule() { if (!pending) { pending = true; requestAnimationFrame(() => { pending = false; renderMap(); }); } }
 
 function renderMap() {
-  if (tiltHold) { view.lat = tiltHold.lat; view.lon = tiltHold.lon; tiltHold = null; } ctx = mainCtx;
+  if (tiltHold) { view.lat = tiltHold.lat; view.lon = tiltHold.lon; view.z = tiltHold.z; tiltHold = null; } ctx = mainCtx;
   const dpr = window.devicePixelRatio || 1;
   const w = canvas.clientWidth, h = canvas.clientHeight;
   if (!w || !h) return;
@@ -1757,17 +1757,24 @@ function renderMap() {
   const tl = tiltStep(w, h);
   const roadsHere = view.z >= 11 && roadsInView(w, h);
   const turned = !!tl || Math.abs(mapRot) > 0.0005;
-  let vw = turned ? Math.ceil(Math.hypot(w, h)) : w, vh = turned ? vw : h, tRW = 0, tRH = 0, tTop = 0, tq = 1;
-  if (tl) {                             // leaning: the flat map is drawn on a spare sheet reaching further ahead, then laid back row by row
-    const sTop = -tl.y0, sBot = h - tl.y0, yBot = sBot / (1 + sBot * tl.T); tTop = sTop / (1 + sTop * tl.T);
-    tRW = Math.ceil(w / (1 + sTop * tl.T)); tRH = Math.ceil(yBot - tTop); tq = Math.min(dpr, 1.25);
-    vw = vh = Math.ceil(Math.hypot(tRW, tRH));
-    const cc = project(view.lat, view.lon, view.z), oo = toMapOffset(0, (tTop + yBot) / 2), ahead = unproject(cc.x + oo.x, cc.y + oo.y, view.z);
-    tiltHold = { lat: view.lat, lon: view.lon }; view.lat = ahead.lat; view.lon = ahead.lon;       // the sheet is centred on a spot ahead of you
-    if (!tiltCv) tiltCv = document.createElement('canvas');
-    const cw = Math.round(tRW * tq), ch = Math.round(tRH * tq); if (tiltCv.width !== cw || tiltCv.height !== ch) { tiltCv.width = cw; tiltCv.height = ch; }
-    ctx = tiltCv.getContext('2d'); ctx.setTransform(tq, 0, 0, tq, 0, 0); ctx.fillStyle = '#08090A'; ctx.fillRect(0, 0, tRW, tRH);
-    ctx.translate(tRW / 2, tRH / 2); ctx.rotate(-mapRot); ctx.translate(-vw / 2, -vh / 2);
+  let vw = turned ? Math.ceil(Math.hypot(w, h)) : w, vh = turned ? vw : h, tq = 1, passes = null;
+  const startPass = (n) => {            // point the drawing at one of the spare sheets, centred on the stretch of ground it covers
+    const P = passes[n]; vw = vh = Math.ceil(Math.hypot(P.RW, P.RH));
+    if (!tiltHold) tiltHold = { lat: view.lat, lon: view.lon, z: view.z };
+    const cc = project(tiltHold.lat, tiltHold.lon, tiltHold.z), oo = toMapOffset(0, (P.a + P.b) / 2), ahead = unproject(cc.x + oo.x, cc.y + oo.y, tiltHold.z);
+    view.lat = ahead.lat; view.lon = ahead.lon; view.z = tiltHold.z + Math.log2(P.k);
+    if (!tiltCvs[n]) tiltCvs[n] = document.createElement('canvas');
+    const cv = tiltCvs[n], cw = Math.round(P.RW * tq), ch = Math.round(P.RH * tq); if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
+    ctx = cv.getContext('2d'); ctx.setTransform(tq, 0, 0, tq, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = '#08090A'; ctx.fillRect(0, 0, P.RW, P.RH);
+    ctx.translate(P.RW / 2, P.RH / 2); ctx.rotate(-mapRot); ctx.translate(-vw / 2, -vh / 2); ctx.imageSmoothingEnabled = true;
+  };
+  if (tl) {                             // leaning: the flat map is drawn on spare sheets reaching further ahead, then laid back row by row.
+    // The stretch near you is drawn at full detail; the far stretch, which ends up squeezed small anyway, at half detail so it costs no more.
+    const sTop = -tl.y0, sBot = h - tl.y0, yTop = sTop / (1 + sTop * tl.T), yBot = sBot / (1 + sBot * tl.T), zTop = 1 / (1 + sTop * tl.T);
+    const ySplit = zTop > 2.1 ? -1 / tl.T : yTop; tq = Math.min(dpr, 1.25);
+    passes = [{ a: ySplit, b: yBot, k: 1, zw: 1 - ySplit * tl.T }]; if (ySplit > yTop) passes.push({ a: yTop, b: ySplit, k: 0.5, zw: zTop });
+    for (const P of passes) { P.RW = Math.ceil(w * P.zw * P.k) + 2; P.RH = Math.ceil((P.b - P.a) * P.k) + 2; }
+    startPass(0);
   } else if (turned) { ctx.translate(w / 2, h / 2); ctx.rotate(-mapRot); ctx.translate(-vw / 2, -vh / 2); }
 
   // map pictures
@@ -1820,6 +1827,7 @@ function renderMap() {
   };
   const sharpRoads = !!shown.parts && roadsHere, onPaper = !!shown.clean;     // saved roads here: draw them sharp ourselves instead of the fuzzy road picture
   const plainPhoto = shown.parts && (sharpRoads || (turned && uprightNames()));     // lettering in the map picture would be sideways: leave it off
+  const paintBase = () => {
   if (shown.clean) {                    // shaded hills tinted like a paper trail map, with the water laid over them
     drawTiles(shown.parts[0]);
     ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = '#DDE3C4'; ctx.fillRect(0, 0, vw, vh);
@@ -1848,16 +1856,20 @@ function renderMap() {
     drawTiles(o.id);
   }
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  }; paintBase();
   if (tl) {
-    if (trails.length && layersOn.trails) drawTrailSheet(vw, vh, 1, project(view.lat, view.lon, view.z), 1.08);
-    view.lat = tiltHold.lat; view.lon = tiltHold.lon; tiltHold = null; ctx = mainCtx; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const band = 2;                     // lay the sheet back: far rows are squeezed, near rows are spread
+    const withTrails = trails.length && layersOn.trails;
+    if (withTrails) drawTrailSheet(vw, vh, 1, project(view.lat, view.lon, view.z), 1.08, 0);
+    if (passes[1]) { startPass(1); paintBase(); if (withTrails) drawTrailSheet(vw, vh, 1, project(view.lat, view.lon, view.z), 1.08, 1); }
+    view.lat = tiltHold.lat; view.lon = tiltHold.lon; view.z = tiltHold.z; tiltHold = null; ctx = mainCtx; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const band = 2;                     // lay the sheets back: far rows are squeezed, near rows are spread
     for (let y = 0; y < h; y += band) {
       const s1 = y - tl.y0, s2 = s1 + band, y1 = s1 / (1 + s1 * tl.T), y2 = s2 / (1 + s2 * tl.T), z = 1 / (1 + (s1 + band / 2) * tl.T), sw = w * z;
-      ctx.drawImage(tiltCv, (tRW / 2 - sw / 2) * tq, (y1 - tTop) * tq, sw * tq, Math.max(0.5, (y2 - y1)) * tq, 0, y, w, band + 0.5);
+      const n = passes[1] && (y1 + y2) / 2 < passes[1].b ? 1 : 0, P = passes[n], f = P.k * tq;
+      ctx.drawImage(tiltCvs[n], Math.max(0, (P.RW / P.k / 2 - sw / 2)) * f, Math.max(0, (y1 - P.a)) * f, sw * f, Math.max(0.5, (y2 - y1)) * f, 0, y, w, band + 0.5);
     }
-    const haze = ctx.createLinearGradient(0, 0, 0, h * 0.3); haze.addColorStop(0, 'rgba(160,185,205,' + (0.5 * tiltAmt).toFixed(2) + ')'); haze.addColorStop(1, 'rgba(160,185,205,0)');
-    ctx.fillStyle = haze; ctx.fillRect(0, 0, w, h * 0.3);          // distance fades toward the horizon
+    const haze = ctx.createLinearGradient(0, 0, 0, h * 0.34); haze.addColorStop(0, 'rgba(170,192,210,' + (0.75 * tiltAmt).toFixed(2) + ')'); haze.addColorStop(1, 'rgba(170,192,210,0)');
+    ctx.fillStyle = haze; ctx.fillRect(0, 0, w, h * 0.34);         // distance fades toward the horizon
   }
   const c0 = project(view.lat, view.lon, view.z);
   const toScreen = (lat, lon) => { const p = project(lat, lon, view.z); return scr(toScreenOffset(p.x - c0.x, p.y - c0.y), w, h); };
@@ -2901,7 +2913,7 @@ document.getElementById('osm').addEventListener('click', () => pickArea('trails'
 
 document.getElementById('cleartrails').addEventListener('click', async () => {
   if (!confirm('Remove all trails and roads from this screen?')) return;
-  trails.length = 0; trailSheet = null; trailKeys.clear(); trailByKey.clear(); clearTimeout(trailSaveTimer); stateTrails = false; osmTrails = false;
+  trails.length = 0; trailSheets[0] = trailSheets[1] = null; trailKeys.clear(); trailByKey.clear(); clearTimeout(trailSaveTimer); stateTrails = false; osmTrails = false;
   try { const store = await dataStore; if (store) for (const req of await store.keys()) if (req.url.indexOf('/__trails/') >= 0) await store.delete(req); } catch (e) {}
   try { localStorage.removeItem('buddy-trails-' + PRELOAD.name); } catch (e) {}
   roads.length = 0; roadKeys.clear(); roadMap.clear(); roadSeenKey = ''; try { const store2 = await dataStore; if (store2) await store2.delete('/__roads/all.json'); } catch (e) {}
