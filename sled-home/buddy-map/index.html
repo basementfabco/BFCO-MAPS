@@ -1157,7 +1157,7 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '13.0';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '13.1';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 28, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -2222,8 +2222,8 @@ function renderMapNow() {
     ctx.globalAlpha = faded ? 0.55 : 1;
     if (isVehicle(icon)) {                              // a vehicle seen from above, turned to face its travel; it keeps its last heading when stopped
       const turn = hdg !== null && hdg !== undefined ? hdg : (lastHdg !== null && lastHdg !== undefined ? lastHdg : mapRot / RAD);
-      if (mine) { ctx.globalAlpha = 0.22; ctx.fillStyle = ACC; ctx.beginPath(); ctx.arc(p.x, p.y, 50, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1; }
-      if (!drawVehicle3D(ctx, icon, colour, turn - mapRot / RAD, p.x, p.y)) {       // the 3D picture; the flat drawing stands in until it has loaded
+      if (mine) { ctx.globalAlpha = 0.22; ctx.fillStyle = ACC; ctx.beginPath(); ctx.ellipse(p.x, p.y, 50, 50 * (1 - 0.55 * leanNow()), 0, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1; }      // a ring on the ground: flattened when the map leans
+      if (!drawVehicle3D(ctx, icon, colour, turn - mapRot / RAD, p.x, p.y)) {      // the pictures are already drawn from the matching camera angle, so they take the plain direction       // the 3D picture; the flat drawing stands in until it has loaded
         ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(turn * RAD - mapRot); ctx.shadowColor = 'rgba(255,255,255,0.7)'; ctx.shadowBlur = 6;
         drawVehicle(ctx, icon, colour); ctx.restore();
       }
@@ -2234,9 +2234,9 @@ function renderMapNow() {
       ctx.globalAlpha = 1; return;
     }
     const alpha = ctx.globalAlpha;
-    if (mine) { ctx.globalAlpha = 0.18 * alpha; ctx.fillStyle = ACC; ctx.beginPath(); ctx.arc(p.x, p.y, 44, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = alpha; }      // soft ring: about how sure the position is
+    if (mine) { ctx.globalAlpha = 0.18 * alpha; ctx.fillStyle = ACC; ctx.beginPath(); ctx.ellipse(p.x, p.y, 44, 44 * (1 - 0.55 * leanNow()), 0, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = alpha; }      // soft ring: about how sure the position is
     if (hdg !== null && hdg !== undefined) {          // which way they are travelling: a white-edged arrowhead riding on the rim, turned with the map
-      const a = hdg * RAD - mapRot;
+      const a = onScreenAngle(hdg);
       ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(a);
       ctx.beginPath(); ctx.moveTo(0, -(R + 19)); ctx.lineTo(13, -(R - 2)); ctx.lineTo(0, -(R + 4)); ctx.lineTo(-13, -(R - 2)); ctx.closePath();
       ctx.lineJoin = 'round'; ctx.lineWidth = 5; ctx.strokeStyle = '#FFFFFF'; ctx.stroke(); ctx.fillStyle = mine ? ACC : colour; ctx.fill();
@@ -2965,6 +2965,10 @@ document.getElementById('findhud').addEventListener('click', () => { if (seeking
 document.getElementById('rbud').addEventListener('click', () => openGlass(seeking && riders.get(seeking) ? 'buddy:' + seeking : 'buddies'));
 document.getElementById('rmsgs').addEventListener('click', () => { closeGlass(); document.getElementById('msg').click(); });
 document.getElementById('rdash').addEventListener('click', () => { closeGlass(); openDash(); });
+function leanNow() { return GL.on && GL.healthy && GL.map ? Math.min(1, GL.map.getPitch() / 62) : (TILT ? tiltAmt : 0); }
+function onScreenAngle(deg) {           // a compass direction on the ground, as an angle on the screen: when the map leans, directions toward and away from you get squashed
+  const a = deg * RAD - mapRot, k = 1 - 0.55 * leanNow(); return Math.atan2(Math.sin(a), Math.cos(a) * k);
+}
 function lean3d(on) { manualTilt = on ? 1 : 0; if (on && view.z < 12) view.z = 13; tiltByHand = false; moved(); schedule(); paint3d(); }
 function paint3d() { const b = document.getElementById('r3d'); if (!b) return; const on = manualTilt > 0.1; b.classList.toggle('on', on); b.querySelector('.r3dword').textContent = on ? '2D' : '3D'; b.setAttribute('aria-label', on ? 'Flat map' : 'Lean the map in 3D'); }
 document.getElementById('r3d').addEventListener('click', () => { closeGlass(); lean3d(!(manualTilt > 0.1)); });
@@ -5637,14 +5641,16 @@ function drawVehicle(c, id, colour) {      // drawn nose-up around 0,0; the call
 // rider's heading, and colours the rider-colour parts on the spot. Top half of each sheet: fixed colours and shadow. Bottom half: the parts to colour.
 const VEH3D = { n: 48, px: 160, cols: 8, rows: 6, show: { 1: 88, 2: 122, 3: 114, 4: 104, 5: 88, 6: 78 } };
 const vehSheets = {}, vehScratch = document.createElement('canvas'); vehScratch.width = vehScratch.height = VEH3D.px;
-function vehSheet(id) {
-  let s = vehSheets[id];
-  if (!s) { s = vehSheets[id] = { img: new Image(), ok: false, wait: [] }; s.img.onload = () => { s.ok = true; schedule(); s.wait.forEach((f) => f()); s.wait = []; }; s.img.src = 'veh/v' + id + '.webp'; }
+function vehSheet(id, leaned) {         // two sets of pictures for each vehicle: seen from above for the flat map, seen from a low angle for the leaned map
+  const key = id + (leaned ? 't' : ''); let s = vehSheets[key];
+  if (!s) { s = vehSheets[key] = { img: new Image(), ok: false, wait: [] }; s.img.onload = () => { s.ok = true; schedule(); s.wait.forEach((f) => f()); s.wait = []; }; s.img.src = 'veh/v' + key + '.webp'; }
   return s;
 }
 function drawVehicle3D(c, id, colour, screenHdg, x, y, size) {
   if (!VEH3D.show[id]) return false;
-  const s = vehSheet(id); if (!s.ok) return false;
+  const lean = c === ctx && leanNow() > 0.45;      // on the map only; buttons and lists keep the view from above
+  let s = vehSheet(id, lean); if (!s.ok && lean) s = vehSheet(id, false);      // the leaned set may still be loading: the flat one stands in
+  if (!s.ok) return false;
   const P = VEH3D.px, f = ((Math.round(screenHdg / (360 / VEH3D.n)) % VEH3D.n) + VEH3D.n) % VEH3D.n, sx = (f % VEH3D.cols) * P, sy = Math.floor(f / VEH3D.cols) * P, d = size || VEH3D.show[id];
   c.drawImage(s.img, sx, sy, P, P, x - d / 2, y - d / 2, d, d);
   const t = vehScratch.getContext('2d'); t.globalCompositeOperation = 'source-over'; t.clearRect(0, 0, P, P);

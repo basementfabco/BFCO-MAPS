@@ -110,7 +110,8 @@ def atv():
     m.prof([(-0.45,0.86),(-0.05,0.86),(0.12,1.42),(-0.25,1.46)],0.19,JACKET); m.ball(0.02,0,1.62,0.18,WHITE)
     return m
 VEH={1:('sled',lambda: sled(True),4.6),2:('truckdeck',truckdeck,7.9),3:('pickup',pickup,7.4),4:('suv',suv,6.3),5:('sxs',sxs,4.4),6:('atv',atv,3.3)}   # name, builder, metres the frame spans
-FRAMES=48; FR=160; SS=3; TILT=math.radians(32)
+import os
+FRAMES=48; FR=160; SS=3; TILT=math.radians(float(os.environ.get('BFT','32'))); SUF=os.environ.get('BFS','')      # BFT: camera angle from straight down; BFS: added to the file name
 LIGHT=np.array((-0.5,-0.42,0.76)); LIGHT/=np.linalg.norm(LIGHT)
 def render(mesh, span, hdg):
     N=FR*SS; tris=np.array(mesh.tris); cols=np.array(mesh.cols); tint=np.array(mesh.tint)
@@ -151,8 +152,8 @@ def sheet(vid):
     for i in range(FRAMES):
         b,m=render(mesh,span,i*360/FRAMES); r,c=divmod(i,cols)
         out[r*FR:(r+1)*FR,c*FR:(c+1)*FR]=b; out[(rows+r)*FR:(rows+r+1)*FR,c*FR:(c+1)*FR]=m
-    Image.fromarray(out,'RGBA').save(f'/home/claude/veh3d/out/v{vid}.webp',quality=86,method=6,alpha_quality=92)
-    Image.fromarray(out,'RGBA').save(f'/home/claude/veh3d/out/v{vid}.png')
+    Image.fromarray(out,'RGBA').save(f'/home/claude/veh3d/out/v{vid}{SUF}.webp',quality=86,method=6,alpha_quality=92)
+    Image.fromarray(out,'RGBA').save(f'/home/claude/veh3d/out/v{vid}{SUF}.png')
     return len(mesh.tris)
 if __name__=='__main__':
     for v in (sys.argv[1:] or VEH): print(v, VEH[int(v)][0], sheet(int(v)), 'triangles')
