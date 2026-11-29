@@ -80,6 +80,7 @@
   button, a { cursor: pointer; border: 0; text-decoration: none; }
   [hidden] { display: none !important; }
   #app { position: fixed; left: 0; top: 0; width: 100%; height: var(--app-h, 100%); }
+  #glmap { position: absolute; inset: 0; background: #D5D9C6; } #glmap[hidden] { display: none; } #glmap .maplibregl-ctrl { display: none; }
   #map { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; background: #0D131A; }
   #vignette { position: absolute; inset: 0; pointer-events: none;
     background: linear-gradient(180deg, rgba(7,10,15,0.55) 0, rgba(7,10,15,0) 90px), linear-gradient(0deg, rgba(7,10,15,0.7) 0, rgba(7,10,15,0) 150px); }
@@ -704,6 +705,7 @@
 </head>
 <body>
 <div id="app">
+  <div id="glmap" hidden></div>
   <canvas id="map" role="img" aria-label="Map of riders around you"></canvas>
   <div id="vignette"></div>
   <div id="topbar">
@@ -1072,7 +1074,7 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '11.2';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '12.0';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 28, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -1543,6 +1545,7 @@ async function saveTrails() {
 const canvas = document.getElementById('map');
 let ctx = canvas.getContext('2d');
 // ---------- 3D view while being guided: the map leans back so you see further ahead, the way a car's navigation does ----------
+const GL = { on: false, map: null, tried: false, layer: null, trailsKey: '', pushing: false, last: null, vec: [], firstLine: undefined, held: 0, hills: null };
 const mainCtx = ctx, tiltCvs = [null, null]; let TILT = null, tiltAmt = 0, tiltAt = 0, tiltHold = null, tiltCv = null, manualTilt = 0, tiltByHand = false;
 function tiltWanted() { return DEF.tilt3d !== false && !!guide && follow && !picking && view.z >= 12; }
 function tiltStep(w, h) {               // eases the lean in and out; returns the numbers the drawing needs, or null when the map is flat
@@ -1554,10 +1557,12 @@ function tiltStep(w, h) {               // eases the lean in and out; returns th
   TILT = { y0: h / 2 + e * 0.19 * h, T: e / (1.05 * h) }; return TILT;
 }
 function scr(o, w, h) {                 // a spot's offset from the map centre (already turned to face the screen) -> where it lands on the screen
+  if (GL.on) { const c = project(view.lat, view.lon, view.z), m = toMapOffset(o.x, o.y), ll = unproject(c.x + m.x, c.y + m.y, view.z), q = GL.map.project([ll.lon, ll.lat]); return { x: q.x, y: q.y }; }
   if (!TILT) return { x: o.x + w / 2, y: o.y + h / 2 };
   const z = Math.max(0.3, 1 - o.y * TILT.T); return { x: w / 2 + o.x / z, y: TILT.y0 + o.y / z };
 }
 function unscr(px, py, w, h) {          // the other way: a screen spot -> offset from the map centre
+  if (GL.on) { const ll = GL.map.unproject([px, py]), c = project(view.lat, view.lon, view.z), q = project(ll.lat, ll.lng, view.z); return toScreenOffset(q.x - c.x, q.y - c.y); }
   if (!TILT) return { x: px - w / 2, y: py - h / 2 };
   const s = py - TILT.y0, z = 1 / Math.max(0.2, 1 + s * TILT.T); return { x: (px - w / 2) * z, y: s * z };
 }
@@ -1758,12 +1763,125 @@ function face(rec, kind) {
 // ---------- Drawing the map ----------
 let pending = false;
 function schedule() { if (!pending) { pending = true; requestAnimationFrame(() => { pending = false; renderMap(); }); } }
+// ---------- The new map engine (beta): the map itself is drawn on the graphics chip from compact map data, the way the big map apps do it. ----------
+// Everything the app adds (riders, pins, guidance, breadcrumbs) is still drawn by the app, on a clear sheet laid over it.
+const GL_SRC = ['https://cdn.jsdelivr.net/npm/maplibre-gl@5/dist/maplibre-gl', 'https://unpkg.com/maplibre-gl@5/dist/maplibre-gl'];
+function glStop(why) {
+  if (GL.map) { try { GL.map.remove(); } catch (e) {} }
+  GL.on = false; GL.map = null; GL.layer = null; GL.last = null; GL.trailsKey = '';
+  document.getElementById('glmap').hidden = true; canvas.style.background = ''; canvas.style.pointerEvents = '';
+  if (why) setStatus(why, 'bad'); schedule();
+}
+function glLoad(n) {
+  n = n || 0; GL.tried = true;
+  if (window.maplibregl) { glMake(); return; }
+  if (n >= GL_SRC.length) { setStatus('The new map engine could not be downloaded, so the classic map is showing. It needs internet the first time.', 'bad'); return; }
+  const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = GL_SRC[n] + '.css'; document.head.appendChild(css);
+  const js = document.createElement('script'); js.src = GL_SRC[n] + '.js'; js.onload = () => glMake(); js.onerror = () => glLoad(n + 1); document.head.appendChild(js);
+}
+function glMake() {
+  const box = document.getElementById('glmap'); box.hidden = false;
+  let map;
+  try {
+    map = new maplibregl.Map({ container: box, style: 'https://tiles.openfreemap.org/styles/liberty', center: [view.lon, view.lat], zoom: Math.max(0, view.z - 1), bearing: mapRot / RAD, maxPitch: 70, minZoom: 2,
+      attributionControl: false, pixelRatio: Math.min(3, Math.max(2, window.devicePixelRatio || 1)), fadeDuration: 120 });
+  } catch (err) { glStop('This screen cannot run the new map engine (it needs a graphics feature called WebGL), so the classic map is showing.'); return; }
+  GL.map = map;
+  map.on('load', () => { try { glDress(); } catch (e) {} GL.on = true; canvas.style.background = 'transparent'; canvas.style.pointerEvents = 'none'; schedule(); });
+  const take = () => {                  // the rider moved the map: the app's own idea of the view follows
+    if (GL.pushing || !GL.on) return;
+    const c = map.getCenter(); view.lat = c.lat; view.lon = c.lng; view.z = map.getZoom() + 1; mapRot = map.getBearing() * RAD; if (!follow) rotTarget = mapRot;
+    GL.last = { lat: view.lat, lon: view.lon, z: view.z, rot: mapRot, pitch: map.getPitch() };
+    moved(); schedule();
+  };
+  map.on('move', take);
+  const byHand = (e) => { if (e && e.originalEvent) { wantMe = false; setFollow(false); armRecenter(); } };
+  map.on('dragstart', byHand); map.on('zoomstart', byHand); map.on('rotatestart', byHand); map.on('pitchstart', byHand);
+  map.on('pitch', (e) => { if (!GL.pushing && e.originalEvent) { manualTilt = Math.max(0, Math.min(1, map.getPitch() / 62)); tiltAmt = manualTilt; } });
+  map.on('click', (e) => { if (Date.now() - GL.held < 700) return; tapAt(e.point.x, e.point.y); });
+  let hold = null;                      // press and hold = new pin, as on the classic map
+  const drop = () => { clearTimeout(hold && hold.t); hold = null; };
+  box.addEventListener('pointerdown', (e) => { drop(); if (!e.isPrimary) return; const r = box.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    hold = { x, y, t: setTimeout(() => { if (!hold) return; hold = null; GL.held = Date.now(); const spot = latLonAt(x, y); try { map.stop(); } catch (er) {} openNewWaypoint(spot.lat, spot.lon); }, 650) }; }, true);
+  box.addEventListener('pointermove', (e) => { if (hold) { const r = box.getBoundingClientRect(); if (Math.hypot(e.clientX - r.left - hold.x, e.clientY - r.top - hold.y) > 8) drop(); } }, true);
+  box.addEventListener('pointerup', drop, true); box.addEventListener('pointercancel', drop, true);
+  map.on('error', (e) => { try { console.warn('map engine:', e && e.error && e.error.message); } catch (x) {} });
+  map.on('webglcontextlost', () => glStop('The graphics chip stopped the new map engine, so the classic map is showing.'));
+}
+function glBigger(v, k) {               // a style's lettering size, a notch up
+  if (typeof v === 'number') return Math.round(v * k * 10) / 10;
+  if (v && !Array.isArray(v) && Array.isArray(v.stops)) return Object.assign({}, v, { stops: v.stops.map((st) => [st[0], glBigger(st[1], k)]) });
+  if (Array.isArray(v) && /^interpolate/.test(v[0])) return v.map((x, i) => (i >= 4 && i % 2 === 0 ? glBigger(x, k) : x));
+  if (Array.isArray(v) && v[0] === 'step') return v.map((x, i) => (i === 2 || (i >= 4 && i % 2 === 0) ? glBigger(x, k) : x));
+  return v;
+}
+function glDress() {                    // one-time polish of the stock map: shaded hills, bigger names, our trails on top
+  const map = GL.map, layers = map.getStyle().layers;
+  GL.vec = layers.map((l) => ({ id: l.id, type: l.type })); GL.firstLine = (layers.find((l) => l.type === 'line') || {}).id;
+  const DEM = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
+  map.addSource('bf-dem', { type: 'raster-dem', tiles: [DEM], encoding: 'terrarium', tileSize: 256, maxzoom: 14 });
+  map.addSource('bf-dem2', { type: 'raster-dem', tiles: [DEM], encoding: 'terrarium', tileSize: 256, maxzoom: 11 });
+  map.addLayer({ id: 'bf-hills', type: 'hillshade', source: 'bf-dem2', paint: { 'hillshade-exaggeration': 0.32, 'hillshade-shadow-color': '#4A5A4E', 'hillshade-highlight-color': '#FFFFFF', 'hillshade-accent-color': '#5C6B58' } }, GL.firstLine);
+  for (const l of layers) { if (l.type !== 'symbol' || !l.layout || l.layout['text-size'] === undefined) continue; try { map.setLayoutProperty(l.id, 'text-size', glBigger(l.layout['text-size'], 1.3)); } catch (e) {} }
+  map.addSource('bf-trails', { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, tolerance: 0.4 });
+  const wide = (a, b, c) => ['interpolate', ['linear'], ['zoom'], 7, a, 12, b, 16, c];
+  map.addLayer({ id: 'bf-trail-edge', type: 'line', source: 'bf-trails', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#FFFFFF', 'line-width': wide(2.6, 5.5, 9) } });
+  map.addLayer({ id: 'bf-trail-line', type: 'line', source: 'bf-trails', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': ['case', ['==', ['get', 'closed'], 1], '#D92D20', '#1D6FE0'], 'line-width': wide(1.5, 3.2, 5.5) } });
+  map.addLayer({ id: 'bf-trail-name', type: 'symbol', source: 'bf-trails', minzoom: 10, filter: ['!=', ['get', 'name'], ''],
+    layout: { 'symbol-placement': 'line', 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Bold'], 'text-size': ['interpolate', ['linear'], ['zoom'], 10, 13, 15, 17], 'symbol-spacing': 300, 'text-letter-spacing': 0.03 },
+    paint: { 'text-color': '#0B3A7A', 'text-halo-color': '#FFFFFF', 'text-halo-width': 2.2 } });
+}
+function glBase() {                     // show the map type picked in the app inside the engine
+  const map = GL.map, shown = MAP_BY_ID[layer]; GL.layer = layer; if (!shown) return;
+  const pic = shown.clean ? null : (shown.parts ? shown.parts[0] : layer);
+  const mode = !pic ? 'vector' : (shown.parts || layer === 'relief' || layer === 'lidar' ? 'hybrid' : 'picture');      // photos picked with roads keep the engine's sharp roads and names
+  for (const m of MAPS) { if (map.getLayer('bf-pic-' + m.id)) map.setLayoutProperty('bf-pic-' + m.id, 'visibility', m.id === pic ? 'visible' : 'none'); }
+  if (pic && !map.getLayer('bf-pic-' + pic)) {
+    const def = MAP_BY_ID[pic];
+    map.addSource('bf-pic-' + pic, { type: 'raster', tiles: [def.url.replace('{bbox}', '{bbox-epsg-3857}')], tileSize: 256, maxzoom: def.maxZ });
+    map.addLayer({ id: 'bf-pic-' + pic, type: 'raster', source: 'bf-pic-' + pic, paint: { 'raster-fade-duration': 120, 'raster-brightness-min': PHOTO_MAPS[pic] && DEF.photoBright !== 0 ? 0.1 : 0 } }, mode === 'hybrid' ? GL.firstLine : 'bf-trail-edge');
+  }
+  for (const l of GL.vec) {
+    const show = mode === 'vector' ? true : (mode === 'picture' ? false : !(l.type === 'fill' || l.type === 'fill-extrusion'));
+    try { map.setLayoutProperty(l.id, 'visibility', show ? 'visible' : 'none'); } catch (e) {}
+  }
+  map.setLayoutProperty('bf-hills', 'visibility', mode === 'vector' ? 'visible' : 'none');
+  try { map.setMaxZoom(Math.max(15, maxZof(layer))); } catch (e) {}
+}
+let glTrailTimer = null;
+function glTrails() {                   // hand the saved trails to the engine: drawn sharp at every zoom, names running along them
+  const map = GL.map, key = trails.length + ':' + (layersOn.trails ? 1 : 0); if (key === GL.trailsKey) return;
+  for (const id of ['bf-trail-edge', 'bf-trail-line', 'bf-trail-name']) { try { map.setLayoutProperty(id, 'visibility', layersOn.trails ? 'visible' : 'none'); } catch (e) {} }
+  if (glTrailTimer) return;
+  glTrailTimer = setTimeout(() => {
+    glTrailTimer = null; if (!GL.on) return; GL.trailsKey = trails.length + ':' + (layersOn.trails ? 1 : 0);
+    const feats = trails.map((t) => ({ type: 'Feature', properties: { name: t.nm || '', closed: t.closed ? 1 : 0 }, geometry: { type: 'LineString', coordinates: t.map((q) => [q[1], q[0]]) } }));
+    try { map.getSource('bf-trails').setData({ type: 'FeatureCollection', features: feats }); } catch (e) {}
+  }, GL.trailsKey ? 1500 : 50);
+}
+function glTick(w, h) {                 // once a frame: is the engine on, and does it match what the app wants to show
+  const want = DEF.engine === 'gl';
+  if (!want) { if (GL.map) glStop(); GL.tried = false; return false; }
+  if (!GL.tried) { if (navigator.onLine) glLoad(); return false; }
+  if (!GL.on) return false;
+  const map = GL.map;
+  if (GL.layer !== layer) { try { glBase(); } catch (e) {} }
+  glTrails();
+  const hills = !!DEF.gl3d; if (GL.hills !== hills) { GL.hills = hills; try { map.setTerrain(hills ? { source: 'bf-dem', exaggeration: 1.4 } : null); } catch (e) {} }
+  const pitch = Math.round(62 * tiltAmt), L = GL.last;
+  if (!L || Math.abs(L.lat - view.lat) > 1e-7 || Math.abs(L.lon - view.lon) > 1e-7 || Math.abs(L.z - view.z) > 1e-4 || Math.abs(L.rot - mapRot) > 1e-4 || Math.abs(L.pitch - pitch) > 0.5) {
+    GL.pushing = true; try { map.jumpTo({ center: [view.lon, view.lat], zoom: Math.max(0, view.z - 1), bearing: mapRot / RAD, pitch }); } catch (e) {} GL.pushing = false;
+    GL.last = { lat: view.lat, lon: view.lon, z: view.z, rot: mapRot, pitch };
+  }
+  return true;
+}
 let drawFails = 0;
 function renderMap() {                  // if one frame trips over something, put the drawing tools back and try again instead of leaving a frozen or half-drawn map
   try { renderMapNow(); drawFails = 0; }
   catch (err) {
     if (tiltHold) { view.lat = tiltHold.lat; view.lon = tiltHold.lon; view.z = tiltHold.z; tiltHold = null; }
     ctx = mainCtx; try { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; } catch (e) {}
+    window.lastDrawError = String(err && err.stack || err).slice(0, 300);
     if (drawFails++ < 5) setTimeout(schedule, 120); else if (drawFails === 6) { try { console.error('map drawing keeps failing', err); } catch (e) {} }
   }
 }
@@ -1778,12 +1896,14 @@ function renderMapNow() {
     canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
   }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const gl = glTick(w, h);
   const blank = (MAP_BY_ID[layer] && (MAP_BY_ID[layer].clean || layer === 'topo')) ? '#D5D9C6' : ((MAP_BY_ID[layer] && (MAP_BY_ID[layer].parts || PHOTO_MAPS[layer])) ? '#2B3A2E' : '#C9CCC2');      // what shows for a moment before a picture arrives
-  ctx.fillStyle = blank; ctx.fillRect(0, 0, w, h);
+  if (gl) ctx.clearRect(0, 0, w, h); else { ctx.fillStyle = blank; ctx.fillRect(0, 0, w, h); }
   aimMap(); const turning = turnMap();
   // When the map is turned, the map pictures and trails are drawn on a square big enough to cover the screen
   // at any angle, and that square is turned. Riders, pins and names are placed afterwards so they stay upright.
-  const tl = tiltStep(w, h);
+  const tl0 = tiltStep(w, h); if (gl) TILT = null;
+  const tl = gl ? null : tl0;
   const roadsHere = view.z >= 11 && roadsInView(w, h);
   const turned = !!tl || Math.abs(mapRot) > 0.0005;
   let vw = turned ? Math.ceil(Math.hypot(w, h)) : w, vh = turned ? vw : h, tq = 1, passes = null;
@@ -1855,7 +1975,7 @@ function renderMapNow() {
     const b = DEF.photoBright === undefined ? 1 : DEF.photoBright; if (!b) return;
     ctx.globalCompositeOperation = 'color-dodge'; ctx.fillStyle = b >= 2 ? '#6E6E6E' : '#484848'; ctx.fillRect(0, 0, vw, vh); ctx.globalCompositeOperation = 'source-over';
   };
-  const sharpRoads = !!shown.parts && roadsHere, onPaper = !!shown.clean;     // saved roads here: draw them sharp ourselves instead of the fuzzy road picture
+  const sharpRoads = !gl && !!shown.parts && roadsHere, onPaper = !!shown.clean;     // saved roads here: draw them sharp ourselves instead of the fuzzy road picture
   const plainPhoto = shown.parts && (sharpRoads || (turned && uprightNames()));     // lettering in the map picture would be sideways: leave it off
   const paintBase = () => {
   if (shown.clean) {                    // shaded hills tinted like a paper trail map, with the water laid over them
@@ -1886,7 +2006,7 @@ function renderMapNow() {
     drawTiles(o.id);
   }
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
-  }; paintBase();
+  }; if (!gl) paintBase();
   if (tl) {
     const withTrails = trails.length && layersOn.trails;
     if (withTrails) drawTrailSheet(vw, vh, 1, project(view.lat, view.lon, view.z), 1.08, 0);
@@ -1907,7 +2027,7 @@ function renderMapNow() {
   // trails: drawn once onto a spare sheet a bit bigger than the screen, then that sheet is simply slid around
   // while you drag. It is redrawn only when the zoom changes, you slide past its edge, or the trails change.
   if (sharpRoads) { ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); drawRoadLines(toScreen, w, h, onPaper); ctx.restore(); }
-  if (!tl && trails.length && layersOn.trails) drawTrailSheet(vw, vh, turned ? Math.min(dpr, 2) : dpr, c0, turned ? 1.12 : 1.5);
+  if (!gl && !tl && trails.length && layersOn.trails) drawTrailSheet(vw, vh, turned ? Math.min(dpr, 2) : dpr, c0, turned ? 1.12 : 1.5);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);          // back to an upright screen for everything drawn on top
 
   if (!follow) {
@@ -1919,7 +2039,7 @@ function renderMapNow() {
   drawGuide(toScreen);
   drawRouting(toScreen);
   if (sharpRoads) drawRoadNames(toScreen, w, h);
-  if (layersOn.places) drawPlaces(toScreen, w, h, plainPhoto || !BAKED_NAMES[layer]);
+  if (layersOn.places) drawPlaces(toScreen, w, h, !gl && (plainPhoto || !BAKED_NAMES[layer]));
   if (layersOn.marks) drawWaypoints(toScreen, w, h);
 
   // riders and me: ring in the rider's colour, their icon or initials, and a pointer showing which way they are travelling
@@ -2343,6 +2463,8 @@ const DEFAULT_ROWS = [
   { g: 'map', key: 'map',        name: 'Map shown at start',            detail: 'Which map the Maps button opens with.',            start: 'last', opts: () => [['last', 'Last one used']].concat(MAPS.map((m) => [m.id, m.name])) },
   { g: 'map', key: 'startAt',    name: 'Map opens at',                  detail: 'Where I am waits for GPS, then zooms to you and follows.', start: 'me', opts: () => [['me', 'Where I am'], ['home', 'Home area'], ['last', 'Where I left off']] },
   { g: 'map', action: 'home',    name: 'Home area',                     detail: () => DEF.home ? 'Set to a spot you chose.' : 'Rangeley, Maine (built in).', label: 'Choose on the map' },
+  { g: 'map', key: 'engine',     name: 'Map engine',                    detail: 'New 3D engine (beta): the map is drawn live on the graphics chip, so zoom, turn and lean stay smooth and names stay sharp. Needs internet for now. Classic: the map you have had so far, and the one that works with no signal.', start: 'classic', opts: () => [['classic', 'Classic'], ['gl', 'New 3D engine (beta)']] },
+  { g: 'map', key: 'gl3d',       name: '3D hills (new engine only)',    detail: 'Real hills and valleys you can look across when the map is leaned. Uses more graphics power.', start: false, opts: () => YESNO },
   { g: 'map', key: 'sharp',      name: 'Map sharpness',                 detail: 'Extra sharp uses finer map pictures: crisper, but lettering is smaller and it loads more.', start: 'auto', opts: () => [['auto', 'Automatic'], ['on', 'Extra sharp'], ['off', 'Standard']] },
   { g: 'map', key: 'headUp',     name: 'Turn the map to face the way I am going', detail: 'While following you. Off keeps north at the top. Tapping the crosshair button twice also switches this.', start: true, opts: () => YESNO },
   { g: 'map', key: 'tilt3d', name: '3D view while guiding', detail: 'When "Guide me to" is on and the map is following you, it zooms in and leans back so you see further up the trail. Touch the map to go back to the flat view.', start: true, opts: () => YESNO },
@@ -2628,19 +2750,24 @@ canvas.addEventListener('pointermove', (e) => {
   drag = p; track.push({ x: p.x, y: p.y, t: Date.now() }); while (track.length > 2 && track[track.length - 1].t - track[0].t > 110) track.shift();
   moved(); schedule();
 });
+function tapAt(tx, ty) {               // a quick tap on the map: whatever is under the finger opens
+  const downAt = { x: tx, y: ty };
+  if (Math.abs(mapRot) > 0.0005 && Math.hypot(tx - 44, ty - (canvas.clientHeight - (bottomH() + 96))) < 34) { lastTap = 0; northUp(); return; }      // the compass
+  const who = routing ? null : riderAt(downAt.x, downAt.y), onMe = routing ? null : meAt(downAt.x, downAt.y);       // whichever is closer to the tap wins
+  const hit = routing || who || onMe ? null : (layersOn.marks ? waypointAt(downAt.x, downAt.y) : null);
+  if (routing) { lastTap = 0; routeTap(downAt.x, downAt.y); }                     // planning a route: every tap adds a point
+  else if (bubbleAt(downAt.x, downAt.y)) { lastTap = 0; openMessages(); }      // a message bubble: straight to Messages
+  else if (onMe && meAt.d <= riderAt.d) { lastTap = 0; openMe(); }
+  else if (who) { lastTap = 0; openRider(who); }
+  else if (hit) { lastTap = 0; openWaypoint(hit); }
+  else { const pl = layersOn.places ? placeAt(downAt.x, downAt.y) : null, tr = pl ? null : (layersOn.trails ? trailAt(downAt.x, downAt.y) : null); if (pl) { lastTap = 0; openPlace(pl); } else if (tr) { lastTap = 0; openTrail(tr); } }
+}
 const endTouch = (e) => {
   cancelHold();
   if (oneZoom) { const z = oneZoom; oneZoom = null; fingers.delete(e.pointerId); if (e.type === 'pointerup') { if (z.used) glideZoom(Math.round(view.z)); else zoomBy(1, z.px, z.py); } return; }
   if (e.type === 'pointerup' && downAt && downAt.still && Date.now() - downAt.t < 400) {
     if (Math.abs(mapRot) > 0.0005 && Math.hypot(downAt.x - 44, downAt.y - (canvas.clientHeight - (bottomH() + 96))) < 34) { lastTap = 0; downAt = null; fingers.delete(e.pointerId); drag = null; northUp(); return; }      // the compass
-    const who = routing ? null : riderAt(downAt.x, downAt.y), onMe = routing ? null : meAt(downAt.x, downAt.y);       // whichever is closer to the tap wins
-    const hit = routing || who || onMe ? null : (layersOn.marks ? waypointAt(downAt.x, downAt.y) : null);
-    if (routing) { lastTap = 0; routeTap(downAt.x, downAt.y); }                     // planning a route: every tap adds a point
-    else if (bubbleAt(downAt.x, downAt.y)) { lastTap = 0; openMessages(); }      // a message bubble: straight to Messages
-    else if (onMe && meAt.d <= riderAt.d) { lastTap = 0; openMe(); }
-    else if (who) { lastTap = 0; openRider(who); }
-    else if (hit) { lastTap = 0; openWaypoint(hit); }
-    else { const pl = layersOn.places ? placeAt(downAt.x, downAt.y) : null, tr = pl ? null : (layersOn.trails ? trailAt(downAt.x, downAt.y) : null); if (pl) { lastTap = 0; openPlace(pl); } else if (tr) { lastTap = 0; openTrail(tr); } }
+    tapAt(downAt.x, downAt.y);
   }
   else if (e.type === 'pointerup' && drag && downAt && !downAt.still && fingers.size === 1) startFling();
   downAt = null;
