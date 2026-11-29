@@ -92,7 +92,7 @@
   #tourcard button.tnext { flex: 1; background: var(--blaze, #FF6A13); color: var(--onacc, #111); border-color: transparent; }
   #tourcard button.tend { background: none; border-color: transparent; text-decoration: underline; padding: 0 8px; }
   #tourcard button:focus-visible { outline: 3px solid var(--snow, #fff); outline-offset: 2px; }
-  @media (max-height: 520px) { #tourcard { padding: 12px 16px; } #tourcard .ttitle { font-size: 19px; } #tourcard .ttext { font-size: 15px; } #tourcard button { min-height: 46px; } }
+  @media (max-height: 520px) { #tourcard { width: min(400px, calc(100vw - 24px)); padding: 10px 14px; } #tourcard .tcount { font-size: 12px; margin: 0; } #tourcard .ttitle { font-size: 17px; margin-bottom: 4px; } #tourcard .ttext { font-size: 14px; line-height: 1.35; } #tourcard .tbtns { margin-top: 10px; } #tourcard button { min-height: 44px; font-size: 15px; } }
   @media (prefers-reduced-motion: reduce) { #tourhole, #tourcard { transition: none; } }`;
   function build() {
     if (!document.getElementById('tourstyle')) { const s = document.createElement('style'); s.id = 'tourstyle'; s.textContent = css; document.head.appendChild(s); }
@@ -130,20 +130,30 @@
     const r = rectOf(el), pad = s.pad === undefined ? 6 : s.pad;
     const x = Math.max(2, r.left - pad), y = Math.max(2, r.top - pad), w = Math.min(W - 4, r.right + pad) - x, h = Math.min(H - 4, r.bottom + pad) - y;
     Object.assign(hole.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
-    // put the card on the side with the most room, never over the lit button
-    const room = { right: W - (x + w), left: x, below: H - (y + h), above: y }, fits = (k) => (k === 'right' || k === 'left' ? room[k] >= cw + gap + m : room[k] >= ch + gap + m);
-    const order = ['right', 'left', 'below', 'above'].sort((a, b) => (fits(b) - fits(a)) || (room[b] - room[a]));
-    let L, Tp; const k = order[0];
-    if (k === 'right') { L = x + w + gap; Tp = y + h / 2 - ch / 2; } else if (k === 'left') { L = x - gap - cw; Tp = y + h / 2 - ch / 2; }
-    else if (k === 'below') { Tp = y + h + gap; L = x + w / 2 - cw / 2; } else { Tp = y - gap - ch; L = x + w / 2 - cw / 2; }
-    if (!fits(k)) { L = (W - cw) / 2; Tp = room.below > room.above ? H - ch - m : m; }      // nothing fits beside it: top or bottom edge, away from it
-    card.style.left = Math.round(Math.max(m, Math.min(W - cw - m, L))) + 'px'; card.style.top = Math.round(Math.max(m, Math.min(H - ch - m, Tp))) + 'px';
+    // Where the card goes: every spot beside the lit window, beside the sheet or menu it sits in, and the four corners are tried,
+    // and the one that covers the least of the lit window wins (then the least of its sheet, then the nearest).
+    const clamp = (L, T) => [Math.max(m, Math.min(W - cw - m, L)), Math.max(m, Math.min(H - ch - m, T))];
+    const box = (el && !Array.isArray(el) && el.closest) ? el.closest('#glass, #menucard, #msgcard, #wpcard, #vacard, #searchbox .card') : null;
+    const C = box ? box.getBoundingClientRect() : null, near = [];
+    const around = (rx, ry, rw, rh) => { near.push(clamp(rx + rw + gap, ry + rh / 2 - ch / 2), clamp(rx - gap - cw, ry + rh / 2 - ch / 2), clamp(rx + rw / 2 - cw / 2, ry + rh + gap), clamp(rx + rw / 2 - cw / 2, ry - gap - ch)); };
+    around(x, y, w, h); if (C && C.width < W - 40) around(C.left, C.top, C.width, C.height);
+    near.push(clamp(m, m), clamp(W, m), clamp(m, H), clamp(W, H));
+    const cover = (L, T, r) => { if (!r) return 0; const ox = Math.max(0, Math.min(L + cw, r.left + r.width) - Math.max(L, r.left)), oy = Math.max(0, Math.min(T + ch, r.top + r.height) - Math.max(T, r.top)); return ox * oy; };
+    const hole0 = { left: x, top: y, width: w, height: h }, holeTop = { left: x, top: y, width: w, height: Math.min(h, 90) };      // its top is what you read first: cover that least of all
+    let best = near[0], bestS = Infinity;
+    near.forEach(([L, T], k) => { const sc = cover(L, T, hole0) * 1000 + cover(L, T, holeTop) * 3000 + cover(L, T, C) + Math.hypot(L + cw / 2 - (x + w / 2), T + ch / 2 - (y + h / 2)) * 0.01 + k * 0.001; if (sc < bestS) { bestS = sc; best = [L, T]; } });
+    card.style.left = Math.round(best[0]) + 'px'; card.style.top = Math.round(best[1]) + 'px';
+    // still covering it on a small screen: slide the lit part inside its scrolling sheet away from the card, then place again
+    if (bestS >= 1000 && !place.again && h < H - ch - 30) {
+      let sc = el && !Array.isArray(el) ? el.parentElement : null; while (sc && !(sc.scrollHeight > sc.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(sc).overflowY))) sc = sc.parentElement;
+      if (sc) { const top = best[1] < H / 2, want = top ? (best[1] + ch + 8) - y : (y + h) - (best[1] - 8); if (want > 0) { const was = sc.scrollTop; sc.scrollTop += top ? -want : want; if (sc.scrollTop !== was) { place.again = true; try { place(); } finally { place.again = false; } } } }
+    }
   }
   async function show() {
     busy = true; const s = steps[at];
     if (s.prep) { try { await s.prep(); } catch (e) {} await new Promise((r) => setTimeout(r, s.wait === undefined ? 380 : s.wait)); }
     { const shows = (e) => e && e.getClientRects && e.getClientRects().length, list = Array.isArray(s.el) ? s.el.map(one).filter(shows) : [one(s.el)], first = list[0], f = Array.isArray(first) ? first.find(shows) : first;      // bring it into view inside anything that scrolls
-      if (f && f.scrollIntoView) { try { f.scrollIntoView({ block: 'nearest' }); } catch (e) {} await new Promise((r) => setTimeout(r, 60)); } }
+      if (f && f.scrollIntoView) { try { const last = Array.isArray(first) ? first[first.length - 1] : null; if (last && last.scrollIntoView) last.scrollIntoView({ block: 'nearest', behavior: 'instant' }); f.scrollIntoView({ block: last ? 'nearest' : (f.getBoundingClientRect().height > innerHeight * 0.4 ? 'start' : 'center'), behavior: 'instant' }); } catch (e) {} await new Promise((r) => setTimeout(r, 60)); } }
     const el = target(s);
     if (el === false || (s.el && el === null)) { busy = false; if (at + dir >= 0 && at + dir < steps.length) { at += dir; return show(); } return T.end(); }      // not here: skip it
     s._el = el;
@@ -158,7 +168,7 @@
     const nx = document.createElement('button'); nx.className = 'tnext'; nx.textContent = last ? (opts.doneWord || 'Done') : 'Next'; nx.onclick = () => (last ? T.end(true) : go(1)); row.appendChild(nx);
     if (!last) { const e = document.createElement('button'); e.className = 'tend'; e.textContent = 'End tour'; e.onclick = () => T.end(); row.appendChild(e); }
     card.appendChild(row);
-    place(); setTimeout(place, 320);      // again once anything that was sliding has settled
+    place(); setTimeout(place, 320); setTimeout(place, 750);      // again once anything that was sliding has settled
     busy = false;
   }
   function go(d) { if (busy || !layer) return; const s = steps[at]; if (s.after) { try { s.after(); } catch (e) {} } dir = d; at = Math.max(0, Math.min(steps.length - 1, at + d)); show(); }

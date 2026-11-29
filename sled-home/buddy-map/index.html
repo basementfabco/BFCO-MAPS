@@ -92,7 +92,7 @@
   #tourcard button.tnext { flex: 1; background: var(--blaze, #FF6A13); color: var(--onacc, #111); border-color: transparent; }
   #tourcard button.tend { background: none; border-color: transparent; text-decoration: underline; padding: 0 8px; }
   #tourcard button:focus-visible { outline: 3px solid var(--snow, #fff); outline-offset: 2px; }
-  @media (max-height: 520px) { #tourcard { padding: 12px 16px; } #tourcard .ttitle { font-size: 19px; } #tourcard .ttext { font-size: 15px; } #tourcard button { min-height: 46px; } }
+  @media (max-height: 520px) { #tourcard { width: min(400px, calc(100vw - 24px)); padding: 10px 14px; } #tourcard .tcount { font-size: 12px; margin: 0; } #tourcard .ttitle { font-size: 17px; margin-bottom: 4px; } #tourcard .ttext { font-size: 14px; line-height: 1.35; } #tourcard .tbtns { margin-top: 10px; } #tourcard button { min-height: 44px; font-size: 15px; } }
   @media (prefers-reduced-motion: reduce) { #tourhole, #tourcard { transition: none; } }`;
   function build() {
     if (!document.getElementById('tourstyle')) { const s = document.createElement('style'); s.id = 'tourstyle'; s.textContent = css; document.head.appendChild(s); }
@@ -130,20 +130,30 @@
     const r = rectOf(el), pad = s.pad === undefined ? 6 : s.pad;
     const x = Math.max(2, r.left - pad), y = Math.max(2, r.top - pad), w = Math.min(W - 4, r.right + pad) - x, h = Math.min(H - 4, r.bottom + pad) - y;
     Object.assign(hole.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
-    // put the card on the side with the most room, never over the lit button
-    const room = { right: W - (x + w), left: x, below: H - (y + h), above: y }, fits = (k) => (k === 'right' || k === 'left' ? room[k] >= cw + gap + m : room[k] >= ch + gap + m);
-    const order = ['right', 'left', 'below', 'above'].sort((a, b) => (fits(b) - fits(a)) || (room[b] - room[a]));
-    let L, Tp; const k = order[0];
-    if (k === 'right') { L = x + w + gap; Tp = y + h / 2 - ch / 2; } else if (k === 'left') { L = x - gap - cw; Tp = y + h / 2 - ch / 2; }
-    else if (k === 'below') { Tp = y + h + gap; L = x + w / 2 - cw / 2; } else { Tp = y - gap - ch; L = x + w / 2 - cw / 2; }
-    if (!fits(k)) { L = (W - cw) / 2; Tp = room.below > room.above ? H - ch - m : m; }      // nothing fits beside it: top or bottom edge, away from it
-    card.style.left = Math.round(Math.max(m, Math.min(W - cw - m, L))) + 'px'; card.style.top = Math.round(Math.max(m, Math.min(H - ch - m, Tp))) + 'px';
+    // Where the card goes: every spot beside the lit window, beside the sheet or menu it sits in, and the four corners are tried,
+    // and the one that covers the least of the lit window wins (then the least of its sheet, then the nearest).
+    const clamp = (L, T) => [Math.max(m, Math.min(W - cw - m, L)), Math.max(m, Math.min(H - ch - m, T))];
+    const box = (el && !Array.isArray(el) && el.closest) ? el.closest('#glass, #menucard, #msgcard, #wpcard, #vacard, #searchbox .card') : null;
+    const C = box ? box.getBoundingClientRect() : null, near = [];
+    const around = (rx, ry, rw, rh) => { near.push(clamp(rx + rw + gap, ry + rh / 2 - ch / 2), clamp(rx - gap - cw, ry + rh / 2 - ch / 2), clamp(rx + rw / 2 - cw / 2, ry + rh + gap), clamp(rx + rw / 2 - cw / 2, ry - gap - ch)); };
+    around(x, y, w, h); if (C && C.width < W - 40) around(C.left, C.top, C.width, C.height);
+    near.push(clamp(m, m), clamp(W, m), clamp(m, H), clamp(W, H));
+    const cover = (L, T, r) => { if (!r) return 0; const ox = Math.max(0, Math.min(L + cw, r.left + r.width) - Math.max(L, r.left)), oy = Math.max(0, Math.min(T + ch, r.top + r.height) - Math.max(T, r.top)); return ox * oy; };
+    const hole0 = { left: x, top: y, width: w, height: h }, holeTop = { left: x, top: y, width: w, height: Math.min(h, 90) };      // its top is what you read first: cover that least of all
+    let best = near[0], bestS = Infinity;
+    near.forEach(([L, T], k) => { const sc = cover(L, T, hole0) * 1000 + cover(L, T, holeTop) * 3000 + cover(L, T, C) + Math.hypot(L + cw / 2 - (x + w / 2), T + ch / 2 - (y + h / 2)) * 0.01 + k * 0.001; if (sc < bestS) { bestS = sc; best = [L, T]; } });
+    card.style.left = Math.round(best[0]) + 'px'; card.style.top = Math.round(best[1]) + 'px';
+    // still covering it on a small screen: slide the lit part inside its scrolling sheet away from the card, then place again
+    if (bestS >= 1000 && !place.again && h < H - ch - 30) {
+      let sc = el && !Array.isArray(el) ? el.parentElement : null; while (sc && !(sc.scrollHeight > sc.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(sc).overflowY))) sc = sc.parentElement;
+      if (sc) { const top = best[1] < H / 2, want = top ? (best[1] + ch + 8) - y : (y + h) - (best[1] - 8); if (want > 0) { const was = sc.scrollTop; sc.scrollTop += top ? -want : want; if (sc.scrollTop !== was) { place.again = true; try { place(); } finally { place.again = false; } } } }
+    }
   }
   async function show() {
     busy = true; const s = steps[at];
     if (s.prep) { try { await s.prep(); } catch (e) {} await new Promise((r) => setTimeout(r, s.wait === undefined ? 380 : s.wait)); }
     { const shows = (e) => e && e.getClientRects && e.getClientRects().length, list = Array.isArray(s.el) ? s.el.map(one).filter(shows) : [one(s.el)], first = list[0], f = Array.isArray(first) ? first.find(shows) : first;      // bring it into view inside anything that scrolls
-      if (f && f.scrollIntoView) { try { f.scrollIntoView({ block: 'nearest' }); } catch (e) {} await new Promise((r) => setTimeout(r, 60)); } }
+      if (f && f.scrollIntoView) { try { const last = Array.isArray(first) ? first[first.length - 1] : null; if (last && last.scrollIntoView) last.scrollIntoView({ block: 'nearest', behavior: 'instant' }); f.scrollIntoView({ block: last ? 'nearest' : (f.getBoundingClientRect().height > innerHeight * 0.4 ? 'start' : 'center'), behavior: 'instant' }); } catch (e) {} await new Promise((r) => setTimeout(r, 60)); } }
     const el = target(s);
     if (el === false || (s.el && el === null)) { busy = false; if (at + dir >= 0 && at + dir < steps.length) { at += dir; return show(); } return T.end(); }      // not here: skip it
     s._el = el;
@@ -158,7 +168,7 @@
     const nx = document.createElement('button'); nx.className = 'tnext'; nx.textContent = last ? (opts.doneWord || 'Done') : 'Next'; nx.onclick = () => (last ? T.end(true) : go(1)); row.appendChild(nx);
     if (!last) { const e = document.createElement('button'); e.className = 'tend'; e.textContent = 'End tour'; e.onclick = () => T.end(); row.appendChild(e); }
     card.appendChild(row);
-    place(); setTimeout(place, 320);      // again once anything that was sliding has settled
+    place(); setTimeout(place, 320); setTimeout(place, 750);      // again once anything that was sliding has settled
     busy = false;
   }
   function go(d) { if (busy || !layer) return; const s = steps[at]; if (s.after) { try { s.after(); } catch (e) {} } dir = d; at = Math.max(0, Math.min(steps.length - 1, at + d)); show(); }
@@ -426,7 +436,8 @@
   #vapick button.on { border-color: var(--blaze); box-shadow: inset 0 0 0 3px var(--blaze); }
   #vapick button small { font-size: 13px; font-weight: 600; color: var(--blaze); }
   .vafoot { justify-content: space-between; align-items: center; } #vanever { display: flex; align-items: center; gap: 10px; font-size: 16px; min-height: 44px; cursor: pointer; } #vanever input { width: 26px; height: 26px; } #vatimer { font-size: 14px; color: var(--dim); }
-  @media (max-width: 700px) { #vapick { grid-template-columns: repeat(2, 1fr); } #vapick button { min-height: 96px; } }
+  @media (max-width: 700px) and (orientation: portrait) { #vapick { grid-template-columns: repeat(2, 1fr); } #vapick button { min-height: 96px; } }
+  @media (max-height: 520px) { #vacard { padding: 12px 16px; gap: 8px; } #vacard .cardbig { font-size: 20px; } #vawhy { display: none; } #vapick { grid-template-columns: repeat(3, 1fr); gap: 8px; } #vapick button { min-height: 92px; font-size: 15px; gap: 2px; } #vapick canvas { width: 46px !important; height: 46px !important; } .vafoot { margin-top: -2px; } }
   html[data-skin] #vacard { border-radius: var(--rad-lg); }
   #areawarn { position: absolute; left: 50%; top: 84px; transform: translateX(-50%); z-index: 30; width: min(640px, calc(100% - 120px)); padding: 16px 18px; border-radius: 14px; background: #101214; border: 2px solid #FFB020; box-shadow: 0 12px 34px rgba(0,0,0,0.5); display: flex; flex-direction: column; gap: 10px; }
   #areawarn[hidden] { display: none; } #awtitle { font-size: 20px; font-weight: 800; } #awtext { font-size: 16px; line-height: 1.4; color: var(--frost); }
@@ -871,7 +882,7 @@
   .gchip.on span::before { content: "\2713  "; font-weight: 900; }
   .gchip.pr, .gmore.pr, #glassx.pr { background: rgba(255,255,255,0.55) !important; color: #10151B !important; transform: scale(0.97); }
   .gmore { margin-top: 16px; width: 100%; min-height: 54px; border-radius: 18px; border: 1px solid rgba(255,255,255,0.3); background: rgba(0,0,0,0.22); color: #FFFFFF; font-size: 17px; font-weight: 700; }
-  @media (max-width: 700px) { #glass, html[data-rail="left"] #glass { left: 8px; right: 8px; top: auto; bottom: 96px; width: auto; max-height: 64%; transform-origin: bottom center; transform: translateY(12px) scale(0.98); } #glass.open { transform: none; } .gchip { min-height: 48px; font-size: 16px; } }
+  @media (max-width: 700px) and (orientation: portrait) { #glass, html[data-rail="left"] #glass { left: 8px; right: 8px; top: auto; bottom: 96px; width: auto; max-height: 64%; transform-origin: bottom center; transform: translateY(12px) scale(0.98); } #glass.open { transform: none; } .gchip { min-height: 48px; font-size: 16px; } }
   .rb { position: relative; } .railbadge { position: absolute; left: 4px; top: 4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: #E5484D; color: #FFFFFF; font-size: 12px; font-weight: 800; line-height: 20px; text-align: center; font-family: var(--body, inherit); } .railbadge[hidden] { display: none; }
   #glassback { width: 48px; height: 48px; margin: 0 4px 0 -12px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.3); background: rgba(255,255,255,0.14); color: #FFFFFF; display: grid; place-items: center; flex: 0 0 48px; } #glassback[hidden] { display: none; } #glassback svg { width: 24px; height: 24px; fill: currentColor; }
   #glasshead b { flex: 1 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -950,7 +961,7 @@ html[data-perf="light"] #setup { background: rgba(4,6,9,0.9) !important; }
 .rtgo { display: flex; gap: 10px; margin: 12px 0 4px; } .rtgo .btn { min-height: 58px; } .rtgo .btn.go { flex: 2; } .rtgo .btn:not(.go) { flex: 1; }
 .rtnote { margin-top: 10px; opacity: 0.75; line-height: 1.4; }
 .rttag.slow { background: none; border: 1px solid rgba(255,255,255,0.3); font-weight: 600; } .rtcard.on .rttag.slow { background: none; color: inherit; }
-@media (max-width: 700px) { #glass[data-mode="routes"] { max-height: 50%; } }
+@media (max-width: 700px) and (orientation: portrait) { #glass[data-mode="routes"] { max-height: 50%; } }
   /* LOOKS-END */
 </style>
 </head>
@@ -1392,7 +1403,7 @@ html[data-perf="light"] #setup { background: rgba(4,6,9,0.9) !important; }
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '14.0';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '14.1';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 28, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -1479,7 +1490,7 @@ function perfDecide() {
   else if (pick === 'auto') {
     const dpr = window.devicePixelRatio || 1, cores = navigator.hardwareConcurrency || 8, mem = navigator.deviceMemory || 8;
     if (/T70\d ?Plus|W70\d|W90\d|Carpuride/i.test(ua)) why.push('sled screen');
-    else if (/Android/i.test(ua) && Math.min(screen.width, screen.height) <= 720 && dpr < 1.5) why.push('sled or car screen');
+    else if (/Android/i.test(ua) && Math.min(screen.width, screen.height) <= 720 && (dpr <= 1.5 || Math.min(screen.width, screen.height) <= 480)) why.push('sled or car screen');      // the Carpuride: 1024x600 shown at 1.5x, so 683x400
     if (PERF.helper) why.push('Sled Helper is on this screen');
     if (mem <= 2 || cores <= 4) why.push('modest hardware');
     if (/Mali-[4T]|Mali-G(31|51|52)|Mali-G57 MC[12]|PowerVR|Adreno \(TM\) [345]\d\d|SwiftShader|llvmpipe/i.test(PERF.gpu)) why.push('basic graphics chip');
@@ -2532,9 +2543,12 @@ function renderMapNow() {
     // lay the sheets back: far rows are squeezed, near rows are spread. Each strip is a straight stretch of the flat sheet, so a strip can be
     // tall where the lean barely bends the picture and must be thin where it bends a lot; strips are sized so the bend inside one stays
     // under a fraction of a pixel (about 300 strips a frame before, 60 to 120 now: the same picture for far less work).
-    const bendOk = PERF.light ? 0.6 : 0.25;
+    // Each strip is stretched as one piece, so its width is right only at its middle: toward its top and bottom edges the sides are off
+    // by (half the screen) x (how fast the width changes) x (half the strip). Strips are sized to keep that under a third of a pixel,
+    // or lines crossing the map come out as little steps (seen on the sled screen with taller strips).
+    const tol = PERF.light ? 0.45 : 0.3;
     for (let y = 0, band = 2; y < h; y += band) {
-      { const zz = 1 / Math.max(0.05, 1 + (y - tl.y0) * tl.T); band = Math.max(2, Math.min(24, Math.floor(Math.sqrt(4 * bendOk / Math.max(1e-9, Math.abs(tl.T) * zz * zz * zz))))); }
+      { const zz = 1 / Math.max(0.05, 1 + (y - tl.y0) * tl.T), dz = Math.abs(tl.T) * zz * zz; band = Math.max(2, Math.min(16, Math.floor(2 * tol / Math.max(1e-9, (w / 2) * dz)))); }
       const s1 = y - tl.y0, s2 = s1 + band, y1 = s1 / (1 + s1 * tl.T), y2 = s2 / (1 + s2 * tl.T), z = 1 / (1 + (s1 + band / 2) * tl.T), sw = w * z;
       const n = passes[1] && (y1 + y2) / 2 < passes[1].b ? 1 : 0, P = passes[n], f = P.k * tq;
       ctx.drawImage(tiltCvs[n], Math.max(0, (P.RW / P.k / 2 - sw / 2)) * f, Math.max(0, (y1 - P.a)) * f, sw * f, Math.max(0.5, (y2 - y1)) * f, 0, y, w, band + 0.5);
@@ -3087,8 +3101,15 @@ function layBars() {
   const row = upright ? shown.filter((b) => !keep[b.id]) : [], col = upright ? shown.filter((b) => keep[b.id]) : shown;
   if (row.length) { const edge = 6, gap = 4, wide = (W - edge * 2 - gap * (row.length - 1)) / row.length;
     row.forEach((b, k) => { b.style.position = 'fixed'; b.style.left = Math.round(edge + k * (wide + gap)) + 'px'; b.style.bottom = 'max(8px, env(safe-area-inset-bottom))'; b.style.width = Math.round(wide) + 'px'; b.style.height = '60px'; b.style.zIndex = '5'; b.classList.add('inrow'); b.classList.toggle('tight', wide < 50); }); }
-  if (skin) { const room = H - 22 - (row.length ? 78 : 8) - (place === 'left' ? 72 : 0), tall = Math.max(38, Math.min(upright ? 48 : 58, Math.floor(room / Math.max(1, col.length)) - 8)); for (const b of col) { b.style.height = tall + 'px'; b.classList.toggle('tight', tall < 46); } }
+  // the Carpuride puts its own round side-panel button over the bottom right corner: on a sled screen the tools bar stops short of it
+  const sysGap = !row.length && place !== 'left' && /sled screen|sled or car screen|Sled Helper/.test(PERF.why) ? 84 : 0;
+  if (skin) { const room = H - 22 - (row.length ? 78 : 8) - (place === 'left' ? 72 : 0) - sysGap, tall = Math.max(38, Math.min(upright ? 48 : 58, Math.floor(room / Math.max(1, col.length)) - 8)); for (const b of col) { b.style.height = tall + 'px'; b.classList.toggle('tight', tall < 46); } }
   document.documentElement.toggleAttribute('data-nobar', skin && !row.length); document.documentElement.toggleAttribute('data-botrow', !!row.length);
+  // the rider strip along the top must stop short of whatever buttons sit in the top right corner (on small screens there can be two columns)
+  requestAnimationFrame(() => { const list = document.getElementById('list'); if (!list) return; list.style.right = '';
+    if (!skin || place === 'left') return; const lr = list.getBoundingClientRect(); let edge = W;
+    document.querySelectorAll('#zoom .rb, #layer, #topright .rb').forEach((b) => { const r = b.getBoundingClientRect(); if (r.width && r.top < lr.bottom + 4 && r.bottom > lr.top - 4 && r.left > lr.left) edge = Math.min(edge, r.left); });
+    if (edge < lr.right + 2) list.style.right = Math.round(W - edge + 8) + 'px'; });
   schedule();
 }
 function buildRail() {
@@ -5484,7 +5505,7 @@ function routeFit() {                   // show all the ways at once, beside the
   const lats = [here.lat, routePick.end.lat], lons = [here.lon, routePick.end.lon];
   routePick.list.forEach((r) => r.pts.forEach((q, i) => { if (i % 4 === 0) { lats.push(q[0]); lons.push(q[1]); } }));
   setFollow(false); clearTimeout(recenterTimer);
-  const wide = canvas.clientWidth > 700, w = canvas.clientWidth - (wide ? 560 : 80), h = wide ? canvas.clientHeight - 160 : canvas.clientHeight * 0.5 - 200;
+  const wide = canvas.clientWidth > canvas.clientHeight, w = canvas.clientWidth - (wide ? 560 : 80), h = wide ? canvas.clientHeight - 160 : canvas.clientHeight * 0.5 - 200;
   let z = 17; for (; z > 4; z -= 0.25) { const a = project(Math.max(...lats), Math.min(...lons), z), b = project(Math.min(...lats), Math.max(...lons), z); if (b.x - a.x <= w && b.y - a.y <= h) break; }
   mapRot = 0; rotTarget = 0; manualTilt = 0; view.z = z;
   // centre so the routes sit in the open part of the screen (left of the sheet, or above it on a phone)
