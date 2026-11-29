@@ -1071,7 +1071,7 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '10.4';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '10.5';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 28, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -2972,8 +2972,8 @@ function drawCrumbs(toScreen) {
 }
 
 // ---------- Waypoints: marked spots, shared with the group over the radios ----------
-const ICONS = [0x1F4CD, 0x26FD, 0x1F354, 0x26A0, 0x1F3E0, 0x1F6D1, 0x2B50, 0x1F17F, 0x1F30A, 0x1F6A7, 0x3030, 0x1F4A7, 0x1F332, 0x26F0, 0x2744, 0x1F573];   // pin, gas, food, danger, cabin, stop, star, parking
-const QUICK = [['Meet here', 0x1F4CD], ['Gas', 0x26FD], ['Food', 0x1F354], ['Danger', 0x26A0], ['Cabin', 0x1F3E0], ['Stuck', 0x1F6D1]];
+const ICONS = [0x1F4CD, 0x26FD, 0x1F354, 0x26A0, 0x1F3E0, 0x1F6D1, 0x2B50, 0x1F17F, 0x1F46E, 0x1F30A, 0x1F6A7, 0x3030, 0x1F4A7, 0x1F332, 0x26F0, 0x2744, 0x1F573];   // pin, gas, food, danger, cabin, stop, star, parking
+const QUICK = [['Meet here', 0x1F4CD], ['Gas', 0x26FD], ['Food', 0x1F354], ['Danger', 0x26A0], ['Cabin', 0x1F3E0], ['Stuck', 0x1F6D1], ['Game warden', 0x1F46E]];
 const QUICK_HAZARDS = [['Water bar', 0x1F30A], ['Gate', 0x1F6A7], ['Moguls', 0x3030], ['Open water', 0x1F4A7], ['Tree down', 0x1F332], ['Rocks', 0x26F0], ['Ice', 0x2744], ['Washout', 0x1F573]];      // things on the trail worth warning the group about
 const emoji = (cp) => cp ? String.fromCodePoint(cp) + '️' : '';
 let waypoints = [];                     // [{ id, name, lat, lon, icon, from, t }]
