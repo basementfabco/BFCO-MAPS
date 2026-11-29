@@ -696,6 +696,7 @@
   :where(html[data-skin]) #app:has(#guideturn:not([hidden])) #status { top: 190px; } :where(html) #app:has(#guideturn:not([hidden])) #status { top: 206px; }
   @media (max-width: 700px) { #guideturn { font-size: 16px; } :where(html[data-skin]) #app:has(#guideturn:not([hidden])) #status { top: 160px; } }
   @media (max-width: 700px) { #guideturn { white-space: normal; } #guidebar { max-width: calc(100% - 74px); } }
+  #statepick { flex: 1 1 200px; min-height: 64px; padding: 0 14px; font-size: 19px; font-weight: 600; background: var(--raised); color: var(--snow); border: 2px solid var(--line); border-radius: min(var(--rad), 12px); }
   /* LOOKS-END */
 </style>
 </head>
@@ -961,6 +962,8 @@
           <h2>Riding area saved for no signal</h2>
           <p>Choose the square once. Its map pictures, trails, roads and places are all downloaded together.</p>
           <div class="row"><button id="save" class="btn go">Choose my riding area on the map</button><button class="btn areaagain" hidden>Download my riding area again</button></div>
+          <div class="card"><div class="small"><b>Whole state</b><br>Downloads every snowmobile trail the public maps list for a state, piece by piece. For the smaller states it also saves gas, food, lodging and town names. Map pictures and roads still come with your riding area, because a whole state of those would not fit.</div>
+            <div class="row" style="margin-top: 10px"><select id="statepick" aria-label="State"></select><button id="statesave" class="btn go"></button></div><div class="small" id="stateinfo" style="margin-top: 8px"></div></div>
           <div class="card"><div class="small" id="storage">Checking saved space...</div></div>
           <div class="row"><button id="clearmaps" class="btn warn">Delete saved maps</button></div>
         </section>
@@ -1063,7 +1066,7 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '10.0';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '10.1';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 28, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -1077,6 +1080,7 @@ const MAPS = [
   // ----- whole country -----
   { id: 'topo',    name: 'Topo map',              detail: 'Whole US. Roads, names, contour lines.',                   maxZ: 16, credit: 'USGS The National Map',
     url: US + 'USGSTopo' + TILE },
+  { id: 'trailmap', name: 'Trail map',            detail: 'Whole US. Clean shaded hills with lakes and rivers and nothing else in the way, so trails stand out. Roads and names are drawn sharp inside your saved riding area.', parts: ['relief', 'hydrow'], clean: true },
   { id: 'sat',     name: 'Satellite',             detail: 'Whole US. Aerial photos, standard detail. Fast.',          maxZ: 16, credit: 'USDA, USGS The National Map',
     url: US + 'USGSImageryOnly' + TILE },
   { id: 'hybrid',  name: 'Hybrid',                detail: 'Whole US. Satellite with roads and names. Sharpest inside your saved riding area.',    parts: ['sat', 'topo'] },
@@ -1111,6 +1115,7 @@ const OVERLAYS = [
     url: 'https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_TrailNFSPublish_01/MapServer/export?bbox={bbox}&bboxSR=3857&imageSR=3857&size=256,256&format=png32&transparent=true&f=image' }
 ];
 const MAP_BY_ID = {}; MAPS.forEach((m) => { MAP_BY_ID[m.id] = m; });
+MAP_BY_ID.hydrow = { id: 'hydrow', name: 'Water', maxZ: 16, credit: 'USGS National Hydrography', url: US + 'USGSHydroCached' + TILE };
 const PHOTO_MAPS = { sat: 1, nh6: 1, me: 1 };
 OVERLAYS.forEach((o) => { if (o.url) { o.over = true; MAP_BY_ID[o.id] = o; } });
 // Hybrid view is built in the app: the satellite photo, dimmed, with the topo map's
@@ -1807,9 +1812,15 @@ function renderMap() {
     const b = DEF.photoBright === undefined ? 1 : DEF.photoBright; if (!b) return;
     ctx.globalCompositeOperation = 'color-dodge'; ctx.fillStyle = b >= 2 ? '#6E6E6E' : '#484848'; ctx.fillRect(0, 0, vw, vh); ctx.globalCompositeOperation = 'source-over';
   };
-  const sharpRoads = !!shown.parts && roadsHere;     // saved roads here: draw them sharp ourselves instead of the fuzzy road picture
+  const sharpRoads = !!shown.parts && roadsHere, onPaper = !!shown.clean;     // saved roads here: draw them sharp ourselves instead of the fuzzy road picture
   const plainPhoto = shown.parts && (sharpRoads || (turned && uprightNames()));     // lettering in the map picture would be sideways: leave it off
-  if (plainPhoto) { drawTiles(shown.parts[0]); lift(); }
+  if (shown.clean) {                    // shaded hills tinted like a paper trail map, with the water laid over them
+    drawTiles(shown.parts[0]);
+    ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = '#DDE3C4'; ctx.fillRect(0, 0, vw, vh);
+    ctx.globalCompositeOperation = 'screen'; ctx.fillStyle = '#2A2A22'; ctx.fillRect(0, 0, vw, vh);
+    ctx.globalCompositeOperation = 'source-over'; drawTiles(shown.parts[1]);
+  }
+  else if (plainPhoto) { drawTiles(shown.parts[0]); lift(); }
   else if (shown.parts) {
     const photo = shown.parts[0], lines = shown.parts[1];
     drawTiles(photo); lift();
@@ -1847,7 +1858,7 @@ function renderMap() {
 
   // trails: drawn once onto a spare sheet a bit bigger than the screen, then that sheet is simply slid around
   // while you drag. It is redrawn only when the zoom changes, you slide past its edge, or the trails change.
-  if (sharpRoads) { ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); drawRoadLines(toScreen, w, h); ctx.restore(); }
+  if (sharpRoads) { ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); drawRoadLines(toScreen, w, h, onPaper); ctx.restore(); }
   if (!tl && trails.length && layersOn.trails) drawTrailSheet(vw, vh, turned ? Math.min(dpr, 2) : dpr, c0, turned ? 1.12 : 1.5);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);          // back to an upright screen for everything drawn on top
 
@@ -2185,7 +2196,7 @@ function showTab(name) {
   if (target && target !== heads[0]) jumpTo(target);
   refreshChrome();
 }
-function openSetup(tab) { setupEl.hidden = false; showTab(tab || currentTab); try { areaAgainPaint(); } catch (e) {} }
+function openSetup(tab) { setupEl.hidden = false; showTab(tab || currentTab); try { areaAgainPaint(); statePaint(); } catch (e) {} }
 function closeSetup() { setupEl.hidden = true; statusEl.classList.remove('low'); renderList(); schedule(); }
 document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => showTab(t.dataset.tab)));
 document.getElementById('menu').addEventListener('click', () => openSetup());
@@ -2986,7 +2997,7 @@ const PLACE_KINDS = [
   { k: 'wc',      name: 'Restrooms',         icon: 0x1F6BB, off: true }
 ];
 const KIND_BY = {}; PLACE_KINDS.forEach((o, i) => { o.rank = i; KIND_BY[o.k] = o; });
-const BAKED_NAMES = { topo: 1 }; MAPS.forEach((m) => { if (m.parts) BAKED_NAMES[m.id] = 1; });      // maps whose picture already has names printed in it
+const BAKED_NAMES = { topo: 1 }; MAPS.forEach((m) => { if (m.parts && !m.clean) BAKED_NAMES[m.id] = 1; });      // maps whose picture already has names printed in it
 const uprightNames = () => DEF.upNames !== false;
 let places = [], placeNames = [], placeIds = new Set(), placesOn = {};
 PLACE_KINDS.forEach((o) => { placesOn[o.k] = !o.off; });
@@ -3069,6 +3080,8 @@ async function findPlaces(box, quiet) {
 }
 document.getElementById('placefind').addEventListener('click', () => pickArea('places'));
 document.querySelectorAll('.areaagain').forEach((b) => b.addEventListener('click', areaAgain));
+document.getElementById('statepick').addEventListener('change', (e) => { setDef('state', e.target.value); statePaint(); });
+document.getElementById('statesave').addEventListener('click', () => { if (stateBusy) { stateStop = true; return; } saveState(document.getElementById('statepick').value); });
 document.getElementById('placeclear').addEventListener('click', async () => {
   if (!confirm('Remove all saved places and names from this screen?')) return;
   places = []; placeNames = []; placeIds = new Set();
@@ -3357,6 +3370,52 @@ document.getElementById('homechooser').addEventListener('click', () => helperOpe
 document.getElementById('helpermenu').addEventListener('click', () => helperOpen('what=menu', 'Opening the Sled Helper menu'));
 
 // ---------- Welcome: first time on a new screen ----------
+const STATE_BOX = { 'California': [32.5, -124.5, 42.0, -114.1], 'Colorado': [37.0, -109.1, 41.0, -102.0], 'Idaho': [42.0, -117.3, 49.0, -111.0], 'Illinois': [37.0, -91.5, 42.5, -87.5], 'Indiana': [37.8, -88.1, 41.8, -84.8],
+  'Iowa': [40.4, -96.7, 43.5, -90.1], 'Maine': [43.0, -71.1, 47.5, -66.9], 'Massachusetts': [41.2, -73.5, 42.9, -69.9], 'Michigan': [41.7, -90.4, 48.3, -82.4], 'Minnesota': [43.5, -97.3, 49.4, -89.5], 'Montana': [44.4, -116.1, 49.0, -104.0],
+  'Nebraska': [40.0, -104.1, 43.0, -95.3], 'Nevada': [35.0, -120.0, 42.0, -114.0], 'New Hampshire': [42.7, -72.6, 45.3, -70.6], 'New York': [40.5, -79.8, 45.0, -71.8], 'North Dakota': [45.9, -104.1, 49.0, -96.5], 'Ohio': [38.4, -84.8, 42.0, -80.5],
+  'Oregon': [42.0, -124.6, 46.3, -116.5], 'Pennsylvania': [39.7, -80.5, 42.3, -74.7], 'South Dakota': [42.5, -104.1, 45.9, -96.4], 'Utah': [37.0, -114.1, 42.0, -109.0], 'Vermont': [42.7, -73.4, 45.0, -71.5], 'Washington': [45.5, -124.8, 49.0, -116.9],
+  'Wisconsin': [42.5, -92.9, 47.1, -86.8], 'Wyoming': [41.0, -111.1, 45.0, -104.0] };      // south, west, north, east
+let stateBusy = false, stateStop = false;
+function stateGuess() {                 // the state the map is looking at, when none was picked
+  if (DEF.state && STATE_BOX[DEF.state]) return DEF.state; let best = '', bestD = Infinity;
+  for (const st of STATES) { if (!STATE_BOX[st[0]]) continue; const d = Math.hypot(st[1] - view.lat, (st[2] - view.lon) * 0.7); if (d < bestD) { bestD = d; best = st[0]; } }
+  return best;
+}
+async function saveState(name) {        // every snowmobile trail the public maps have for a whole state (and its places, for the smaller states), fetched piece by piece
+  const bb = STATE_BOX[name]; if (!bb) { setStatus('Whole-state download is not set up for ' + name + ' yet.', 'bad'); return; }
+  if (stateBusy) { setStatus('Already downloading a state. It keeps going while you use the map.', ''); return; }
+  if (!navigator.onLine) { setStatus('Downloading a state needs internet. Do this at home on Wi-Fi.', 'bad'); return; }
+  stateBusy = true; stateStop = false; setDef('state', name); statePaint();
+  const rows = Math.ceil((bb[2] - bb[0]) / 0.9), cols = Math.ceil((bb[3] - bb[1]) / 1.3), cells = [];
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) cells.push({ s: bb[0] + (bb[2] - bb[0]) * r / rows, n: bb[0] + (bb[2] - bb[0]) * (r + 1) / rows, w: bb[1] + (bb[3] - bb[1]) * c / cols, e: bb[1] + (bb[3] - bb[1]) * (c + 1) / cols });
+  const withPlaces = (bb[2] - bb[0]) * (bb[3] - bb[1]) <= 20, t0 = trails.length, p0 = places.length; let missed = [];
+  const bad = () => /\bbad\b/.test(statusEl.className), none = () => /^(No snowmobile trails found|OpenStreetMap has no places)/.test(statusEl.textContent);
+  const run = async (list, round) => {
+    const again = [];
+    for (let i = 0; i < list.length && !stateStop; i++) {
+      const where = 'in ' + name + ', part ' + (i + 1) + ' of ' + list.length + (round ? ' (second try)' : '');
+      while (finding || placeFinding) await new Promise((r) => setTimeout(r, 500));
+      await findTrails(list[i], where); let fail = bad() && !none();
+      if (withPlaces && !stateStop) { while (placeFinding) await new Promise((r) => setTimeout(r, 500)); await findPlaces(list[i], false); if (bad() && !none()) fail = true; }
+      if (fail) again.push(list[i]);
+      document.getElementById('stateinfo').textContent = name + ': ' + where.replace(/^in [^,]+, /, '') + '. ' + (trails.length - t0).toLocaleString() + ' new trail pieces so far.';
+    }
+    return again;
+  };
+  missed = await run(cells, 0); if (missed.length && !stateStop) missed = await run(missed, 1);
+  stateBusy = false; statePaint();
+  const got = (trails.length - t0).toLocaleString() + ' new trail pieces' + (withPlaces ? ' and ' + (places.length - p0).toLocaleString() + ' new places' : '');
+  if (stateStop) setStatus('Stopped the ' + name + ' download. Kept what was already fetched: ' + got + '.', '');
+  else if (missed.length) setStatus(name + ': ' + got + ' saved, but ' + missed.length + ' of ' + cells.length + ' parts did not load (the map server was busy). Tap the button again later to fill them in.', 'bad');
+  else { setDef('stateDone', name); setStatus(name + ' is saved: ' + got + '. In all on this screen: ' + trails.length.toLocaleString() + ' trail pieces.', 'ok'); }
+  document.getElementById('stateinfo').textContent = statusEl.textContent;
+}
+function statePaint() {
+  const sel = document.getElementById('statepick'), go = document.getElementById('statesave'); if (!sel) return;
+  if (!sel.firstChild) { for (const k of Object.keys(STATE_BOX)) { const o = document.createElement('option'); o.value = k; o.textContent = k; sel.appendChild(o); } }
+  if (!stateBusy) sel.value = stateGuess(); sel.disabled = stateBusy;
+  go.textContent = stateBusy ? 'Stop the download' : 'Download every trail in ' + sel.value; go.classList.toggle('warn', stateBusy); go.classList.toggle('go', !stateBusy);
+}
 const STATES = [['Alaska', 64.2, -149.5, 5], ['California', 39.3, -120.2, 7], ['Colorado', 39.0, -106.3, 7], ['Idaho', 44.4, -114.6, 6], ['Illinois', 42.2, -89.3, 7], ['Indiana', 41.3, -86.2, 7],
   ['Iowa', 42.6, -93.5, 7], ['Maine', 45.4, -69.2, 7], ['Massachusetts', 42.4, -72.6, 8], ['Michigan', 45.3, -85.5, 6], ['Minnesota', 46.7, -94.3, 6], ['Montana', 46.9, -110.4, 6],
   ['Nebraska', 41.5, -99.8, 7], ['Nevada', 39.3, -119.8, 7], ['New Hampshire', 44.0, -71.5, 8], ['New York', 43.6, -75.2, 7], ['North Dakota', 47.5, -100.5, 7], ['Ohio', 41.3, -82.0, 7],
@@ -3423,7 +3482,8 @@ document.getElementById('areago').addEventListener('click', async () => {
   const box = frameBox(); endPick();
   if (kind === 'home') {
     setDef('home', { lat: (box.n + box.s) / 2, lon: (box.e + box.w) / 2, z: view.z }); setDef('startAt', 'home'); showArea(box, false); setStatus('Home area set. The map will open here.', 'ok');
-    if (!DEF.area && view.z >= 9 && navigator.onLine) { await new Promise((r) => setTimeout(r, 1500)); await saveArea(box); }      // first time: the home area is also the riding area, so everything for it is saved in one go
+    if (!DEF.area && view.z >= 9 && navigator.onLine) { await new Promise((r) => setTimeout(r, 1500)); await saveArea(box); }
+    if (DEF.state && DEF.stateDone !== DEF.state && navigator.onLine) { await new Promise((r) => setTimeout(r, 4000)); saveState(DEF.state); }      // then every trail in the state that was picked, in the background      // first time: the home area is also the riding area, so everything for it is saved in one go
     return;
   }
   await saveArea(box);
@@ -3439,7 +3499,7 @@ function startWelcome() {
   const box = document.getElementById('welstates'); box.textContent = '';
   for (const st of STATES) {
     const b = document.createElement('button'); b.className = 'btn'; b.textContent = st[0];
-    b.addEventListener('click', () => { wantMe = false; setFollow(false); view.lat = st[1]; view.lon = st[2]; view.z = st[3]; schedule(); welcomeStep(3); });
+    b.addEventListener('click', () => { wantMe = false; setFollow(false); view.lat = st[1]; view.lon = st[2]; view.z = st[3]; if (STATE_BOX[st[0]]) setDef('state', st[0]); schedule(); welcomeStep(3); });
     box.appendChild(b);
   }
   welcomeStep(1);
@@ -4479,7 +4539,7 @@ function roadsInView(w, h) {              // the saved roads on screen right now
   return roadSeenAny;
 }
 let roadSeenAny = false;
-function drawRoadLines(toScreen, w, h) {
+function drawRoadLines(toScreen, w, h, paper) {
   const wide = view.z >= 15 ? 1.5 : 1;
   for (const pass of [0, 1]) {            // dark edge first, then the light road on top
     for (const cls of [2, 1, 0]) {
@@ -4492,7 +4552,7 @@ function drawRoadLines(toScreen, w, h) {
       if (!any) continue;
       const base = (cls === 0 ? 4 : (cls === 1 ? 3 : 2)) * wide;
       ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-      if (pass === 0) { ctx.strokeStyle = 'rgba(7,10,15,0.75)'; ctx.lineWidth = base + 3; } else { ctx.strokeStyle = cls === 0 ? '#FFE9A8' : '#FFFFFF'; ctx.lineWidth = base; }
+      if (pass === 0) { ctx.strokeStyle = paper ? 'rgba(90,84,70,0.9)' : 'rgba(7,10,15,0.75)'; ctx.lineWidth = base + (paper ? 2 : 3); } else { ctx.strokeStyle = cls === 0 ? (paper ? '#F6DE8D' : '#FFE9A8') : '#FFFFFF'; ctx.lineWidth = base; }
       ctx.stroke();
     }
   }
