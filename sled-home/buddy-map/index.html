@@ -747,12 +747,28 @@
   html[data-skin][data-nobar] #credit { bottom: 10px; }
   html[data-skin] .rb.tight .rl { display: none; } html[data-skin] .rb.tight svg { width: 22px; height: 22px; }
   html[data-skin] .rb.inrow { flex-direction: column; gap: 2px; padding: 0 2px; width: auto; } html[data-skin] .rb.inrow .rl { font-size: 12px; }
-  #app.picking #rmenu, #app.picking #rbud, #app.picking #rmsgs, #app.picking #rdash, #app.picking #rpin, #app.picking #rplaces, #app.picking #rinvite, #app.picking #rback { display: none !important; }
+  #app.picking #rbud, #app.picking #rmsgs, #app.picking #rdash, #app.picking #rpinme, #app.picking #rplaces, #app.picking #rinvite, #app.picking #rback { display: none !important; }
   html[data-skin][data-nobar] #status.low { bottom: 14px; }
   html[data-skin][data-nobar] #zoom { max-height: calc(var(--app-h, 100vh) - 20px); } html[data-rail="left"][data-skin][data-nobar] #zoom { max-height: calc(var(--app-h, 100vh) - 92px); }
   html[data-skin][data-nobar] #credit { right: 84px; } html[data-rail="left"][data-skin][data-nobar] #credit { right: 14px; }
   html[data-skin][data-nobar] #glass { max-height: calc(100% - 28px); }
   html[data-skin] .onmap { display: none !important; } .mapnote { display: none; } html[data-skin] .mapnote { display: block; padding: 14px 16px; border: 1px solid var(--line); border-radius: min(var(--rad), 12px); background: var(--surface); color: var(--frost); font-size: 17px; line-height: 1.4; } .mapnote b { color: var(--snow); }
+  /* the menu handle: a tab on the left edge, MENU spelled down it */
+  #menutab { display: none; }
+  html[data-skin] #menutab { display: flex; position: absolute; left: 0; top: 50%; transform: translateY(-50%); z-index: 11; width: 36px; min-height: 132px; padding: 12px 0; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    border: 1px solid rgba(255,255,255,0.32); border-left: 0; border-radius: 0 18px 18px 0; color: #FFFFFF; font-family: var(--display, inherit); font-size: 17px; font-weight: 800; line-height: 1; letter-spacing: 0; touch-action: none;
+    background: linear-gradient(160deg, rgba(255,255,255,0.16), rgba(14,18,24,0.50)); -webkit-backdrop-filter: blur(20px) saturate(1.6) brightness(0.6); backdrop-filter: blur(20px) saturate(1.6) brightness(0.6);
+    box-shadow: 4px 6px 20px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.45); text-shadow: 0 1px 2px rgba(0,0,0,0.5); }
+  html[data-skin] #menutab span { display: block; }
+  html[data-skin] #menutab::after { content: ""; width: 4px; height: 22px; margin-top: 8px; border-radius: 2px; background: rgba(255,255,255,0.55); }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { html[data-skin] #menutab { background: rgba(18,22,28,0.92); } }
+  html[data-skin] #menutab.pr { background: rgba(255,255,255,0.55) !important; color: #10151B; text-shadow: none; }
+  #app.picking #menutab { display: none !important; }
+  @media (max-width: 700px) { html[data-skin] #menutab { width: 30px; min-height: 112px; font-size: 15px; } }
+  /* tools bar on the left: move it clear of the handle */
+  html[data-rail="left"][data-skin] #zoom { left: 46px; } @media (max-width: 700px) { html[data-rail="left"][data-skin] #zoom { left: 38px; } }
+  .r3dword { font-family: var(--display, inherit); font-size: 21px; font-weight: 900; line-height: 1; letter-spacing: 0.02em; }
+  html[data-skin] .rb.tight .r3dword { font-size: 17px; }
   /* LOOKS-END */
 </style>
 </head>
@@ -769,17 +785,17 @@
     <button id="pill" aria-label="Radio status"><span id="dot"></span><span id="pilltext">No radio</span></button>
   </div>
   <div id="zoom">
-    <button id="rmenu" class="rb" aria-label="Menu"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span class="rl">Menu</span></button>
     <button id="zin" class="rb" aria-label="Zoom in"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
     <button id="zout" class="rb" aria-label="Zoom out"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
     <button id="ctr" class="rb" aria-label="Follow me"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v4M12 17.500v4M2.500 12h4M17.500 12h4"/></svg><span class="rl">Me</span></button>
     <button id="fit" class="rb" aria-label="Show whole group"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 19.500c.5-3.300 2.900-5 6-5s5.500 1.700 6 5"/><circle cx="17.500" cy="9" r="2.300"/><path d="M17.500 14.500c2 0 3.400 1.200 3.800 3.300"/></svg><span class="rl">Group</span></button>
     <button id="pin" class="rb" aria-label="Drop a pin where I am"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.200 7-11.500A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21z"/><path d="M12 6.500v6M9 9.500h6"/></svg><span class="rbl2">Pin</span></button>
     <button id="msg" class="rb" aria-label="Messages"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg><span class="rbl2">Message</span><span id="msgbadge" hidden></span></button>
+    <button id="r3d" class="rb" aria-label="Lean the map in 3D"><b class="r3dword">3D</b><span class="rl">View</span></button>
     <button id="rbud" class="rb" aria-label="Find my buddies"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c0-3.300 2.900-6 6.500-6s6.500 2.700 6.500 6"/><circle cx="17.500" cy="9" r="2.600"/><path d="M17.500 14c2.300 0 4 1.600 4 3.800"/></svg><span class="rl">Buddies</span></button>
     <button id="rmsgs" class="rb" aria-label="Messages"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg><span class="rl">Chat</span><span id="railbadge" class="railbadge" hidden></span></button>
     <button id="rdash" class="rb" aria-label="Dash"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16a8 8 0 1 1 16 0"/><path d="M12 16l4-5"/></svg><span class="rl">Dash</span></button>
-    <button id="rpin" class="rb" aria-label="Drop a pin where I am"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.200 7-11.500A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21z"/><path d="M12 6.500v6M9 9.500h6"/></svg><span class="rl">Pin</span></button>
+    <button id="rpinme" class="rb" aria-label="Drop a pin where I am"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.200 7-11.500A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21z"/><path d="M12 6.500v6M9 9.500h6"/></svg><span class="rl">Pin</span></button>
     <button id="rplaces" class="rb" aria-label="Places on or off" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 16V8h3.500a2.500 2.500 0 0 1 0 5H9"/></svg><span class="rl">Places</span></button>
     <button id="rinvite" class="rb" aria-label="Invite a rider" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.500"/><path d="M3 20c0-3.300 2.700-6 6-6s6 2.700 6 6M18 8v6M15 11h6"/></svg><span class="rl">Invite</span></button>
     <button id="rback" class="rb" aria-label="Take me back to the start" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span class="rl">Back</span></button>
@@ -932,6 +948,7 @@
     <button id="guidestop">Stop</button>
   </div>
   <button id="findhud" hidden></button>
+  <button id="menutab" aria-label="Open the menu"><span>M</span><span>E</span><span>N</span><span>U</span></button>
   <div id="glasscatch" hidden></div>
   <div id="glass" role="dialog" aria-label="Map options" hidden>
     <div id="glasshead"><button id="glassback" aria-label="Back to all buddies" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.400 5 8.400 12l7 7 1.400-1.400L11.200 12l5.600-5.600z"/></svg></button><b id="glasstitle">Map options</b><button id="glassx" aria-label="Close map options"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.400 17.6 19 19 17.6 13.4 12 19 6.400 17.6 5 12 10.600z"/></svg></button></div>
@@ -1140,7 +1157,7 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '12.9';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '13.0';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 28, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -1859,7 +1876,7 @@ function glMake() {
     map = new maplibregl.Map({ container: box, style: 'https://tiles.openfreemap.org/styles/liberty', center: [view.lon, view.lat], zoom: Math.max(0, view.z - 1), bearing: mapRot / RAD, maxPitch: 70, minZoom: 2,
       attributionControl: false, pixelRatio: Math.min(3, Math.max(2, window.devicePixelRatio || 1)), fadeDuration: 120 });
   } catch (err) { glStop('This screen cannot run the new map engine (it needs a graphics feature called WebGL), so the classic map is showing.'); return; }
-  GL.map = map;
+  GL.map = map; try { map.touchPitch.enable(); map.dragRotate.enable(); } catch (e) {}
   map.on('load', () => { try { glDress(); } catch (e) {} glWatch(map); GL.on = true; GL.healthy = undefined; GL.okAt = Date.now(); schedule(); });
   const take = () => {                  // the rider moved the map: the app's own idea of the view follows
     if (GL.pushing || !GL.on) return;
@@ -2684,14 +2701,14 @@ function menuLabel() { document.getElementById('menu').setAttribute('aria-label'
 menuLabel();
 // ---------- Side buttons on the map: you choose which ones show, and on which side ----------
 const RAIL = [
-  { id: 'rmenu',   name: 'Menu',                      on: true,  detail: 'Opens the slide-out menu. Always on the tools bar.' },
   { id: 'zin',     name: 'Zoom in',                   on: true },
   { id: 'zout',    name: 'Zoom out',                  on: true },
   { id: 'ctr',     name: 'Follow me',                 on: true,  detail: 'Centers the map on you. Tap twice to switch map turning on or off.' },
   { id: 'fit',     name: 'Show the whole group',      on: false, detail: 'Zooms out until every rider is on screen.' },
+  { id: 'r3d',     name: '3D view',                   on: true,  detail: 'Leans the map back so you see further ahead. Tap again for the flat map.' },
   { id: 'rbud',    name: 'Find my buddies',           on: true,  detail: 'Everyone in your group with how far and which way. Pick one to find, navigate to or message.' },
   { id: 'rmsgs',   name: 'Messages',                  on: true,  detail: 'Opens the group messages. Shows how many you have not read.' },
-  { id: 'rpin',    name: 'Drop a pin',                on: true,  detail: 'Marks where you are.' },
+  { id: 'rpinme',  name: 'Drop a pin',                on: true,  detail: 'Marks where you are.' },
   { id: 'rdash',   name: 'Dash',                      on: true,  detail: 'Opens the big speed and riders screen.' },
   { id: 'layer',   name: 'Map options',               on: true,  detail: 'Opens the see-through sheet for map type, layers and view.' },
   { id: 'rplaces', name: 'Places on or off',          on: false, detail: 'Shows or hides gas, food, lodging and the rest.' },
@@ -2699,7 +2716,7 @@ const RAIL = [
   { id: 'rback',   name: 'Take me back to the start', on: false, detail: 'Guides you back to where this ride began.' }
 ];
 function railPlace() { const v = DEF.railSide; return v === 'left' || v === 'right' || v === 'bottom' ? v : 'auto'; }
-function railOn(o) { if (o.id === 'rmenu') return true; const r = DEF.rail || {}; return o.id in r ? !!r[o.id] : o.on; }      // Menu is the way to everything else, so it cannot be taken off
+function railOn(o) { const r = DEF.rail || {}; return o.id in r ? !!r[o.id] : o.on; }      // Menu is the way to everything else, so it cannot be taken off
 function applyRail() {
   const skin = newLayout();
   for (const o of RAIL) { const b = document.getElementById(o.id); if (b) b.hidden = skin ? !railOn(o) : o.id[0] === 'r'; }      // the Classic layout keeps its own fixed set
@@ -2868,6 +2885,15 @@ function paintGlass() {
   body.scrollTop = top;
 }
 document.getElementById('glassx').addEventListener('click', closeGlass);
+// The menu handle on the left edge: tap it, or pull it to the right, and the drawer slides out
+(() => {
+  const tab = document.getElementById('menutab'); let start = null;
+  tab.addEventListener('pointerdown', (e) => { start = { x: e.clientX, t: Date.now() }; try { tab.setPointerCapture(e.pointerId); } catch (er) {} });
+  tab.addEventListener('pointermove', (e) => { if (start && e.clientX - start.x > 24) { start = null; closeGlass(); openMenu(); } });
+  tab.addEventListener('pointerup', () => { start = null; });
+  tab.addEventListener('pointercancel', () => { start = null; });
+  tab.addEventListener('click', () => { closeGlass(); openMenu(); });      // a tap, a mouse click, Enter on a keyboard, or a screen reader all arrive here
+})();
 document.getElementById('glassback').addEventListener('click', () => { glassMode = 'buddies'; paintGlass(); });
 // ---------- Buddies: who is out there, how far, which way, and what you can do about each one ----------
 let seeking = null;                     // the rider you are looking for ("find my buddy"): a line to them on the map and a live distance and arrow at the top
@@ -2938,9 +2964,12 @@ function findPaint() {                  // the strip at the top while you are lo
 document.getElementById('findhud').addEventListener('click', () => { if (seeking) openGlass('buddy:' + seeking); });
 document.getElementById('rbud').addEventListener('click', () => openGlass(seeking && riders.get(seeking) ? 'buddy:' + seeking : 'buddies'));
 document.getElementById('rmsgs').addEventListener('click', () => { closeGlass(); document.getElementById('msg').click(); });
-document.getElementById('rmenu').addEventListener('click', () => { closeGlass(); openMenu(); });
 document.getElementById('rdash').addEventListener('click', () => { closeGlass(); openDash(); });
-document.getElementById('rpin').addEventListener('click', () => { closeGlass(); dropPinHere(); });
+function lean3d(on) { manualTilt = on ? 1 : 0; if (on && view.z < 12) view.z = 13; tiltByHand = false; moved(); schedule(); paint3d(); }
+function paint3d() { const b = document.getElementById('r3d'); if (!b) return; const on = manualTilt > 0.1; b.classList.toggle('on', on); b.querySelector('.r3dword').textContent = on ? '2D' : '3D'; b.setAttribute('aria-label', on ? 'Flat map' : 'Lean the map in 3D'); }
+document.getElementById('r3d').addEventListener('click', () => { closeGlass(); lean3d(!(manualTilt > 0.1)); });
+setInterval(paint3d, 1000);
+document.getElementById('rpinme').addEventListener('click', () => { closeGlass(); dropPinHere(); });
 let glassTouch = 0; glassEl.addEventListener('pointerdown', () => { glassTouch = Date.now(); }, true); glassEl.addEventListener('scroll', () => { glassTouch = Date.now(); }, true);
 setInterval(() => { findPaint(); if (!glassEl.hidden && glassMode !== 'map' && Date.now() - glassTouch > 3000) paintGlass(); }, 4000);
 function drawFinding(toScreen, w, h) {  // a dashed line from you to the rider you are looking for; if they are off the screen, a tag on the edge pointing at them
@@ -3044,10 +3073,11 @@ canvas.addEventListener('pointermove', (e) => {
     let dAng = twist() - pinch.ang; if (dAng > Math.PI) dAng -= 2 * Math.PI; if (dAng < -Math.PI) dAng += 2 * Math.PI;
     const d0 = q[0].y - pinch.y0[0], d1 = q[1].y - pinch.y0[1];
     if (Math.abs(d0) > 8 || Math.abs(d1) > 8 || Math.abs(ratio - 1) > 0.04) pinch.tap = false;
-    if (!pinch.mode) {                  // decide once what these two fingers are doing
-      if (Math.abs(d0) > 16 && Math.abs(d1) > 16 && d0 * d1 > 0 && Math.abs(ratio - 1) < 0.08 && Math.abs(dAng) < 0.1) pinch.mode = 'lean';
-      else if (Math.abs(Math.log2(ratio)) > 0.06 || Math.abs(dAng) > 0.14) pinch.mode = 'zoom';
-      if (pinch.mode) setFollow(false); else return;
+    if (!pinch.mode) {                  // decide once what these two fingers are doing: both sliding up or down together is a lean; spreading or twisting is a zoom/turn
+      const slide = (d0 + d1) / 2, spreadPx = Math.abs(spread() - pinch.base), twistPx = Math.abs(dAng) * pinch.base / 2;
+      if (Math.abs(slide) < 12 && spreadPx < 12 && twistPx < 12) return;            // not enough movement yet to tell
+      pinch.mode = d0 * d1 > 0 && Math.abs(slide) > 1.6 * Math.max(spreadPx, twistPx) ? 'lean' : 'zoom';
+      setFollow(false);
     }
     if (pinch.mode === 'lean') {
       manualTilt = Math.max(0, Math.min(1, pinch.tilt + (pinch.my - m.y) / (canvas.clientHeight * 0.3))); tiltByHand = true; moved(); schedule(); return;
