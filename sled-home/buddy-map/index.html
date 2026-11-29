@@ -752,6 +752,7 @@
   html[data-skin][data-nobar] #zoom { max-height: calc(var(--app-h, 100vh) - 20px); } html[data-rail="left"][data-skin][data-nobar] #zoom { max-height: calc(var(--app-h, 100vh) - 92px); }
   html[data-skin][data-nobar] #credit { right: 84px; } html[data-rail="left"][data-skin][data-nobar] #credit { right: 14px; }
   html[data-skin][data-nobar] #glass { max-height: calc(100% - 28px); }
+  html[data-skin] .onmap { display: none !important; } .mapnote { display: none; } html[data-skin] .mapnote { display: block; padding: 14px 16px; border: 1px solid var(--line); border-radius: min(var(--rad), 12px); background: var(--surface); color: var(--frost); font-size: 17px; line-height: 1.4; } .mapnote b { color: var(--snow); }
   /* LOOKS-END */
 </style>
 </head>
@@ -1022,10 +1023,11 @@
           <div class="defrows" data-rows="riders"></div>
         </section>
         <section class="pane" data-pane="maps" hidden>
-          <h2>Map to show</h2>
-          <div id="picker"></div>
-          <h2>Extra layers</h2>
-          <div id="layers" style="display: flex; flex-direction: column; gap: 10px"></div>
+          <h2 class="onmap">Map to show</h2>
+          <div id="picker" class="onmap"></div>
+          <h2 class="onmap">Extra layers</h2>
+          <div id="layers" class="onmap" style="display: flex; flex-direction: column; gap: 10px"></div>
+          <p class="mapnote">Map type, layers, which places show, and the view options are on the map itself now: tap <b>Maps</b> on the tools bar.</p>
           <h2>Riding area saved for no signal</h2>
           <p>Choose the square once. Its map pictures, trails, roads and places are all downloaded together.</p>
           <div class="row"><button id="save" class="btn">Choose my riding area on the map</button><button class="btn areaagain" hidden>Download my riding area again</button></div>
@@ -1035,8 +1037,8 @@
           <div class="row"><button id="clearmaps" class="btn warn">Delete saved maps</button></div>
         </section>
         <section class="pane" data-pane="rail" hidden>
-          <h2>Side buttons on the map</h2>
-          <p>Choose which buttons sit on the side of the map, and which side. Zoom and Follow me are the usual ones. Everything here can also be reached from Menu.</p>
+          <h2>Tools bar</h2>
+          <p>The one bar of buttons on the map. Choose where it sits and which buttons are on it.</p>
           <div id="railrows" style="display: flex; flex-direction: column; gap: 10px"></div>
         </section>
         <section class="pane" data-pane="mapset" hidden>
@@ -1053,13 +1055,13 @@
           <h2>Places</h2>
           <div class="card"><div class="cardbig" id="placecount">No places saved yet</div><div class="small">Gas, food, lodging, shelters, parking and more, with town, lake and peak names. Once saved they stay on this screen and work with no signal. Tap a place on the map for its options.</div></div>
           <div class="row"><button id="placefind" class="btn">Choose my riding area on the map</button><button class="btn areaagain" hidden>Download my riding area again</button><button id="placeclear" class="btn warn">Remove all places</button></div>
-          <div class="stitle2">Show on the map</div>
-          <div id="placekinds" class="setgrid"></div>
+          <div class="stitle2 onmap">Show on the map</div>
+          <div id="placekinds" class="setgrid onmap"></div>
         </section>
         <section class="pane" data-pane="marks" hidden>
           <h2>Pins</h2>
           <p>Tap the pin button on the map to mark a spot. Tap any pin on the map for its options.</p>
-          <div class="row"><button id="markhere" class="btn">Mark where I am now</button><button id="markshare" class="btn">Share waypoints and breadcrumbs as a file</button></div>
+          <div class="row"><button id="markhere" class="btn onmap">Mark where I am now</button><button id="markshare" class="btn">Share waypoints and breadcrumbs as a file</button></div>
           <div id="marklist" style="display: flex; flex-direction: column; gap: 10px"></div>
           <div class="row"><button id="markhidemine" class="btn"></button><button id="markclearmine" class="btn warn">Remove my pins</button><button id="markclear" class="btn warn">Remove all waypoints</button></div>
           <h2>My quick pins</h2>
@@ -1086,13 +1088,13 @@
           <h2>Speed dial and ride numbers</h2>
           <p>The Dash shows your speed, heading, ride numbers and the nearest riders. Open it with the Dash button on the map or the home screen.</p>
           <div class="defrows" data-rows="dash"></div>
-          <div class="row"><button id="dashopen" class="btn">Open the Dash</button><button id="dashreset" class="btn warn">Reset the ride numbers</button></div>
+          <div class="row"><button id="dashopen" class="btn onmap">Open the Dash</button><button id="dashreset" class="btn warn">Reset the ride numbers</button></div>
         </section>
         <section class="pane" data-pane="msgset" hidden>
           <h2>Quick messages and reading out loud</h2>
           <p>Messages go to your whole group. The quick messages are the big one-tap buttons in the Message window.</p>
           <div class="defrows" data-rows="msgs"></div>
-          <div class="row"><button id="msgsetedit" class="btn">Change the quick messages</button><button id="msgsetopen" class="btn">Open Messages</button></div>
+          <div class="row"><button id="msgsetedit" class="btn">Change the quick messages</button><button id="msgsetopen" class="btn onmap">Open Messages</button></div>
         </section>
         <section class="pane" data-pane="app" hidden>
           <h2>Version and install</h2>
@@ -1137,7 +1139,7 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '12.6';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '12.7';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 28, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -2466,7 +2468,7 @@ function tabShows(name) { return !setupEl.hidden && TAB_OF[currentTab] === TAB_O
     const kids = [...pane.children]; let body = null;
     kids.forEach((el) => {
       if (el.tagName === 'H2') {
-        const head = document.createElement('div'); head.className = 'sechead'; head.textContent = el.textContent; head.dataset.pane = pane.dataset.pane;
+        const head = document.createElement('div'); head.className = 'sechead' + (el.classList.contains('onmap') ? ' onmap' : ''); head.textContent = el.textContent; head.dataset.pane = pane.dataset.pane;
         body = document.createElement('div'); body.className = 'secbody';
         pane.replaceChild(head, el); head.after(body);
       } else if (body) body.appendChild(el);
@@ -2492,7 +2494,7 @@ function showTab(name) {
   currentTab = name;
   document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('on', t.dataset.tab === tab));
   document.querySelectorAll('.pane').forEach((p) => { p.hidden = TAB_OF[p.dataset.pane] !== tab; if (!p.hidden) paintPane(p.dataset.pane); });
-  const heads = [...document.querySelectorAll('.pane:not([hidden]) .sechead')], jump = document.getElementById('jump'); jump.textContent = ''; jump.hidden = heads.length < 3;      // only worth it on the long tabs
+  const heads = [...document.querySelectorAll('.pane:not([hidden]) .sechead')].filter((h) => getComputedStyle(h).display !== 'none'), jump = document.getElementById('jump'); jump.textContent = ''; jump.hidden = heads.length < 3;      // only worth it on the long tabs
   if (heads.length >= 3) { const lab = document.createElement('span'); lab.className = 'jumplab'; lab.textContent = 'Jump to'; jump.appendChild(lab); }
   heads.forEach((h) => { const b = document.createElement('button'); b.className = 'jumpbtn'; b.textContent = h.textContent; b.addEventListener('click', () => jumpTo(h)); jump.appendChild(b); });
   const mine = [...document.querySelectorAll('.pane[data-pane="' + name + '"] .sechead')], target = mine[second ? 1 : 0];
@@ -2658,32 +2660,33 @@ const RAIL = [
   { id: 'rinvite', name: 'Invite a rider',            on: false, detail: 'Shows the square code for your phone group.' },
   { id: 'rback',   name: 'Take me back to the start', on: false, detail: 'Guides you back to where this ride began.' }
 ];
+function railPlace() { const v = DEF.railSide; return v === 'left' || v === 'right' || v === 'bottom' ? v : 'auto'; }
 function railOn(o) { if (o.id === 'rmenu') return true; const r = DEF.rail || {}; return o.id in r ? !!r[o.id] : o.on; }      // Menu is the way to everything else, so it cannot be taken off
 function applyRail() {
   const skin = newLayout();
   for (const o of RAIL) { const b = document.getElementById(o.id); if (b) b.hidden = skin ? !railOn(o) : o.id[0] === 'r'; }      // the Classic layout keeps its own fixed set
-  document.documentElement.setAttribute('data-rail', skin && DEF.railSide === 'left' ? 'left' : 'right');
+  document.documentElement.setAttribute('data-rail', skin && railPlace() === 'left' ? 'left' : 'right');
   document.getElementById('rplaces').classList.toggle('on', !!layersOn.places);
   layBars();
 }
 // One tools bar, never two. On a wide screen (the sled screen, a tablet on its side) it runs down the edge, where there is width to spare.
 // On an upright phone it runs along the bottom under your thumb, and only zoom and Me stay on the edge.
 function layBars() {
-  const skin = newLayout(), W = window.innerWidth, H = window.innerHeight, upright = skin && W <= 700 && H > W;
+  const skin = newLayout(), W = window.innerWidth, H = window.innerHeight, place = railPlace(), upright = skin && (place === 'bottom' || (place === 'auto' && W <= 700 && H > W));
   for (const id of ['menu', 'dashbtn', 'pin', 'msg']) document.getElementById(id).style.display = skin ? 'none' : '';      // the old bottom buttons: their jobs are on the tools bar now
   const keep = { zin: 1, zout: 1, ctr: 1 }, shown = RAIL.map((o) => document.getElementById(o.id)).filter((b) => b && !b.hidden);
   for (const b of shown) { b.style.position = ''; b.style.left = ''; b.style.bottom = ''; b.style.width = ''; b.style.height = ''; b.style.zIndex = ''; b.classList.remove('inrow', 'tight'); }
   const row = upright ? shown.filter((b) => !keep[b.id]) : [], col = upright ? shown.filter((b) => keep[b.id]) : shown;
   if (row.length) { const edge = 6, gap = 4, wide = (W - edge * 2 - gap * (row.length - 1)) / row.length;
     row.forEach((b, k) => { b.style.position = 'fixed'; b.style.left = Math.round(edge + k * (wide + gap)) + 'px'; b.style.bottom = 'max(8px, env(safe-area-inset-bottom))'; b.style.width = Math.round(wide) + 'px'; b.style.height = '60px'; b.style.zIndex = '5'; b.classList.add('inrow'); b.classList.toggle('tight', wide < 50); }); }
-  if (skin) { const room = H - 22 - (row.length ? 78 : 8) - (DEF.railSide === 'left' ? 72 : 0), tall = Math.max(38, Math.min(upright ? 48 : 58, Math.floor(room / Math.max(1, col.length)) - 8)); for (const b of col) { b.style.height = tall + 'px'; b.classList.toggle('tight', tall < 46); } }
+  if (skin) { const room = H - 22 - (row.length ? 78 : 8) - (place === 'left' ? 72 : 0), tall = Math.max(38, Math.min(upright ? 48 : 58, Math.floor(room / Math.max(1, col.length)) - 8)); for (const b of col) { b.style.height = tall + 'px'; b.classList.toggle('tight', tall < 46); } }
   document.documentElement.toggleAttribute('data-nobar', skin && !row.length); document.documentElement.toggleAttribute('data-botrow', !!row.length);
   schedule();
 }
 function buildRail() {
   const box = document.getElementById('railrows'); box.textContent = '';
   if (!newLayout()) { const note = document.createElement('p'); note.textContent = 'The Classic look keeps its own fixed buttons. Pick any other look under the Look and feel tab to choose them here.'; box.appendChild(note); return; }
-  box.appendChild(choiceRow('Side of the screen', 'Left keeps your right hand free for the throttle.', [['right', 'Right'], ['left', 'Left']], () => (DEF.railSide === 'left' ? 'left' : 'right'), (v) => { setDef('railSide', v); applyRail(); schedule(); }));
+  box.appendChild(choiceRow('Where the tools bar sits', 'Automatic puts it down the right edge on a wide screen and along the bottom on an upright phone. Left edge keeps your right hand free for the throttle.', [['auto', 'Automatic'], ['right', 'Right edge'], ['left', 'Left edge'], ['bottom', 'Along the bottom']], () => railPlace(), (v) => { setDef('railSide', v); applyRail(); buildRail(); schedule(); }));
   for (const o of RAIL) box.appendChild(switchRow(o.name, o.detail || '', () => railOn(o), (on) => { const r = Object.assign({}, DEF.rail || {}); r[o.id] = on; setDef('rail', r); applyRail(); }));
 }
 document.getElementById('rplaces').addEventListener('click', () => {
@@ -2697,7 +2700,7 @@ document.getElementById('dashreset').addEventListener('click', () => { if (!conf
 document.getElementById('msgsetedit').addEventListener('click', () => { closeSetup(); openMessages(); document.getElementById('msgedit').click(); });
 document.getElementById('msgsetopen').addEventListener('click', () => { closeSetup(); openMessages(); });
 applyRail(); awakeApply();
-function lookChanged() { readAccent(); menuLabel(); applyRail(); schedule(); renderList(); if (!document.getElementById('dash').hidden) dashPaint(); }
+function lookChanged() { readAccent(); menuLabel(); applyRail(); try { buildDefaults(); } catch (e) {} schedule(); renderList(); if (!document.getElementById('dash').hidden) dashPaint(); }
 function setLook(id) {      // picking a whole look also puts the mixed pieces back to that look
   if (window.sledMix) window.sledMix({});
   const name = window.sledLook ? window.sledLook(id) : id;
@@ -2737,10 +2740,12 @@ function buildLooks() {
   }
   buildMix();
 }
+const ON_MAP_KEYS = { engine: 1, gl3d: 1, tilt3d: 1, wayName: 1, upNames: 1, photoBright: 1 };
 function buildDefaults() {
   const boxes = {}; document.querySelectorAll('.defrows').forEach((b) => { b.textContent = ''; boxes[b.dataset.rows] = b; });
   for (const d of DEFAULT_ROWS) {
     const box = boxes[d.g]; if (!box) continue;
+    if (newLayout() && ON_MAP_KEYS[d.key]) continue;      // set from the Maps sheet on the map itself, so not repeated here
     const detail = typeof d.detail === 'function' ? d.detail() : d.detail;
     if (d.action === 'home') { box.appendChild(actionRow(d.name, detail, d.label, () => pickArea('home'))); continue; }
     const opts = d.opts(), now = () => (DEF[d.key] === undefined ? d.start : DEF[d.key]);
