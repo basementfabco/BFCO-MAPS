@@ -66,6 +66,114 @@
   document.addEventListener('pointerup', lift, true); document.addEventListener('pointercancel', lift, true);
   window.addEventListener('pagehide', function () { var was = document.querySelectorAll('.pr'); for (var i = 0; i < was.length; i++) was[i].classList.remove('pr'); });
 })();
+/* ---------- Show me around: a guided walk through a screen ----------
+   Dims the screen, cuts a lit window around one button at a time, and explains it in a card next to it.
+   Each step: { el: '#id' or a function giving the element (or nothing for a card in the middle), title, text,
+   prep: run before the step (open a sheet, a menu...), wait: ms to let it slide open }.
+   Steps whose button is not on the screen are skipped, so one tour fits every screen size and setup. */
+(function () {
+  const T = window.SledTour = {};
+  let steps = [], at = 0, opts = {}, layer = null, hole = null, card = null, busy = false, dir = 1;
+  const css = `
+  #tourlayer { position: fixed; inset: 0; z-index: 9000; touch-action: none; }
+  #tourhole { position: fixed; border-radius: 14px; pointer-events: none; transition: left .28s ease, top .28s ease, width .28s ease, height .28s ease;
+    box-shadow: 0 0 0 3px var(--blaze, #FF6A13), 0 0 0 200vmax rgba(4,7,11,0.74); }
+  #tourhole.none { left: 50% !important; top: 50% !important; width: 0 !important; height: 0 !important; box-shadow: 0 0 0 200vmax rgba(4,7,11,0.74); }
+  #tourcard { position: fixed; width: min(430px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow: auto; box-sizing: border-box; padding: 18px 20px 16px;
+    background: var(--panel, #16191D); color: var(--snow, #F4F6F8); border: 1px solid var(--line, rgba(255,255,255,0.16)); border-radius: var(--rad-lg, 18px);
+    box-shadow: 0 18px 50px rgba(0,0,0,0.55); transition: left .28s ease, top .28s ease; font-family: system-ui, sans-serif; }
+  #tourcard .tcount { font-size: 14px; opacity: 0.7; margin-bottom: 4px; }
+  #tourcard .ttitle { font: 800 22px/1.2 var(--display, system-ui), system-ui, sans-serif; margin: 0 0 8px; }
+  #tourcard .ttext { font-size: 17px; line-height: 1.45; margin: 0; }
+  #tourcard .ttext b { color: var(--blaze, #FF6A13); font-weight: 700; }
+  #tourcard .tbtns { display: flex; gap: 10px; margin-top: 16px; }
+  #tourcard button { min-height: 52px; padding: 0 18px; font: 700 17px system-ui, sans-serif; border-radius: var(--rad, 12px); border: 1px solid var(--line, rgba(255,255,255,0.2));
+    background: var(--surface, #23272C); color: var(--snow, #F4F6F8); cursor: pointer; }
+  #tourcard button.tnext { flex: 1; background: var(--blaze, #FF6A13); color: var(--onacc, #111); border-color: transparent; }
+  #tourcard button.tend { background: none; border-color: transparent; text-decoration: underline; padding: 0 8px; }
+  #tourcard button:focus-visible { outline: 3px solid var(--snow, #fff); outline-offset: 2px; }
+  @media (max-height: 520px) { #tourcard { padding: 12px 16px; } #tourcard .ttitle { font-size: 19px; } #tourcard .ttext { font-size: 15px; } #tourcard button { min-height: 46px; } }
+  @media (prefers-reduced-motion: reduce) { #tourhole, #tourcard { transition: none; } }`;
+  function build() {
+    if (!document.getElementById('tourstyle')) { const s = document.createElement('style'); s.id = 'tourstyle'; s.textContent = css; document.head.appendChild(s); }
+    layer = document.createElement('div'); layer.id = 'tourlayer'; layer.setAttribute('role', 'dialog'); layer.setAttribute('aria-modal', 'true');
+    hole = document.createElement('div'); hole.id = 'tourhole';
+    card = document.createElement('div'); card.id = 'tourcard';
+    layer.append(hole, card); document.body.appendChild(layer);
+    layer.addEventListener('pointerdown', (e) => { if (!card.contains(e.target)) e.preventDefault(); });      // the dimmed screen does nothing while the tour is up
+    window.addEventListener('resize', place); window.addEventListener('keydown', key, true);
+  }
+  function key(e) {
+    if (!layer) return;
+    if (e.key === 'Escape') { e.stopPropagation(); T.end(); }
+    else if (e.key === 'ArrowRight' || (e.key === 'Enter' && !card.contains(document.activeElement))) { e.stopPropagation(); e.preventDefault(); const nx = card.querySelector('.tnext'); if (nx) nx.click(); } else if (e.key === 'ArrowLeft') { e.stopPropagation(); go(-1); }
+  }
+  const one = (x) => (typeof x === 'function' ? x() : (typeof x === 'string' ? document.querySelector(x) : x));
+  function rectOf(el) {                 // one element, or several lit together as one window
+    if (!Array.isArray(el)) return el.getBoundingClientRect();
+    const rs = el.map((e) => e.getBoundingClientRect()), l = Math.min(...rs.map((r) => r.left)), t = Math.min(...rs.map((r) => r.top)), rr = Math.max(...rs.map((r) => r.right)), b = Math.max(...rs.map((r) => r.bottom));
+    return { left: l, top: t, right: rr, bottom: b, width: rr - l, height: b - t };
+  }
+  function target(s) {
+    let el = Array.isArray(s.el) ? s.el.map(one).filter((e) => e && e.getClientRects().length && e.getBoundingClientRect().width > 1) : one(s.el);      // several: only the ones actually showing
+    if (Array.isArray(el)) { if (!el.length) return null; if (el.length === 1) el = el[0]; }
+    if (!el) return null;
+    const r = rectOf(el), st = Array.isArray(el) ? { visibility: 'visible' } : getComputedStyle(el);
+    if (r.width < 2 || r.height < 2 || st.visibility === 'hidden' || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) return false;      // asked for but not on screen: skip
+    return el;
+  }
+  function place() {
+    if (!layer) return; const s = steps[at]; const el = s && s._el;
+    const W = innerWidth, H = innerHeight, cw = card.offsetWidth, ch = card.offsetHeight, gap = 14, m = 12;
+    if (!el) { hole.className = 'none'; card.style.left = Math.round((W - cw) / 2) + 'px'; card.style.top = Math.round((H - ch) / 2) + 'px'; return; }
+    hole.className = '';
+    const r = rectOf(el), pad = s.pad === undefined ? 6 : s.pad;
+    const x = Math.max(2, r.left - pad), y = Math.max(2, r.top - pad), w = Math.min(W - 4, r.right + pad) - x, h = Math.min(H - 4, r.bottom + pad) - y;
+    Object.assign(hole.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
+    // put the card on the side with the most room, never over the lit button
+    const room = { right: W - (x + w), left: x, below: H - (y + h), above: y }, fits = (k) => (k === 'right' || k === 'left' ? room[k] >= cw + gap + m : room[k] >= ch + gap + m);
+    const order = ['right', 'left', 'below', 'above'].sort((a, b) => (fits(b) - fits(a)) || (room[b] - room[a]));
+    let L, Tp; const k = order[0];
+    if (k === 'right') { L = x + w + gap; Tp = y + h / 2 - ch / 2; } else if (k === 'left') { L = x - gap - cw; Tp = y + h / 2 - ch / 2; }
+    else if (k === 'below') { Tp = y + h + gap; L = x + w / 2 - cw / 2; } else { Tp = y - gap - ch; L = x + w / 2 - cw / 2; }
+    if (!fits(k)) { L = (W - cw) / 2; Tp = room.below > room.above ? H - ch - m : m; }      // nothing fits beside it: top or bottom edge, away from it
+    card.style.left = Math.round(Math.max(m, Math.min(W - cw - m, L))) + 'px'; card.style.top = Math.round(Math.max(m, Math.min(H - ch - m, Tp))) + 'px';
+  }
+  async function show() {
+    busy = true; const s = steps[at];
+    if (s.prep) { try { await s.prep(); } catch (e) {} await new Promise((r) => setTimeout(r, s.wait === undefined ? 380 : s.wait)); }
+    { const shows = (e) => e && e.getClientRects && e.getClientRects().length, list = Array.isArray(s.el) ? s.el.map(one).filter(shows) : [one(s.el)], first = list[0], f = Array.isArray(first) ? first.find(shows) : first;      // bring it into view inside anything that scrolls
+      if (f && f.scrollIntoView) { try { f.scrollIntoView({ block: 'nearest' }); } catch (e) {} await new Promise((r) => setTimeout(r, 60)); } }
+    const el = target(s);
+    if (el === false || (s.el && el === null)) { busy = false; if (at + dir >= 0 && at + dir < steps.length) { at += dir; return show(); } return T.end(); }      // not here: skip it
+    s._el = el;
+    card.innerHTML = '';
+    const label = s.group || opts.name;      // which screen this is about (no step totals: steps for buttons not on this screen are skipped)
+    if (label && !s.hideCount) { const c = document.createElement('div'); c.className = 'tcount'; c.textContent = label; card.appendChild(c); }
+    const t = document.createElement('div'); t.className = 'ttitle'; t.textContent = s.title; card.appendChild(t);
+    const p = document.createElement('p'); p.className = 'ttext'; p.innerHTML = s.text; card.appendChild(p);
+    const row = document.createElement('div'); row.className = 'tbtns';
+    const last = at === steps.length - 1;
+    if (at > 0) { const b = document.createElement('button'); b.textContent = 'Back'; b.onclick = () => go(-1); row.appendChild(b); }
+    const nx = document.createElement('button'); nx.className = 'tnext'; nx.textContent = last ? (opts.doneWord || 'Done') : 'Next'; nx.onclick = () => (last ? T.end(true) : go(1)); row.appendChild(nx);
+    if (!last) { const e = document.createElement('button'); e.className = 'tend'; e.textContent = 'End tour'; e.onclick = () => T.end(); row.appendChild(e); }
+    card.appendChild(row);
+    place(); setTimeout(place, 320);      // again once anything that was sliding has settled
+    busy = false;
+  }
+  function go(d) { if (busy || !layer) return; const s = steps[at]; if (s.after) { try { s.after(); } catch (e) {} } dir = d; at = Math.max(0, Math.min(steps.length - 1, at + d)); show(); }
+  T.run = function (list, o) {
+    if (layer) T.end();
+    steps = list.slice(); at = 0; dir = 1; opts = o || {}; build(); show();
+  };
+  T.end = function (finished) {
+    if (!layer) return; const s = steps[at]; if (s && s.after) { try { s.after(); } catch (e) {} }
+    window.removeEventListener('resize', place); window.removeEventListener('keydown', key, true);
+    layer.remove(); layer = hole = card = null;
+    if (opts.onEnd) { try { opts.onEnd(!!finished); } catch (e) {} }
+  };
+  T.active = () => !!layer;
+})();
 /* LOOKBOOT-END */</script>
 <style>
   :root { --ink: #040506; --surface: #0F1113; --raised: #1A1D20; --line: #2C3034; --hair: rgba(255,255,255,0.10);
@@ -94,7 +202,10 @@
   .chip.good { color: var(--snow); } .chip.good::before { background: var(--ok); }
   .chip.poor::before { background: var(--warn); }
   #inst { padding: 9px 16px; min-height: 44px; border-radius: 10px; border: 1.5px solid var(--blaze); color: var(--blaze); font-weight: 600; }
-  #inst::before, #gethelper::before { display: none; }
+  #helpBtn { padding: 9px 16px; min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--snow); font-weight: 600; cursor: pointer; }
+  html[data-skin] #helpBtn { border-radius: var(--rad); }
+  #helpBtn .hshort { display: none; } @media (max-width: 600px) { #helpBtn .hlong { display: none; } #helpBtn .hshort { display: inline; } }
+  #inst::before, #gethelper::before, #helpBtn::before { display: none; }
   #gethelper { padding: 9px 16px; border-radius: 10px; background: var(--blaze); color: #111; font-weight: 700; }
 
   /* main area: the map is the reason the screen exists, so it gets the room; the rest is a short list */
@@ -220,7 +331,7 @@
 <div id="app">
   <div id="top">
     <div id="clock"><div id="time">--:--</div><div id="date"></div></div>
-    <div id="chips"><button class="chip" id="inst">Install app</button><div class="chip" id="gps">GPS</div><div class="chip" id="net">Internet: checking</div></div>
+    <div id="chips"><button class="chip" id="helpBtn" aria-label="How to use this screen"><span class="hlong">How to use</span><span class="hshort">Help</span></button><button class="chip" id="inst">Install app</button><div class="chip" id="gps">GPS</div><div class="chip" id="net">Internet: checking</div></div>
   </div>
   <div id="tiles"></div>
   <div id="bar">
@@ -254,7 +365,7 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const HOME_VERSION = '3.9';
+const HOME_VERSION = '4.0';
 // The four big buttons. "link" is where each one goes.
 //   A web address or folder opens that page (the Maps and Buddies buttons open the Buddy Map app).
 //   app:<package name> opens an app installed on the screen (the package name is on the app's Play Store page address, after "id=").
@@ -549,6 +660,31 @@ instBtn.addEventListener('click', async () => {
 });
 window.addEventListener('appinstalled', () => { instBtn.hidden = true; say('Installed. Look for Sled Home in your apps.'); });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+
+// ---------- How to use: a walk through this screen, button by button ----------
+function homeTour() {
+  if (!window.SledTour) return;
+  const tile = (word) => () => [...document.querySelectorAll('#tiles .tile')].find((t) => (t.textContent || '').trim().indexOf(word) === 0);
+  const steps = [
+    { title: 'Your sled home screen', text: 'Everything you need while riding, with buttons big enough for gloves. This walk-through lights up each part in turn. Tap <b>Next</b>, or <b>End tour</b> any time.' },
+    { el: '#clock', title: 'Time and date', text: 'Always at the top.' },
+    { el: ['#gps', '#net'], title: 'GPS and internet', text: 'A green dot means it is working. Tap <b>GPS</b> to check it. The map works with no internet once your riding area is saved.' },
+    { el: tile('Map'), title: 'Map', text: 'Your trails and where your group is. Most of your ride happens here. Inside, the Menu has <b>Show me around</b> for a tour of the map itself.' },
+    { el: tile('Music'), title: 'Music', text: 'Play, pause and skip Spotify or YouTube Music with big buttons.' },
+    { el: tile('Cardo'), title: 'Cardo', text: 'Your helmet headset and intercom.' },
+    { el: '#camtile', title: 'Cameras', text: 'Tap to see the front or rear camera. <b>Record</b> starts and stops recording from right here.' },
+    { el: () => document.querySelector('#bar a[href*="dash=1"]'), title: 'Dash', text: 'Big, simple gauges: speed, direction, trip and time.' },
+    { el: '#allapps', title: 'All apps', text: 'Every other app on this screen.' },
+    { el: '#dimBtn', title: 'Night dim', text: 'Darkens the screen for night riding. Tap again to brighten.' },
+    { el: '#lockBtn', title: 'Lock touch', text: 'Stops snow, bumps and gloves from pressing things by accident. To unlock, <b>press and hold anywhere for 2 seconds</b>.' },
+    { el: '#setBtn', title: 'Settings', text: 'Every setting: the home screen, the map, the dash, your riders and radio, the look, and updates.' },
+    { el: '#helpBtn', title: 'Come back any time', text: 'Tap <b>How to use</b> to see this again.', hideCount: true },
+  ];
+  SledTour.run(steps, { name: 'Home screen', doneWord: 'Done', onEnd: () => { try { localStorage.setItem('sled-home-toured', '1'); } catch (e) {} } });
+}
+document.getElementById('helpBtn').addEventListener('click', homeTour);
+// the very first time this screen opens, offer it once (and never on top of the map's own setup steps)
+try { if (!localStorage.getItem('sled-home-toured') && !localStorage.getItem('buddy-welcomed')) setTimeout(() => { if (!document.hidden) homeTour(); }, 900); } catch (e) {}
 </script>
 </body>
 </html>

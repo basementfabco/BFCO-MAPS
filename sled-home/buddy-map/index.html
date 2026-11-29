@@ -66,6 +66,114 @@
   document.addEventListener('pointerup', lift, true); document.addEventListener('pointercancel', lift, true);
   window.addEventListener('pagehide', function () { var was = document.querySelectorAll('.pr'); for (var i = 0; i < was.length; i++) was[i].classList.remove('pr'); });
 })();
+/* ---------- Show me around: a guided walk through a screen ----------
+   Dims the screen, cuts a lit window around one button at a time, and explains it in a card next to it.
+   Each step: { el: '#id' or a function giving the element (or nothing for a card in the middle), title, text,
+   prep: run before the step (open a sheet, a menu...), wait: ms to let it slide open }.
+   Steps whose button is not on the screen are skipped, so one tour fits every screen size and setup. */
+(function () {
+  const T = window.SledTour = {};
+  let steps = [], at = 0, opts = {}, layer = null, hole = null, card = null, busy = false, dir = 1;
+  const css = `
+  #tourlayer { position: fixed; inset: 0; z-index: 9000; touch-action: none; }
+  #tourhole { position: fixed; border-radius: 14px; pointer-events: none; transition: left .28s ease, top .28s ease, width .28s ease, height .28s ease;
+    box-shadow: 0 0 0 3px var(--blaze, #FF6A13), 0 0 0 200vmax rgba(4,7,11,0.74); }
+  #tourhole.none { left: 50% !important; top: 50% !important; width: 0 !important; height: 0 !important; box-shadow: 0 0 0 200vmax rgba(4,7,11,0.74); }
+  #tourcard { position: fixed; width: min(430px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow: auto; box-sizing: border-box; padding: 18px 20px 16px;
+    background: var(--panel, #16191D); color: var(--snow, #F4F6F8); border: 1px solid var(--line, rgba(255,255,255,0.16)); border-radius: var(--rad-lg, 18px);
+    box-shadow: 0 18px 50px rgba(0,0,0,0.55); transition: left .28s ease, top .28s ease; font-family: system-ui, sans-serif; }
+  #tourcard .tcount { font-size: 14px; opacity: 0.7; margin-bottom: 4px; }
+  #tourcard .ttitle { font: 800 22px/1.2 var(--display, system-ui), system-ui, sans-serif; margin: 0 0 8px; }
+  #tourcard .ttext { font-size: 17px; line-height: 1.45; margin: 0; }
+  #tourcard .ttext b { color: var(--blaze, #FF6A13); font-weight: 700; }
+  #tourcard .tbtns { display: flex; gap: 10px; margin-top: 16px; }
+  #tourcard button { min-height: 52px; padding: 0 18px; font: 700 17px system-ui, sans-serif; border-radius: var(--rad, 12px); border: 1px solid var(--line, rgba(255,255,255,0.2));
+    background: var(--surface, #23272C); color: var(--snow, #F4F6F8); cursor: pointer; }
+  #tourcard button.tnext { flex: 1; background: var(--blaze, #FF6A13); color: var(--onacc, #111); border-color: transparent; }
+  #tourcard button.tend { background: none; border-color: transparent; text-decoration: underline; padding: 0 8px; }
+  #tourcard button:focus-visible { outline: 3px solid var(--snow, #fff); outline-offset: 2px; }
+  @media (max-height: 520px) { #tourcard { padding: 12px 16px; } #tourcard .ttitle { font-size: 19px; } #tourcard .ttext { font-size: 15px; } #tourcard button { min-height: 46px; } }
+  @media (prefers-reduced-motion: reduce) { #tourhole, #tourcard { transition: none; } }`;
+  function build() {
+    if (!document.getElementById('tourstyle')) { const s = document.createElement('style'); s.id = 'tourstyle'; s.textContent = css; document.head.appendChild(s); }
+    layer = document.createElement('div'); layer.id = 'tourlayer'; layer.setAttribute('role', 'dialog'); layer.setAttribute('aria-modal', 'true');
+    hole = document.createElement('div'); hole.id = 'tourhole';
+    card = document.createElement('div'); card.id = 'tourcard';
+    layer.append(hole, card); document.body.appendChild(layer);
+    layer.addEventListener('pointerdown', (e) => { if (!card.contains(e.target)) e.preventDefault(); });      // the dimmed screen does nothing while the tour is up
+    window.addEventListener('resize', place); window.addEventListener('keydown', key, true);
+  }
+  function key(e) {
+    if (!layer) return;
+    if (e.key === 'Escape') { e.stopPropagation(); T.end(); }
+    else if (e.key === 'ArrowRight' || (e.key === 'Enter' && !card.contains(document.activeElement))) { e.stopPropagation(); e.preventDefault(); const nx = card.querySelector('.tnext'); if (nx) nx.click(); } else if (e.key === 'ArrowLeft') { e.stopPropagation(); go(-1); }
+  }
+  const one = (x) => (typeof x === 'function' ? x() : (typeof x === 'string' ? document.querySelector(x) : x));
+  function rectOf(el) {                 // one element, or several lit together as one window
+    if (!Array.isArray(el)) return el.getBoundingClientRect();
+    const rs = el.map((e) => e.getBoundingClientRect()), l = Math.min(...rs.map((r) => r.left)), t = Math.min(...rs.map((r) => r.top)), rr = Math.max(...rs.map((r) => r.right)), b = Math.max(...rs.map((r) => r.bottom));
+    return { left: l, top: t, right: rr, bottom: b, width: rr - l, height: b - t };
+  }
+  function target(s) {
+    let el = Array.isArray(s.el) ? s.el.map(one).filter((e) => e && e.getClientRects().length && e.getBoundingClientRect().width > 1) : one(s.el);      // several: only the ones actually showing
+    if (Array.isArray(el)) { if (!el.length) return null; if (el.length === 1) el = el[0]; }
+    if (!el) return null;
+    const r = rectOf(el), st = Array.isArray(el) ? { visibility: 'visible' } : getComputedStyle(el);
+    if (r.width < 2 || r.height < 2 || st.visibility === 'hidden' || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) return false;      // asked for but not on screen: skip
+    return el;
+  }
+  function place() {
+    if (!layer) return; const s = steps[at]; const el = s && s._el;
+    const W = innerWidth, H = innerHeight, cw = card.offsetWidth, ch = card.offsetHeight, gap = 14, m = 12;
+    if (!el) { hole.className = 'none'; card.style.left = Math.round((W - cw) / 2) + 'px'; card.style.top = Math.round((H - ch) / 2) + 'px'; return; }
+    hole.className = '';
+    const r = rectOf(el), pad = s.pad === undefined ? 6 : s.pad;
+    const x = Math.max(2, r.left - pad), y = Math.max(2, r.top - pad), w = Math.min(W - 4, r.right + pad) - x, h = Math.min(H - 4, r.bottom + pad) - y;
+    Object.assign(hole.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
+    // put the card on the side with the most room, never over the lit button
+    const room = { right: W - (x + w), left: x, below: H - (y + h), above: y }, fits = (k) => (k === 'right' || k === 'left' ? room[k] >= cw + gap + m : room[k] >= ch + gap + m);
+    const order = ['right', 'left', 'below', 'above'].sort((a, b) => (fits(b) - fits(a)) || (room[b] - room[a]));
+    let L, Tp; const k = order[0];
+    if (k === 'right') { L = x + w + gap; Tp = y + h / 2 - ch / 2; } else if (k === 'left') { L = x - gap - cw; Tp = y + h / 2 - ch / 2; }
+    else if (k === 'below') { Tp = y + h + gap; L = x + w / 2 - cw / 2; } else { Tp = y - gap - ch; L = x + w / 2 - cw / 2; }
+    if (!fits(k)) { L = (W - cw) / 2; Tp = room.below > room.above ? H - ch - m : m; }      // nothing fits beside it: top or bottom edge, away from it
+    card.style.left = Math.round(Math.max(m, Math.min(W - cw - m, L))) + 'px'; card.style.top = Math.round(Math.max(m, Math.min(H - ch - m, Tp))) + 'px';
+  }
+  async function show() {
+    busy = true; const s = steps[at];
+    if (s.prep) { try { await s.prep(); } catch (e) {} await new Promise((r) => setTimeout(r, s.wait === undefined ? 380 : s.wait)); }
+    { const shows = (e) => e && e.getClientRects && e.getClientRects().length, list = Array.isArray(s.el) ? s.el.map(one).filter(shows) : [one(s.el)], first = list[0], f = Array.isArray(first) ? first.find(shows) : first;      // bring it into view inside anything that scrolls
+      if (f && f.scrollIntoView) { try { f.scrollIntoView({ block: 'nearest' }); } catch (e) {} await new Promise((r) => setTimeout(r, 60)); } }
+    const el = target(s);
+    if (el === false || (s.el && el === null)) { busy = false; if (at + dir >= 0 && at + dir < steps.length) { at += dir; return show(); } return T.end(); }      // not here: skip it
+    s._el = el;
+    card.innerHTML = '';
+    const label = s.group || opts.name;      // which screen this is about (no step totals: steps for buttons not on this screen are skipped)
+    if (label && !s.hideCount) { const c = document.createElement('div'); c.className = 'tcount'; c.textContent = label; card.appendChild(c); }
+    const t = document.createElement('div'); t.className = 'ttitle'; t.textContent = s.title; card.appendChild(t);
+    const p = document.createElement('p'); p.className = 'ttext'; p.innerHTML = s.text; card.appendChild(p);
+    const row = document.createElement('div'); row.className = 'tbtns';
+    const last = at === steps.length - 1;
+    if (at > 0) { const b = document.createElement('button'); b.textContent = 'Back'; b.onclick = () => go(-1); row.appendChild(b); }
+    const nx = document.createElement('button'); nx.className = 'tnext'; nx.textContent = last ? (opts.doneWord || 'Done') : 'Next'; nx.onclick = () => (last ? T.end(true) : go(1)); row.appendChild(nx);
+    if (!last) { const e = document.createElement('button'); e.className = 'tend'; e.textContent = 'End tour'; e.onclick = () => T.end(); row.appendChild(e); }
+    card.appendChild(row);
+    place(); setTimeout(place, 320);      // again once anything that was sliding has settled
+    busy = false;
+  }
+  function go(d) { if (busy || !layer) return; const s = steps[at]; if (s.after) { try { s.after(); } catch (e) {} } dir = d; at = Math.max(0, Math.min(steps.length - 1, at + d)); show(); }
+  T.run = function (list, o) {
+    if (layer) T.end();
+    steps = list.slice(); at = 0; dir = 1; opts = o || {}; build(); show();
+  };
+  T.end = function (finished) {
+    if (!layer) return; const s = steps[at]; if (s && s.after) { try { s.after(); } catch (e) {} }
+    window.removeEventListener('resize', place); window.removeEventListener('keydown', key, true);
+    layer.remove(); layer = hole = card = null;
+    if (opts.onEnd) { try { opts.onEnd(!!finished); } catch (e) {} }
+  };
+  T.active = () => !!layer;
+})();
 /* LOOKBOOT-END */</script>
 <style>
   /* no text selection or pop-up menus from a long press: everything here is a button, not a document */
@@ -163,7 +271,28 @@
   .small { font-size: 14px; color: var(--dim); }
   #welcome { position: absolute; inset: 0; z-index: 28; background: rgba(0,0,0,0.72); display: flex; align-items: center; justify-content: center; padding: 14px; }
   #welcard { width: min(820px, 100%); max-height: 100%; overflow-y: auto; padding: 24px; border-radius: 16px; background: var(--solid); border: 1px solid var(--line); }
-  #wel1, #wel2 { display: flex; flex-direction: column; gap: 14px; }
+  #wel1, #wel2, .welstep { display: flex; flex-direction: column; gap: 14px; } .welstep[hidden], #wel1[hidden], #wel2[hidden] { display: none; }
+  .welcount { font-size: 14px; font-weight: 700; color: var(--blaze); letter-spacing: 0.02em; }
+  .welsub { font-size: 16px; font-weight: 700; margin-top: 4px; }
+  .welstep > *, #wel1 > *, #wel2 > * { flex-shrink: 0; }
+  #welicons { height: 214px; overflow-y: auto; padding: 2px; align-content: start; }
+  @media (max-height: 520px) { #welicons { height: 170px; } }
+  #welhowpick { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 10px; }
+  .welpick { min-height: 84px; height: auto; flex-direction: column; align-items: flex-start; justify-content: center; text-align: left; padding: 12px 16px; gap: 4px; }
+  .welpick b { font-size: 19px; } .welpick span { font-size: 15px; font-weight: 500; color: var(--dim); line-height: 1.35; }
+  .welpick b, .welpick span, #tourmenu .btn b, #tourmenu .btn span { display: block; width: 100%; text-align: left; }
+  #tourmenu .btn b { font-size: 18px; }
+  .welpick.on { border-color: var(--blaze); box-shadow: inset 0 0 0 2px var(--blaze); }
+  .welnow { min-height: 26px; font-size: 17px; font-weight: 600; }
+  .welnow.ok { color: var(--ok); } .welnow.bad { color: var(--warn); }
+  #weldonebtns { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }
+  #weldonebtns .btn { min-height: 64px; }
+  .welnav { justify-content: space-between; }
+  #tourmenu { position: absolute; inset: 0; z-index: 40; background: rgba(0,0,0,0.72); display: flex; align-items: center; justify-content: center; padding: 14px; }
+  #tourmenu .tmcard { width: min(720px, 100%); max-height: 100%; overflow-y: auto; padding: 22px; border-radius: 16px; background: var(--solid); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px; }
+  #tourmenu .tmgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 10px; }
+  #tourmenu .btn { min-height: 64px; height: auto; flex-direction: column; align-items: flex-start; justify-content: center; text-align: left; padding: 10px 16px; gap: 2px; }
+  #tourmenu .btn span { font-size: 14px; font-weight: 500; color: var(--dim); }
   #welcard p { margin: 0; font-size: 17px; line-height: 1.5; color: var(--dim); max-width: 64ch; }
   #welstates { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
   #welstates .btn { min-height: 54px; flex: none; }
@@ -831,11 +960,47 @@ html[data-perf="light"] #setup { background: rgba(4,6,9,0.9) !important; }
   <div id="welcome" hidden>
     <div id="welcard">
       <div id="wel1">
+        <div class="welcount">Step 1 of 5</div>
         <div class="cardbig">Welcome</div>
         <p>This screen shows your riding group on a map: over mesh radios with no cell signal needed, or over cell signal with just phones. It is an aid, not a safety device: positions can be late or wrong, and maps and trail data can be out of date. Stop before you use the screen, obey trail signs and closures, and never rely on it alone to find your way or your group.</p>
         <div class="row"><button id="welok" class="btn go">I understand</button></div>
       </div>
+      <div id="welme" class="welstep" hidden>
+        <div class="welcount">Step 2 of 5</div>
+        <div class="cardbig">About you</div>
+        <p>Your buddies see this name and icon on their map. You can change both later.</p>
+        <input id="welname" class="ridein" type="text" maxlength="24" placeholder="Your name or nickname" autocomplete="off" aria-label="Your name">
+        <div class="welsub">Your icon on the map</div>
+        <div id="welicons" class="iconpick"></div>
+        <div class="row welnav"><button id="welmeback" class="btn">Back</button><button id="welmeok" class="btn go">Next</button></div>
+      </div>
+      <div id="welhow" class="welstep" hidden>
+        <div class="welcount">Step 3 of 5</div>
+        <div class="cardbig">How does your group ride together?</div>
+        <p>Pick the closest one. It only decides what this setup shows you next; everything stays available.</p>
+        <div id="welhowpick">
+          <button class="btn welpick" data-how="radio"><b>Mesh radios</b><span>Each sled carries a small mesh radio. Works with no cell signal.</span></button>
+          <button class="btn welpick" data-how="phone"><b>Phones</b><span>Everyone runs this app on a phone. Needs cell signal.</span></button>
+          <button class="btn welpick" data-how="both"><b>Some of each</b><span>Radios and phones in the same group.</span></button>
+          <button class="btn welpick" data-how="solo"><b>Just me for now</b><span>Use the map, trails and pins. Add a group any time.</span></button>
+        </div>
+        <div class="row welnav"><button id="welhowback" class="btn">Back</button></div>
+      </div>
+      <div id="welgps" class="welstep" hidden>
+        <div class="welcount">Step 4 of 5</div>
+        <div class="cardbig">Find my position</div>
+        <p id="welgpswhy">The map follows you using this screen's GPS. Tap the button and allow location when it asks.</p>
+        <div class="row"><button id="welgpsgo" class="btn go">Turn on my location</button></div>
+        <div id="welgpsnow" class="welnow" aria-live="polite"></div>
+        <div class="row welnav"><button id="welgpsback" class="btn">Back</button><button id="welgpsok" class="btn">Next</button></div>
+      </div>
+      <div id="weldone" class="welstep" hidden>
+        <div class="cardbig">You are all set</div>
+        <p id="weldonewords">Here is what to do next. You can come back to any of this from the Menu.</p>
+        <div id="weldonebtns"></div>
+      </div>
       <div id="wel2" hidden>
+        <div class="welcount">Step 5 of 5</div>
         <div class="cardbig">Where do you ride?</div>
         <p>Pick a state to jump the map there. Next you will slide it to your own riding area.</p>
         <div class="row"><button id="welhere" class="btn">Use where I am now</button></div>
@@ -916,6 +1081,7 @@ html[data-perf="light"] #setup { background: rgba(4,6,9,0.9) !important; }
       <button id="mninvite" class="dritem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 16a3 3 0 0 0-2.200 1L8.900 13a3 3 0 0 0 0-2l6.900-4A3 3 0 1 0 15 5a3 3 0 0 0 .1.700L8.200 9.700a3 3 0 1 0 0 4.600l6.900 4A3 3 0 1 0 18 16z"/></svg><span>Invite a rider</span></button>
       <button id="mnleave" class="dritem warn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3H4v18h6v-2H6V5h4zm5.600 4.600L14.200 9l2 2H9v2h7.200l-2 2 1.400 1.400L20 12z"/></svg><span>Leave the ride</span></button>
       <div class="drsec">App</div>
+      <button id="mntour" class="dritem"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.500" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.300 9.300a2.800 2.800 0 1 1 3.900 2.600c-.8.400-1.200.900-1.200 1.800M12 17v.1" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/></svg>Show me around</button>
       <button id="mnsetup" class="dritem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.400 13a7.500 7.500 0 0 0 0-2l2.100-1.600-2-3.500-2.500 1a7.500 7.500 0 0 0-1.700-1L15 3h-4l-.4 2.900a7.500 7.500 0 0 0-1.700 1l-2.500-1-2 3.500L6.600 11a7.500 7.500 0 0 0 0 2l-2.100 1.600 2 3.500 2.500-1a7.500 7.500 0 0 0 1.700 1L11 21h4l.4-2.900a7.500 7.500 0 0 0 1.700-1l2.500 1 2-3.500zM13 15.500a3.500 3.500 0 1 1 0-7 3.500 3.500 0 0 1 0 7z"/></svg><span>Setup</span></button>
       <button id="mnhome" class="dritem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z"/></svg><span>Home screen</span></button>
       <button id="mnfull" class="dritem" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v2H6v4H4zm10 0h6v6h-2V6h-4zM4 14h2v4h4v2H4zm14 0h2v6h-6v-2h4z"/></svg><span>Open the full app</span></button>
@@ -1142,6 +1308,8 @@ html[data-perf="light"] #setup { background: rgba(4,6,9,0.9) !important; }
           <div class="card"><div class="cardbig" id="version"></div><div class="small">The number goes up with every update, so you can tell which one is running.</div></div>
           <div class="card"><div class="small"><b>New map engine (test)</b><br>A trial of the kind of map the big map apps use: smooth zoom, turn and lean, real 3D hills, and names that stay sharp. It needs internet and does not have riders, pins or guidance yet. Nothing in this app changes when you try it.</div><div class="row" style="margin-top: 10px"><a class="btn" href="next.html" style="text-decoration: none; display: inline-flex; align-items: center; justify-content: center">Try the new map engine</a></div></div>
           <div class="row"><button id="install" class="btn">Install as app</button><button id="awake" class="btn">Keep the screen awake</button></div>
+          <h2>Learn the app</h2>
+          <div class="row"><button id="settour" class="btn">Show me around</button><button id="setwizard" class="btn">Run the setup steps again</button></div>
           <h2>Sled screen and helper</h2>
           <div class="row"><button id="stockhome" class="btn">Open the Carpuride's own home screen</button><button id="homechooser" class="btn">Choose which home screen it starts in</button></div>
           <div class="row"><button id="helpermenu" class="btn">Open the Sled Helper menu</button><a id="helperget" class="btn" href="https://github.com/basementfabco/BFCO-MAPS/releases/latest/download/sled-helper.apk" style="display: flex; align-items: center; justify-content: center">Download Sled Helper</a></div>
@@ -1180,7 +1348,7 @@ html[data-perf="light"] #setup { background: rgba(4,6,9,0.9) !important; }
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '13.6';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '13.7';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 28, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -4294,9 +4462,14 @@ document.getElementById('areago').addEventListener('click', async () => {
   await saveArea(box);
 });
 const welcomeEl = document.getElementById('welcome'), homebarEl = document.getElementById('homebar');
+var welGpsTimer = null;                 // var, not let: the welcome can open while the page is still starting up
 function welcomeStep(n) {
-  document.getElementById('wel1').hidden = n !== 1; document.getElementById('wel2').hidden = n !== 2;
-  welcomeEl.hidden = n > 2; homebarEl.hidden = n !== 3;
+  const name = typeof n === 'string' ? n : (n === 1 ? 'wel1' : (n === 2 ? 'wel2' : ''));
+  ['wel1', 'welme', 'welhow', 'welgps', 'wel2', 'weldone'].forEach((id) => { document.getElementById(id).hidden = id !== name; });
+  welcomeEl.hidden = !name; homebarEl.hidden = n !== 3;
+  if (name === 'welme') welMePaint(); if (name === 'welgps') welGpsPaint(); clearInterval(welGpsTimer); if (name === 'welgps') welGpsTimer = setInterval(welGpsNow, 1000);
+  if (name === 'weldone') welDonePaint();
+  if (name) { const c = document.getElementById('welcard'); c.scrollTop = 0; }
   if (n === 3) { areaChrome(true, true); mapRot = 0; rotTarget = 0; schedule(); } else if (!picking) areaChrome(false);
 }
 function startWelcome() {
@@ -4309,14 +4482,14 @@ function startWelcome() {
   }
   welcomeStep(1);
 }
-document.getElementById('welok').addEventListener('click', () => welcomeStep(2));
+document.getElementById('welok').addEventListener('click', () => welcomeStep('welme'));
 document.getElementById('welhere').addEventListener('click', () => {
   const here = me();
   if (!here) { setStatus('This screen does not know where it is yet. Pick your state instead.', 'bad'); return; }
   wantMe = false; setFollow(false); view.lat = here.lat; view.lon = here.lon; view.z = 10; schedule(); welcomeStep(3);
 });
-function finishWelcome() { welcomed = true; try { localStorage.setItem('buddy-welcomed', '1'); } catch (e) {} welcomeStep(4); }
-document.getElementById('homeskip').addEventListener('click', () => { finishWelcome(); setStatus('You can set a home area any time in Setup, under Defaults.', ''); });
+function finishWelcome() { welcomed = true; try { localStorage.setItem('buddy-welcomed', '1'); } catch (e) {} welcomeStep('weldone'); }
+document.getElementById('homeskip').addEventListener('click', () => { finishWelcome(); });
 document.getElementById('homeset').addEventListener('click', async () => {
   if (view.z < 8) { setStatus('Zoom in closer on where you ride, then tap again.', 'bad'); return; }
   const box = frameBox();
@@ -5891,6 +6064,180 @@ document.getElementById('meicon').addEventListener('click', () => {
   buildIconPick(box, myIcon, (cp) => { myIcon = cp; try { localStorage.setItem('buddy-myicon', '' + cp); } catch (e) {} box.hidden = true; closeMe(); schedule(); shareMyIcon(true); if (rideOn()) setTimeout(rideTick, 200); okFlash('Your icon is set. Your group sees it too.'); });
   box.hidden = false; box.scrollIntoView({ block: 'nearest' });
 });
+
+// ---------- Setup steps: welcome, about you, how the group rides, finding my position, where I ride, then what to do next ----------
+function welMePaint() {
+  const nm = document.getElementById('welname'); if (document.activeElement !== nm) nm.value = rideCfg.name || '';
+  const box = document.getElementById('welicons');
+  const pick = (cp) => { myIcon = cp; try { localStorage.setItem('buddy-myicon', '' + cp); } catch (e) {} shareMyIcon(true); schedule(); buildIconPick(box, myIcon, pick); };
+  buildIconPick(box, myIcon, pick);
+}
+function welSaveName() {
+  const v = document.getElementById('welname').value.trim().slice(0, 24); if (!v || v === rideCfg.name) return;
+  rideCfg.name = v; rideCfgSave(); try { ridePaint(); } catch (e) {} if (rideOn()) setTimeout(rideTick, 200);
+}
+document.getElementById('welmeok').addEventListener('click', () => { welSaveName(); welcomeStep('welhow'); });
+document.getElementById('welmeback').addEventListener('click', () => { welSaveName(); welcomeStep('wel1'); });
+document.getElementById('welname').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); document.getElementById('welmeok').click(); } });
+document.querySelectorAll('.welpick').forEach((b) => b.addEventListener('click', () => { setDef('rideHow', b.dataset.how); document.querySelectorAll('.welpick').forEach((x) => x.classList.toggle('on', x === b)); welcomeStep('welgps'); }));
+document.getElementById('welhowback').addEventListener('click', () => welcomeStep('welme'));
+function onSledScreen() { return PERF.helper || /sled|car screen/.test(PERF.why); }
+function welGpsPaint() {
+  document.querySelectorAll('.welpick').forEach((x) => x.classList.toggle('on', x.dataset.how === DEF.rideHow));
+  document.getElementById('welgpswhy').textContent = onSledScreen()
+    ? "The map follows you using this screen's GPS. On a sled screen the Sled Helper app passes the GPS to the map: open Sled Helper and do its steps if it asks. A mesh radio with GPS works too."
+    : "The map follows you using this screen's GPS. Tap the button and allow location when it asks. If you have a mesh radio with GPS, that works too.";
+  welGpsNow();
+}
+function welGpsNow() {
+  const el = document.getElementById('welgpsnow'), here = me();
+  if (here) { el.textContent = 'Found you. The map will follow you.'; el.className = 'welnow ok'; document.getElementById('welgpsok').classList.add('go'); return; }
+  const h = helperGpsState !== 'none' && helperGpsState !== 'ok' ? gpsHelp() : '';
+  el.textContent = h || (gpsOn ? 'Looking for a GPS fix. Outdoors with a view of the sky this takes up to a minute.' : ''); el.className = 'welnow' + (h ? ' bad' : '');
+}
+document.getElementById('welgpsgo').addEventListener('click', () => { helperGpsNext = 0; try { helperGps(); } catch (e) {} startGps(true); welGpsNow(); });
+document.getElementById('welgpsback').addEventListener('click', () => welcomeStep('welhow'));
+document.getElementById('welgpsok').addEventListener('click', () => welcomeStep(2));
+function welDonePaint() {
+  const box = document.getElementById('weldonebtns'), how = DEF.rideHow || 'solo'; box.textContent = '';
+  const add = (words, go, fn) => { const b = document.createElement('button'); b.className = 'btn' + (go ? ' go' : ''); b.textContent = words; b.addEventListener('click', () => { welcomeStep(4); fn(); }); box.appendChild(b); };
+  if (how === 'radio' || how === 'both') add('Connect my mesh radio', true, () => { if (navigator.bluetooth) connect(); else openSetup('radio'); });
+  if (how === 'phone' || how === 'both') add('Start or join a phone group', how === 'phone', () => openSetup('phone'));
+  add('Show me around the app', how === 'solo', () => openTourMenu());
+  add('Go to the map', false, () => {});
+  document.getElementById('weldonewords').textContent = how === 'solo'
+    ? 'Take the short tour to see what every button does. When you are ready to ride with others, Menu, Invite a rider or Setup, Riders.'
+    : 'Next, connect your group. Then take the short tour to see what every button does. All of this is in the Menu any time.';
+}
+function startWizard() {                // run the setup steps again (from Setup or the Menu); the welcome note was already read
+  setupEl.hidden = true; closeMenu(); closeGlass();
+  const box = document.getElementById('welstates');
+  if (!box.children.length) { welcomed = true; const was = welcomed; welcomed = false; startWelcome(); welcomed = was; }
+  welcomeStep('welme');
+}
+document.getElementById('setwizard').addEventListener('click', startWizard);
+document.getElementById('settour').addEventListener('click', () => { setupEl.hidden = true; openTourMenu(); });
+document.getElementById('mntour').addEventListener('click', () => { closeMenu(); setTimeout(openTourMenu, 250); });
+
+// ---------- Show me around: a walk through each screen, button by button ----------
+let tourScreen = 'map', tourFromDash = false, tourSamples = [];
+const $id = (id) => document.getElementById(id);
+function tourCloseAll() {
+  try { closeMenu(); } catch (e) {} try { closeGlass(); } catch (e) {} try { closeMessages(); } catch (e) {} try { closeWaypointBox(); } catch (e) {}
+  setupEl.hidden = true; if (!$id('dash').hidden) closeDash();
+}
+async function tourOn(screen) {          // make sure the right screen is showing for this step (and only it)
+  if (tourScreen === screen) return;
+  const glassy = (x) => ['mapopts', 'buddies', 'buddy'].includes(x);
+  if (!(glassy(screen) && glassy(tourScreen))) tourCloseAll();      // sheet to sheet: just change the sheet (closing it first would hide the new one a moment later)
+  tourScreen = screen;
+  if (screen === 'menu') openMenu();
+  else if (screen === 'mapopts') openGlass('map');
+  else if (screen === 'buddies') { tourSampleRiders(); openGlass('buddies'); }
+  else if (screen === 'buddy') { tourSampleRiders(); const r = [...riders.values()].find((x) => x.lat !== null && x.num !== myNum); openGlass(r ? 'buddy:' + r.num : 'buddies'); }
+  else if (screen === 'chat') openMessages();
+  else if (screen === 'pin') openNewWaypoint(view.lat, view.lon, 'centre');
+  else if (screen === 'dash') openDash();
+  else if (screen === 'setup') { setupEl.hidden = false; showTab('map'); }
+}
+function tourSampleRiders() {           // with nobody in the group yet, two pretend buddies so the buddy screens have something to show
+  if ([...riders.values()].some((r) => r.num !== myNum && r.lat !== null) || tourSamples.length) return;
+  const T = Math.floor(Date.now() / 1000), c = me() || view;
+  [[990001, 'Sample buddy', 0.006, 0.004, 30], [990002, 'Another buddy', -0.009, -0.012, 300]].forEach(([n, nm, a, b, ago]) => {
+    riders.set(n, { num: n, name: nm, short: nm.slice(0, 2).toUpperCase(), lat: c.lat + a, lon: c.lon + b, heard: T - ago, t: T }); tourSamples.push(n);
+  });
+  renderList(); schedule();
+}
+function tourDropSamples() { tourSamples.forEach((n) => riders.delete(n)); tourSamples = []; try { renderList(); } catch (e) {} schedule(); }
+const at = (screen, steps) => steps.map((st) => Object.assign({}, st, { prep: () => tourOn(screen), wait: st.wait === undefined ? 420 : st.wait }));
+const gsec = (title) => () => { const t = [...document.querySelectorAll('#glassbody .gtitle')].find((x) => x.textContent === title); return t ? [t, t.nextElementSibling].filter(Boolean) : null; };
+const TOURS = {
+  map: { name: 'The map screen', mins: 2, steps: () => at('map', [
+    { title: 'The map screen', text: 'Most of your ride happens here. This walk-through lights up one button at a time and says what it does. Tap <b>Next</b> to go on, or <b>End tour</b> any time.' },
+    { el: '#pill', title: 'Your connection', text: 'How this screen reaches your group: <b>mesh radio</b>, <b>phone group</b>, or <b>No radio</b>. Tap it to connect a radio or set up a group.' },
+    { el: '#list', title: 'Your buddies', text: 'Everyone in your group, nearest first, with how far away they are and which way. Tap a name to see what you can do: find them, navigate to them, or message them.' },
+    { el: '#guidebar', title: 'Guidance', text: 'While you are being guided somewhere: the distance left, where you are going, and which way to turn. <b>Stop</b> ends it.' },
+    { el: ['#zin', '#zout'], title: 'Zoom', text: '<b>+</b> zooms in, <b>−</b> zooms out. You can also pinch with two fingers, or double-tap the map.' },
+    { el: '#ctr', title: 'Me', text: 'Brings the map back to you and keeps following you as you ride. Tap it again while it is following to switch between <b>north at the top</b> and <b>the way you are heading</b>.' },
+    { el: '#r3d', title: '3D view', text: 'Leans the map so you see ahead, like car navigation. Tap again to go flat. While you are being guided it leans by itself.' },
+    { el: '#rbud', title: 'Buddies', text: 'Opens your group. Pick someone to <b>find them</b> on the map, <b>navigate</b> to them, or <b>message</b> them.' },
+    { el: '#rmsgs', title: 'Chat', text: 'Send the whole group a quick message with one tap: Stopping, Wait for me, Need help and more. A number shows here when new messages come in.' },
+    { el: '#rdash', title: 'Dash', text: 'A big, simple gauge screen: speed, direction, trip and time. Handy when you do not need the map.' },
+    { el: '#rpinme', title: 'Pin', text: 'Drops a pin where you are right now: gas, food, danger, a washout, a game warden. Keep it for yourself or send it to the group.' },
+    { el: '#layer', title: 'Maps', text: 'Choose the map (trail map, satellite, topo and more), what shows on it (trails, places, breadcrumbs) and the smoothness setting.' },
+    { el: '#menutab', title: 'Menu', text: 'Tap here, or pull it to the right. Search, navigate somewhere, plan a route, save your area for riding with no signal, Setup, and these tours.' },
+    { title: 'Touching the map', text: '<b>Drag</b> with one finger to move. <b>Pinch</b> to zoom. <b>Twist</b> two fingers to turn it. <b>Slide two fingers</b> up or down to lean it. <b>Press and hold</b> anywhere to drop a pin there. <b>Tap</b> a buddy or a pin to see what you can do with it.' },
+  ]) },
+  menu: { name: 'The menu', mins: 1, steps: () => at('menu', [
+    { el: '#mnsearch', title: 'Search', text: 'Find a place, one of your pins, or a rider by name.' },
+    { el: '#mnnav', title: 'Navigate to a place', text: 'Pick a spot on the map or from your pins and get guided there along saved trails.' },
+    { el: ['#mngohome', '#mnback'], title: 'Take me home, and back to the start', text: '<b>Take me home</b> guides you to your home area. <b>Back to where I started</b> follows your own track back to where today’s ride began.' },
+    { el: '#mnroute', title: 'Plan a route', text: 'Plan a ride ahead of time, stop by stop, and see how far it is.' },
+    { el: ['#mnmap', '#mnpin', '#mnfit'], title: 'Map, pin, whole group', text: '<b>Choose map</b> switches the map. <b>Drop a pin here</b> marks the middle of the map. <b>Show the whole group</b> zooms out until everyone fits.' },
+    { el: '#mnarea', title: 'Save my riding area for no signal', text: 'Do this at home on Wi-Fi. It saves the map, trails, roads and places for your area so everything works out where there is no cell signal.' },
+    { el: ['#mnweather', '#mnmsg'], title: 'Weather and messages', text: 'The forecast for where you are, and every message from your group.' },
+    { el: '#mninvite', title: 'Invite a rider', text: 'Shows a square code a buddy scans with their phone to join your group. There is also a watch-only link for someone at home.' },
+    { el: ['#mntour', '#mnsetup', '#mnhome'], title: 'Tours, Setup and the home screen', text: '<b>Show me around</b> brings back these tours. <b>Setup</b> holds every setting. <b>Home screen</b> goes back to the sled home screen.' },
+  ]) },
+  mapopts: { name: 'Maps and layers', mins: 1, steps: () => at('mapopts', [
+    { el: gsec('Map'), title: 'Pick the map', text: 'Trail map for riding, satellite photos, topo for terrain and more. The one with a tick is showing.' },
+    { el: gsec('Show on the map'), title: 'What shows on it', text: 'Turn trails, places, breadcrumbs and other layers on and off. Breadcrumbs are the trails you and your buddies leave behind.' },
+    { el: gsec('View'), title: 'How it looks', text: 'The 3D map engine, the lean while guiding, road names, dimming at night and brighter photos.' },
+    { el: gsec('Smoothness'), title: 'Smoothness', text: '<b>Automatic</b> picks the best setting for this screen. Choose <b>Smoothest</b> if the map ever feels choppy, or <b>Sharpest</b> on a new phone or tablet.' },
+    { el: '#glassx', title: 'Back to the map', text: 'Close this sheet, or tap the map beside it.' },
+  ]) },
+  buddies: { name: 'Buddies', mins: 1, steps: () => [
+    ...at('buddies', [
+      { el: '#glassbody', title: 'Your group', text: 'Everyone in your group with how far away they are, which way, and when they last reported. Faded means not heard from for a while. (If you have no group yet, two sample buddies are shown for this tour.)' },
+    ]),
+    ...at('buddy', [
+      { el: '#glassbody', title: 'One buddy', text: '<b>Find them</b> draws a line from you to them. <b>Navigate to them</b> guides you there along the trails. <b>Message</b> sends them a note. You can also change their name, color and icon on your screen.' },
+    ]),
+  ] },
+  chat: { name: 'Messages', mins: 1, steps: () => at('chat', [
+    { el: '#msgquick', title: 'Quick messages', text: 'One tap sends to your whole group, by radio and phone. <b>Need help</b> stands out so it is easy to find.' },
+    { el: '#msgtyperow', title: 'Type your own', text: 'Write anything else and tap <b>Send</b>.' },
+    { el: '#msgedit', title: 'Make them yours', text: 'Change the quick messages to the ones your group actually uses.' },
+  ]) },
+  pin: { name: 'Pins', mins: 1, steps: () => at('pin', [
+    { el: '#wpquick', title: 'Quick pins', text: 'One tap names the pin: gas, food, danger, stuck, a washout, a game warden and more. Add your own as well.' },
+    { el: '#wpname', title: 'Or type a name', text: 'Anything you like, and pick a picture for it just below.' },
+    { el: ['#wpsend', '#wpsave'], title: 'Send or keep', text: '<b>Save and send to group</b> puts it on everyone’s map. <b>Save on this screen</b> keeps it just for you.' },
+  ]) },
+  dash: { name: 'The Dash', mins: 1, steps: () => at('dash', [
+    { el: '#dtape', title: 'Compass', text: 'The way you are heading.' },
+    { el: '#dspeed', title: 'Speed', text: 'Your speed from GPS.' },
+    { el: '#dstats', title: 'Your ride', text: 'Trip distance, moving time, top and average speed, altitude, the time, and whether the radio is connected.' },
+    { el: '#driders', title: 'Your group', text: 'The nearest buddies and any messages, in one line.' },
+    { el: '#dbtns', title: 'Big buttons', text: '<b>Map</b> goes back to the map. <b>Message</b> sends a quick message. <b>Drop a pin</b> marks where you are. <b>My ride</b> shows and saves today’s ride.' },
+  ]) },
+  setup: { name: 'Setup', mins: 1, steps: () => at('setup', [
+    { el: '#tabs', title: 'Setup', text: 'Every setting, sorted by screen: <b>Map</b>, <b>Dash</b>, <b>Riders</b> (radio and phone group), <b>Messages</b>, <b>Pins + tracks</b>, <b>Look and feel</b>, and <b>App</b> for updates and help.' },
+    { el: '#closeSetup', title: 'Back', text: 'Returns you to where you were.' },
+  ]) },
+};
+const TOUR_ORDER = ['map', 'menu', 'mapopts', 'buddies', 'chat', 'pin', 'dash', 'setup'];
+function runTour(keys) {
+  if (!window.SledTour) return;
+  tourFromDash = !$id('dash').hidden; tourScreen = tourFromDash ? 'dash' : 'map'; if (tourFromDash) closeDash(), tourScreen = 'map';
+  const steps = []; keys.forEach((k) => steps.push(...TOURS[k].steps().map((st) => Object.assign(st, { group: TOURS[k].name }))));
+  steps.push(Object.assign({ title: 'That is the tour', text: 'Bring it back any time: <b>Menu</b>, <b>Show me around</b>. Have a good ride.', hideCount: true }, { prep: () => tourOn('map'), wait: 300 }));
+  SledTour.run(steps, { name: keys.length === 1 ? TOURS[keys[0]].name : '', doneWord: 'Done', onEnd: () => { tourCloseAll(); tourScreen = 'map'; tourDropSamples(); if (tourFromDash) openDash(); } });
+}
+function openTourMenu() {
+  let box = $id('tourmenu'); if (box) box.remove();
+  box = document.createElement('div'); box.id = 'tourmenu';
+  const card = document.createElement('div'); card.className = 'tmcard'; box.appendChild(card);
+  const h = document.createElement('div'); h.className = 'cardbig'; h.textContent = 'Show me around'; card.appendChild(h);
+  const p = document.createElement('p'); p.className = 'small'; p.textContent = 'Pick a screen, or see everything. Each button is lit up in turn with a line about what it does.'; card.appendChild(p);
+  const grid = document.createElement('div'); grid.className = 'tmgrid'; card.appendChild(grid);
+  const add = (words, sub, keys, go) => { const b = document.createElement('button'); b.className = 'btn' + (go ? ' go' : ''); const w = document.createElement('b'); w.textContent = words; b.appendChild(w); const u = document.createElement('span'); u.textContent = sub; b.appendChild(u); b.addEventListener('click', () => { box.remove(); runTour(keys); }); grid.appendChild(b); };
+  add('Everything', 'About 6 minutes, every screen', TOUR_ORDER, true);
+  TOUR_ORDER.forEach((k) => add(TOURS[k].name, 'About ' + TOURS[k].mins + ' minute' + (TOURS[k].mins > 1 ? 's' : ''), [k]));
+  const close = document.createElement('button'); close.className = 'btn backpill'; close.textContent = 'Return to map'; close.style.alignSelf = 'flex-start'; close.addEventListener('click', () => box.remove()); card.appendChild(close);
+  box.addEventListener('pointerdown', (e) => { if (e.target === box) box.remove(); });
+  $id('app').appendChild(box);
+}
 </script>
 </body>
 </html>
