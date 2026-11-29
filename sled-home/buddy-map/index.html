@@ -40,7 +40,7 @@
     try { var d2 = JSON.parse(ev.newValue || '{}'); if (d2 && d2.look && d2.look !== document.documentElement.getAttribute('data-look')) window.sledLookNow = window.sledLook(d2.look); } catch (e) {}
   });
   // pressed feedback: mark the button the moment it is touched, and keep the mark a beat after the finger lifts
-  var PRESS = 'button, a.tile, .tile, .barbtn, .btn, .rb, #pill, .rider, .drider, .tab, .sechead, .tog, .pick, .lookcard, [role="button"]', held = null, off = 0;
+  var PRESS = 'button, a.tile, .tile, .barbtn, .btn, .rb, #pill, .rider, .drider, .tab, .tog, .pick, .lookcard, [role="button"]', held = null, off = 0;
   function lift() { var h = held; held = null; if (h) off = setTimeout(function () { h.classList.remove('pr'); }, 170); }
   document.addEventListener('pointerdown', function (e) {
     var t = e.target && e.target.closest ? e.target.closest(PRESS) : null; if (!t || t.disabled) return;
@@ -571,6 +571,23 @@
     .sheetcard { padding: 14px; } .sheetcard .btn { min-height: 56px; font-size: 17px; } .wxwhen { flex-basis: 96px; } .wxwhen span { font-size: 27px; } .wxwhat b { font-size: 17px; }
     #routebar { left: 8px; right: 8px; bottom: max(8px, env(safe-area-inset-bottom)); flex-wrap: wrap; padding: 10px; gap: 8px; } #routewords { flex-basis: 100%; } #routebar .btn { flex: 1 1 0; min-height: 54px; font-size: 16px; padding: 0 8px; }
   }
+  /* every setting: title, what it does, and a slider or a row of choices */
+  .setrow { width: 100%; display: flex; align-items: center; gap: 16px; min-height: 84px; padding: 12px 16px 12px 18px; text-align: left; border-radius: min(var(--rad), 14px); background: var(--surface); border: 1px solid var(--line); color: var(--snow); font: inherit; }
+  .setrow.multi { flex-direction: column; align-items: stretch; gap: 12px; } button.setrow { cursor: pointer; }
+  .setwords { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 3px; } .setwords b { font-size: 20px; font-weight: 700; line-height: 1.2; } .setwords span { font-size: 15px; line-height: 1.35; color: var(--frost); }
+  .sw { position: relative; flex: 0 0 112px; height: 56px; border-radius: 28px; background: var(--raised); border: 2px solid var(--line); transition: background 0.15s, border-color 0.15s; }
+  .sw u { position: absolute; top: 4px; left: 4px; width: 44px; height: 44px; border-radius: 50%; background: var(--frost); transition: left 0.15s, background 0.15s; text-decoration: none; }
+  .sw i { position: absolute; top: 0; bottom: 0; right: 14px; display: flex; align-items: center; font-style: normal; font-size: 17px; font-weight: 800; letter-spacing: 0.04em; color: var(--frost); }
+  .setrow.on .sw { background: var(--blaze); border-color: var(--blaze); } .setrow.on .sw u { left: 60px; background: var(--onacc); } .setrow.on .sw i { right: auto; left: 15px; color: var(--onacc); }
+  .setrow.on { border-color: var(--blaze); }
+  .choices { display: flex; flex-wrap: wrap; gap: 8px; } .choice { flex: 1 1 130px; min-height: 58px; padding: 6px 12px; border-radius: min(var(--rad), 12px); background: var(--raised); border: 2px solid var(--line); color: var(--frost); font-size: 17px; font-weight: 600; }
+  .choice.on { background: var(--blaze); border-color: var(--blaze); color: var(--onacc); font-weight: 800; } .choice.on::before { content: "\2713  "; }
+  .setrow .setgo, html[data-skin] #setup .setrow .setgo { flex: 0 0 auto; min-height: 58px; padding: 0 20px; font-size: 18px; }
+  @media (max-width: 700px), (orientation: portrait) { .setrow:has(.setgo) { flex-wrap: wrap; } .setrow .setgo, html[data-skin] #setup .setrow .setgo { flex: 1 1 100%; font-size: 17px; } }
+  .setgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; } .setgrid .setrow { min-height: 72px; }
+  #layers, #railrows, .defrows { display: flex; flex-direction: column; gap: 10px; }
+  html .setrow.pr { background: var(--raised) !important; color: var(--snow) !important; border-color: var(--blaze) !important; transform: scale(0.985); filter: none; } html .setrow.pr * { color: unset !important; }
+  @media (max-width: 700px), (orientation: portrait) { .setrow { min-height: 76px; padding: 10px 12px; gap: 10px; } .setwords b { font-size: 17px; } .setwords span { font-size: 14px; } .sw { flex-basis: 96px; height: 50px; } .sw u { width: 38px; height: 38px; } .setrow.on .sw u { left: 50px; } .sw i { font-size: 15px; right: 11px; } .setrow.on .sw i { left: 12px; } .choice { flex-basis: 100px; min-height: 52px; font-size: 15px; } .setgrid { grid-template-columns: 1fr; } }
   /* the look picker */
   #lookpick { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
   .lookcard { display: flex; align-items: center; gap: 14px; min-height: 92px; padding: 10px 14px 10px 10px; text-align: left; border-radius: min(var(--rad), 18px); background: var(--surface); border: 1px solid var(--line); color: var(--snow); }
@@ -874,7 +891,6 @@
         </section>
         <section class="pane" data-pane="riderset" hidden>
           <h2>Rider warnings</h2>
-          <p>Tap a button to step through its choices.</p>
           <div class="defrows" data-rows="riders"></div>
         </section>
         <section class="pane" data-pane="maps" hidden>
@@ -894,7 +910,6 @@
         </section>
         <section class="pane" data-pane="mapset" hidden>
           <h2>How the map behaves</h2>
-          <p>Tap a button to step through its choices.</p>
           <div class="defrows" data-rows="map"></div>
         </section>
         <section class="pane" data-pane="trails" hidden>
@@ -908,7 +923,7 @@
           <div class="card"><div class="cardbig" id="placecount">No places saved yet</div><div class="small">Gas, food, lodging, shelters, parking and more, with town, lake and peak names. Once saved they stay on this screen and work with no signal. Tap a place on the map for its options.</div></div>
           <div class="row"><button id="placefind" class="btn go">Choose an area on the map to save places</button><button id="placeclear" class="btn warn">Remove all places</button></div>
           <div class="stitle2">Show on the map</div>
-          <div id="placekinds" class="row"></div>
+          <div id="placekinds" class="setgrid"></div>
         </section>
         <section class="pane" data-pane="marks" hidden>
           <h2>Pins</h2>
@@ -923,7 +938,6 @@
         </section>
         <section class="pane" data-pane="homeset" hidden>
           <h2>Home screen</h2>
-          <p>Tap a button to step through its choices.</p>
           <div class="defrows" data-rows="home"></div>
         </section>
         <section class="pane" data-pane="look" hidden>
@@ -985,7 +999,7 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '9.4';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '9.5';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 28, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -1334,9 +1348,12 @@ async function helperGps() {
 }
 setInterval(helperGps, 2000);
 setTimeout(helperGps, 500);
-async function keepAwake() {
-  try { if (navigator.wakeLock) await navigator.wakeLock.request('screen'); } catch (e) {}
+let wakeLockNow = null;
+async function keepAwake() {             // holds the screen on; the browser drops the hold whenever the app is hidden, so it is taken again on return
+  try { if (navigator.wakeLock && !wakeLockNow) { wakeLockNow = await navigator.wakeLock.request('screen'); wakeLockNow.addEventListener('release', () => { wakeLockNow = null; }); } } catch (e) {}
 }
+function awakeApply() { const on = DEF.awake !== false; if (on) keepAwake(); else if (wakeLockNow) { try { wakeLockNow.release(); } catch (e) {} wakeLockNow = null; } }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') awakeApply(); });
 
 // ---------- Distance helpers ----------
 const R_MI = 3958.8, RAD = Math.PI / 180;
@@ -2025,6 +2042,7 @@ function tabShows(name) { return !setupEl.hidden && TAB_OF[currentTab] === TAB_O
 })();
 function jumpTo(head) { const box = document.getElementById('panes'); box.scrollTop = Math.max(0, head.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop - 6); }
 function paintPane(name) {
+  setTimeout(paintSwitches, 0);
   if (name === 'group') renderGroup(true);
   if (name === 'maps') { buildPicker(); buildLayers(); showStorage(); }
   if (name === 'homeset' || name === 'mapset' || name === 'riderset' || name === 'msgset' || name === 'dashset') buildDefaults();
@@ -2059,7 +2077,7 @@ document.getElementById('usegps').addEventListener('click', () => {
   helperGpsNext = 0; helperGps(); startGps(true);
   setStatus(helperGpsState === 'ok' ? "Using this screen's GPS through Sled Helper." : (gpsHelp() || "Asking for this screen's GPS..."), helperGpsState === 'ok' ? 'ok' : '');
 });
-document.getElementById('awake').addEventListener('click', async () => { await keepAwake(); setStatus('The screen will stay awake while the app is open.', 'ok'); });
+document.getElementById('awake').hidden = true; document.getElementById('awake').style.display = 'none';
 
 // --- Buddy group tab
 const showAllBtn = document.getElementById('showall');
@@ -2092,6 +2110,43 @@ showAllBtn.addEventListener('click', () => {
   if (!prefs.showAll && !anyPicked()) setStatus('Tap Add on the riders you want. Until then everyone is shown.', '');
 });
 
+// ---------- Setting rows. Every setting looks the same: its title, a line saying what it does, and on the right a slider that
+// reads ON or OFF. The whole row is the button, so a gloved tap anywhere on it flips the slider. A setting with more than two
+// choices lists them all underneath, with the chosen one filled in and ticked.
+function switchRow(title, detail, isOn, flip) {
+  const row = document.createElement('button'); row.className = 'setrow'; row.setAttribute('role', 'switch');
+  const words = document.createElement('span'); words.className = 'setwords'; const t = document.createElement('b'); t.textContent = title; words.appendChild(t);
+  if (detail) { const d = document.createElement('span'); d.textContent = detail; words.appendChild(d); }
+  const sw = document.createElement('span'); sw.className = 'sw'; const lab = document.createElement('i'), knob = document.createElement('u'); sw.append(lab, knob);
+  const paint = () => { const on = !!isOn(); row.classList.toggle('on', on); row.setAttribute('aria-checked', on ? 'true' : 'false'); lab.textContent = on ? 'ON' : 'OFF'; };
+  row.addEventListener('click', () => { flip(!isOn()); paint(); });
+  row.repaint = paint; paint(); row.append(words, sw); return row;
+}
+function choiceRow(title, detail, options, current, choose) {      // options: [[value, words], ...]
+  const row = document.createElement('div'); row.className = 'setrow multi';
+  const words = document.createElement('span'); words.className = 'setwords'; const t = document.createElement('b'); t.textContent = title; words.appendChild(t);
+  if (detail) { const d = document.createElement('span'); d.textContent = detail; words.appendChild(d); }
+  const box = document.createElement('span'); box.className = 'choices'; box.setAttribute('role', 'radiogroup');
+  const paint = () => { const v = current(); [...box.children].forEach((b, i) => { const on = options[i][0] === v; b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); }); };
+  options.forEach((o) => { const b = document.createElement('button'); b.className = 'choice'; b.setAttribute('role', 'radio'); b.textContent = o[1]; b.addEventListener('click', () => { choose(o[0]); paint(); }); box.appendChild(b); });
+  paint(); row.append(words, box); return row;
+}
+function actionRow(title, detail, label, tap) {
+  const row = document.createElement('div'); row.className = 'setrow';
+  const words = document.createElement('span'); words.className = 'setwords'; const t = document.createElement('b'); t.textContent = title; words.appendChild(t);
+  if (detail) { const d = document.createElement('span'); d.textContent = detail; words.appendChild(d); }
+  const b = document.createElement('button'); b.className = 'btn setgo'; b.textContent = label; b.addEventListener('click', tap); row.append(words, b); return row;
+}
+// Buttons that used to switch something on and off by changing their own words become proper slider rows.
+const liveSwitches = [];
+function asSwitch(buttonId, title, detail, isOn) {
+  const old = document.getElementById(buttonId); if (!old) return;
+  const row = switchRow(title, detail, isOn, () => { old.click(); setTimeout(paintSwitches, 0); });
+  old.hidden = true; old.style.display = 'none'; const holder = old.closest('.row') || old.parentNode; holder.parentNode.insertBefore(row, holder); liveSwitches.push(row);
+  if (holder.classList.contains('row') && [...holder.children].every((c) => c.hidden)) holder.hidden = true;
+}
+function paintSwitches() { liveSwitches.forEach((r) => r.repaint()); }
+
 // --- Defaults tab: one row per choice, grouped by section of the sled screen
 const YESNO = [[true, 'Yes'], [false, 'No']];
 const DEFAULT_ROWS = [
@@ -2112,6 +2167,7 @@ const DEFAULT_ROWS = [
   { g: 'home', key: 'musicApp',   name: 'Music app to start',            detail: 'Opened by the play button when nothing is playing yet.', start: 'last', opts: () => [['last', 'Whatever played last'], ['spotify', 'Spotify'], ['ytmusic', 'YouTube Music']] },
   { g: 'home', key: 'open',       name: 'When the screen starts, open',  detail: 'Skip the home screen and go straight to one part.', start: 'home', opts: () => [['home', 'Home screen'], ['maps', 'Map'], ['music', 'Music'], ['cardo', 'Cardo']] },
   { g: 'dash', key: 'dialTop',  name: 'Speed dial goes up to', detail: 'Auto uses 100 mph and switches to 160 once you pass 95.', start: 'auto', opts: () => [['auto', 'Auto'], [100, '100 mph'], [160, '160 mph']] },
+  { g: 'home', key: 'awake',    name: 'Keep the screen awake', detail: 'Stops this screen dimming or locking while the app is open.', start: true, opts: () => YESNO },
   { g: 'home', key: 'dim',        name: 'Night dim at start',            detail: 'Darkens the home screen for night riding.',        start: 0,      opts: () => [[0, 'Off'], [1, 'Dim 1'], [2, 'Dim 2']] }
 ];
 const LOOKS = [
@@ -2158,14 +2214,9 @@ function applyRail() {
 }
 function buildRail() {
   const box = document.getElementById('railrows'); box.textContent = '';
-  const row = (name, detail, label, on, tap) => {
-    const r = document.createElement('div'); r.className = 'grow'; const w = document.createElement('div'); w.style.cssText = 'flex: 1 1 0; min-width: 0; padding-left: 8px';
-    const n = document.createElement('div'); n.className = 'pname'; n.textContent = name; w.appendChild(n); if (detail) { const t = document.createElement('div'); t.className = 'pdetail'; t.textContent = detail; w.appendChild(t); }
-    const b = document.createElement('button'); b.className = 'tog wide' + (on ? ' on' : ''); b.textContent = label; b.addEventListener('click', tap); r.append(w, b); box.appendChild(r);
-  };
   if (!newLayout()) { const note = document.createElement('p'); note.textContent = 'The Classic look keeps its own fixed buttons. Pick any other look under Home screen to choose them here.'; box.appendChild(note); return; }
-  row('Side of the screen', 'Left keeps your right hand free for the throttle.', DEF.railSide === 'left' ? 'Left' : 'Right', false, () => { setDef('railSide', DEF.railSide === 'left' ? 'right' : 'left'); applyRail(); buildRail(); schedule(); });
-  for (const o of RAIL) row(o.name, o.detail || '', railOn(o) ? 'Showing' : 'Hidden', railOn(o), () => { const r = Object.assign({}, DEF.rail || {}); r[o.id] = !railOn(o); setDef('rail', r); applyRail(); buildRail(); });
+  box.appendChild(choiceRow('Side of the screen', 'Left keeps your right hand free for the throttle.', [['right', 'Right'], ['left', 'Left']], () => (DEF.railSide === 'left' ? 'left' : 'right'), (v) => { setDef('railSide', v); applyRail(); schedule(); }));
+  for (const o of RAIL) box.appendChild(switchRow(o.name, o.detail || '', () => railOn(o), (on) => { const r = Object.assign({}, DEF.rail || {}); r[o.id] = on; setDef('rail', r); applyRail(); }));
 }
 document.getElementById('rplaces').addEventListener('click', () => {
   layersOn.places = !layersOn.places; try { localStorage.setItem('buddy-layers', JSON.stringify(layersOn)); } catch (e) {}
@@ -2177,7 +2228,7 @@ document.getElementById('dashopen').addEventListener('click', () => { closeSetup
 document.getElementById('dashreset').addEventListener('click', () => { if (!confirm('Reset trip distance, time and top speed to zero?')) return; ride = null; rideLast = null; rideSave(); if (guide && guide.kind === 'back') stopGuide(); schedule(); setStatus('Ride numbers reset.', 'ok'); });
 document.getElementById('msgsetedit').addEventListener('click', () => { closeSetup(); openMessages(); document.getElementById('msgedit').click(); });
 document.getElementById('msgsetopen').addEventListener('click', () => { closeSetup(); openMessages(); });
-applyRail();
+applyRail(); awakeApply();
 function setLook(id) {
   const name = window.sledLook ? window.sledLook(id) : id;
   setDef('look', name); readAccent(); menuLabel(); applyRail(); schedule(); renderList();
@@ -2201,29 +2252,14 @@ function buildDefaults() {
   const boxes = {}; document.querySelectorAll('.defrows').forEach((b) => { b.textContent = ''; boxes[b.dataset.rows] = b; });
   for (const d of DEFAULT_ROWS) {
     const box = boxes[d.g]; if (!box) continue;
-    const row = document.createElement('div'); row.className = 'grow';
-    const words = document.createElement('div'); words.style.cssText = 'flex: 1 1 0; min-width: 0; padding-left: 8px';
-    const n = document.createElement('div'); n.className = 'pname'; n.textContent = d.name;
-    const t = document.createElement('div'); t.className = 'pdetail'; t.textContent = typeof d.detail === 'function' ? d.detail() : d.detail;
-    words.append(n, t);
-    const b = document.createElement('button'); b.className = 'tog wide';
-    if (d.action === 'home') {
-      b.textContent = d.label;
-      b.addEventListener('click', () => pickArea('home'));
-    } else {
-      const opts = d.opts();
-      const cur = () => { const v = DEF[d.key] === undefined ? d.start : DEF[d.key]; const i = opts.findIndex((o) => o[0] === v); return i < 0 ? 0 : i; };
-      const paint = () => { b.textContent = opts[cur()][1]; };
-      b.addEventListener('click', () => {
-        const nextOpt = opts[(cur() + 1) % opts.length];
-        setDef(d.key, nextOpt[0]); paint();
-        if (d.key === 'stale') { STALE_SECONDS = nextOpt[0] * 60; renderList(); schedule(); }
-        if (d.key === 'sharp') schedule();
-      });
-      paint();
-    }
-    row.append(words, b); box.appendChild(row);
+    const detail = typeof d.detail === 'function' ? d.detail() : d.detail;
+    if (d.action === 'home') { box.appendChild(actionRow(d.name, detail, d.label, () => pickArea('home'))); continue; }
+    const opts = d.opts(), now = () => (DEF[d.key] === undefined ? d.start : DEF[d.key]);
+    const set = (v) => { setDef(d.key, v); if (d.key === 'stale') { STALE_SECONDS = v * 60; renderList(); } if (d.key === 'awake') awakeApply(); schedule(); };
+    if (opts.length === 2 && opts[0][0] === true && opts[1][0] === false) box.appendChild(switchRow(d.name, detail, () => now() === true, (on) => set(on)));
+    else box.appendChild(choiceRow(d.name, detail, opts, () => { const v = now(); return opts.some((o) => o[0] === v) ? v : opts[0][0]; }, set));
   }
+  paintSwitches();
 }
 
 // --- Maps tab
@@ -2255,20 +2291,7 @@ function buildLayers() {                  // on/off switches for the extra layer
   const box = document.getElementById('layers');
   box.textContent = '';
   for (const o of OVERLAYS) {
-    const row = document.createElement('div'); row.className = 'grow';
-    const words = document.createElement('div'); words.style.cssText = 'flex: 1 1 0; min-width: 0; padding-left: 8px';
-    const n = document.createElement('div'); n.className = 'pname'; n.textContent = o.name;
-    const d = document.createElement('div'); d.className = 'pdetail'; d.textContent = o.detail;
-    words.append(n, d);
-    const tg = document.createElement('button');
-    const paint = () => { tg.className = 'tog' + (layersOn[o.id] ? ' on' : ''); tg.textContent = layersOn[o.id] ? 'On' : 'Off'; tg.setAttribute('aria-label', o.name + (layersOn[o.id] ? ': on' : ': off')); };
-    tg.addEventListener('click', () => {
-      layersOn[o.id] = !layersOn[o.id];
-      try { localStorage.setItem('buddy-layers', JSON.stringify(layersOn)); } catch (e) {}
-      paint(); showMapHealth(); schedule();
-    });
-    paint();
-    row.append(words, tg); box.appendChild(row);
+    box.appendChild(switchRow(o.name, o.detail, () => !!layersOn[o.id], (on) => { layersOn[o.id] = on; try { localStorage.setItem('buddy-layers', JSON.stringify(layersOn)); } catch (e) {} showMapHealth(); applyRail(); schedule(); }));
   }
 }
 layerBtn.addEventListener('click', () => openSetup('maps'));
@@ -2902,11 +2925,7 @@ document.getElementById('placeclear').addEventListener('click', async () => {
 function buildPlaceKinds() {
   showPlaceCount();
   const box = document.getElementById('placekinds'); box.textContent = '';
-  for (const o of PLACE_KINDS) {
-    const b = document.createElement('button'), paint = () => { b.className = 'btn' + (placesOn[o.k] ? ' on' : ''); b.textContent = emoji(o.icon) + ' ' + o.name + (placesOn[o.k] ? '' : ': off'); b.setAttribute('aria-pressed', placesOn[o.k] ? 'true' : 'false'); };
-    b.addEventListener('click', () => { placesOn[o.k] = !placesOn[o.k]; try { localStorage.setItem('buddy-places-on', JSON.stringify(placesOn)); } catch (e) {} paint(); schedule(); });
-    paint(); box.appendChild(b);
-  }
+  for (const o of PLACE_KINDS) box.appendChild(switchRow(emoji(o.icon) + ' ' + o.name, '', () => !!placesOn[o.k], (on) => { placesOn[o.k] = on; try { localStorage.setItem('buddy-places-on', JSON.stringify(placesOn)); } catch (e) {} schedule(); }));
 }
 let placeHits = [];                     // what was drawn last, so a tap finds exactly what is on screen
 function drawPlaces(toScreen, w, h, withNames) {
@@ -4474,6 +4493,11 @@ document.getElementById('mnsearch').addEventListener('click', openSearch);
 document.getElementById('mnweather').addEventListener('click', openWeather);
 document.getElementById('mnroute').addEventListener('click', startRouting);
 
+// The old on/off buttons, shown as slider rows (set up here, once everything they read exists)
+asSwitch('sharegps', "Share this screen's GPS with the group", 'Used when your radio has no GPS of its own, so riders still see where you are.', () => shareGps);
+asSwitch('showall', 'Show only my group', 'On shows just the riders you added below. Off shows every radio this screen hears.', () => !prefs.showAll);
+asSwitch('crumbrec', 'Record my track', 'Draws the dotted line of where you have been.', () => crumbsOn);
+asSwitch('markhidemine', 'Show my own pins on the map', 'Your buddies see your pins either way.', () => !hideMine);
 // ---------- Dash: speed, heading, ride numbers and the nearest riders in very large type ----------
 const DARROW = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 20 21l-8-4.500L4 21z"/></svg>';
 let dashTimer = null;
