@@ -728,6 +728,21 @@
   .gchip.pr, .gmore.pr, #glassx.pr { background: rgba(255,255,255,0.55) !important; color: #10151B !important; transform: scale(0.97); }
   .gmore { margin-top: 16px; width: 100%; min-height: 54px; border-radius: 18px; border: 1px solid rgba(255,255,255,0.3); background: rgba(0,0,0,0.22); color: #FFFFFF; font-size: 17px; font-weight: 700; }
   @media (max-width: 700px) { #glass, html[data-rail="left"] #glass { left: 8px; right: 8px; top: auto; bottom: 96px; width: auto; max-height: 64%; transform-origin: bottom center; transform: translateY(12px) scale(0.98); } #glass.open { transform: none; } .gchip { min-height: 48px; font-size: 16px; } }
+  .rb { position: relative; } .railbadge { position: absolute; left: 4px; top: 4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: #E5484D; color: #FFFFFF; font-size: 12px; font-weight: 800; line-height: 20px; text-align: center; font-family: var(--body, inherit); } .railbadge[hidden] { display: none; }
+  #glassback { width: 48px; height: 48px; margin: 0 4px 0 -12px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.3); background: rgba(255,255,255,0.14); color: #FFFFFF; display: grid; place-items: center; flex: 0 0 48px; } #glassback[hidden] { display: none; } #glassback svg { width: 24px; height: 24px; fill: currentColor; }
+  #glasshead b { flex: 1 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .gbud { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 68px; margin-top: 8px; padding: 8px 16px 8px 10px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.30); background: rgba(255,255,255,0.10); color: #FFFFFF; text-align: left; box-shadow: inset 0 1px 0 rgba(255,255,255,0.28); text-shadow: 0 1px 2px rgba(0,0,0,0.45); }
+  .gbud.flat { border: 0; background: transparent; box-shadow: none; padding-left: 4px; margin-top: 2px; } .gbud.on { border-color: #FFFFFF; background: rgba(255,255,255,0.24); }
+  .gbud i { flex: 0 0 48px; width: 48px; height: 48px; border-radius: 50%; border: 3px solid #FFFFFF; display: grid; place-items: center; font-style: normal; font-size: 14px; font-weight: 800; color: #FFFFFF; text-shadow: 0 1px 2px rgba(0,0,0,0.6); box-shadow: 0 2px 8px rgba(0,0,0,0.3); overflow: hidden; }
+  .gbud span { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; } .gbud b { font-size: 19px; font-weight: 750; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .gbud small { font-size: 15px; opacity: 0.88; }
+  .gbud svg { flex: 0 0 auto; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.5)); transition: transform 0.3s ease; }
+  .gnote { margin: 14px 6px; font-size: 17px; line-height: 1.4; text-shadow: 0 1px 2px rgba(0,0,0,0.5); }
+  #findhud { position: absolute; left: 50%; transform: translateX(-50%); top: 80px; z-index: 12; max-width: min(560px, calc(100% - 190px)); min-height: 52px; padding: 6px 20px 6px 14px; display: flex; align-items: center; gap: 10px; border-radius: 999px; color: #FFFFFF; font-size: 17px; font-weight: 700;
+    border: 1px solid rgba(255,255,255,0.34); background: linear-gradient(160deg, rgba(255,255,255,0.16), rgba(14,18,24,0.42)); -webkit-backdrop-filter: blur(22px) saturate(1.7) brightness(0.62); backdrop-filter: blur(22px) saturate(1.7) brightness(0.62); box-shadow: 0 8px 26px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.5); text-shadow: 0 1px 2px rgba(0,0,0,0.5); }
+  #findhud[hidden] { display: none; } #findhud i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #FFFFFF; flex: 0 0 auto; } #findhud span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #findhud svg { flex: 0 0 auto; transition: transform 0.3s ease; }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { #findhud { background: rgba(18,22,28,0.92); } }
+  #app.picking #findhud { display: none; }
+  @media (max-width: 700px) { #findhud { left: 8px; transform: none; max-width: calc(100% - 78px); font-size: 15px; min-height: 46px; padding: 4px 14px 4px 10px; } }
   /* LOOKS-END */
 </style>
 </head>
@@ -749,6 +764,8 @@
     <button id="fit" class="rb" aria-label="Show whole group"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 19.500c.5-3.300 2.900-5 6-5s5.500 1.700 6 5"/><circle cx="17.500" cy="9" r="2.300"/><path d="M17.500 14.500c2 0 3.400 1.200 3.800 3.300"/></svg><span class="rl">Group</span></button>
     <button id="pin" class="rb" aria-label="Drop a pin where I am"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.200 7-11.500A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21z"/><path d="M12 6.500v6M9 9.500h6"/></svg><span class="rbl2">Pin</span></button>
     <button id="msg" class="rb" aria-label="Messages"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg><span class="rbl2">Message</span><span id="msgbadge" hidden></span></button>
+    <button id="rbud" class="rb" aria-label="Find my buddies"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c0-3.300 2.900-6 6.500-6s6.500 2.700 6.500 6"/><circle cx="17.500" cy="9" r="2.600"/><path d="M17.500 14c2.300 0 4 1.600 4 3.800"/></svg><span class="rl">Buddies</span></button>
+    <button id="rmsgs" class="rb" aria-label="Messages"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg><span class="rl">Chat</span><span id="railbadge" class="railbadge" hidden></span></button>
     <button id="rplaces" class="rb" aria-label="Places on or off" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 16V8h3.500a2.500 2.500 0 0 1 0 5H9"/></svg><span class="rl">Places</span></button>
     <button id="rinvite" class="rb" aria-label="Invite a rider" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.500"/><path d="M3 20c0-3.300 2.700-6 6-6s6 2.700 6 6M18 8v6M15 11h6"/></svg><span class="rl">Invite</span></button>
     <button id="rback" class="rb" aria-label="Take me back to the start" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span class="rl">Back</span></button>
@@ -900,9 +917,10 @@
     <div id="guidewords"><b id="guidedist"></b><span id="guidename"></span><span id="guideturn" hidden></span></div>
     <button id="guidestop">Stop</button>
   </div>
+  <button id="findhud" hidden></button>
   <div id="glasscatch" hidden></div>
   <div id="glass" role="dialog" aria-label="Map options" hidden>
-    <div id="glasshead"><b>Map options</b><button id="glassx" aria-label="Close map options"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.400 17.6 19 19 17.6 13.4 12 19 6.400 17.6 5 12 10.600z"/></svg></button></div>
+    <div id="glasshead"><button id="glassback" aria-label="Back to all buddies" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.400 5 8.400 12l7 7 1.400-1.400L11.200 12l5.600-5.600z"/></svg></button><b id="glasstitle">Map options</b><button id="glassx" aria-label="Close map options"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.400 17.6 19 19 17.6 13.4 12 19 6.400 17.6 5 12 10.600z"/></svg></button></div>
     <div id="glassbody"></div>
   </div>
   <div id="onway" hidden></div>
@@ -1107,7 +1125,7 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '12.3';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '12.4';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 28, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -2109,7 +2127,7 @@ function renderMapNow() {
   }
   if (areaShown) drawArea(toScreen);
   if (layersOn.crumbs) drawCrumbs(toScreen);
-  drawGuide(toScreen);
+  drawGuide(toScreen); drawFinding(toScreen, w, h);
   drawRouting(toScreen);
   if (sharpRoads) drawRoadNames(toScreen, w, h);
   if (layersOn.places) drawPlaces(toScreen, w, h, !gl && (plainPhoto || !BAKED_NAMES[layer]));
@@ -2598,6 +2616,8 @@ const RAIL = [
   { id: 'zout',    name: 'Zoom out',                  on: true },
   { id: 'ctr',     name: 'Follow me',                 on: true,  detail: 'Centers the map on you. Tap twice to switch map turning on or off.' },
   { id: 'fit',     name: 'Show the whole group',      on: false, detail: 'Zooms out until every rider is on screen.' },
+  { id: 'rbud',    name: 'Find my buddies',           on: true,  detail: 'Everyone in your group with how far and which way. Pick one to find, navigate to or message.' },
+  { id: 'rmsgs',   name: 'Messages',                  on: true,  detail: 'Opens the group messages. Shows how many you have not read.' },
   { id: 'layer',   name: 'Map options',               on: true,  detail: 'Opens the see-through sheet for map type, layers and view.' },
   { id: 'rplaces', name: 'Places on or off',          on: false, detail: 'Shows or hides gas, food, lodging and the rest.' },
   { id: 'rinvite', name: 'Invite a rider',            on: false, detail: 'Shows the square code for your phone group.' },
@@ -2717,9 +2737,13 @@ layerBtn.addEventListener('click', () => { if (newLayout()) openGlass(); else op
 // ---------- Map options: a see-through sheet over the map. Every choice takes effect at once, with the map still in view behind it. ----------
 const glassEl = document.getElementById('glass');
 function closeGlass() { if (glassEl.hidden) return; glassEl.classList.remove('open'); document.getElementById('glasscatch').hidden = true; setTimeout(() => { glassEl.hidden = true; }, 180); }
-function openGlass() { closeMenu(); paintGlass(); glassEl.hidden = false; document.getElementById('glasscatch').hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => glassEl.classList.add('open'))); }
+let glassMode = 'map';
+function openGlass(mode) { glassMode = mode || 'map'; closeMenu(); paintGlass(); glassEl.hidden = false; document.getElementById('glasscatch').hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => glassEl.classList.add('open'))); }
 function paintGlass() {
   const body = document.getElementById('glassbody'), top = body.scrollTop; body.textContent = '';
+  document.getElementById('glassback').hidden = !/^buddy:/.test(glassMode);
+  document.getElementById('glasstitle').textContent = glassMode === 'map' ? 'Map options' : (glassMode === 'buddies' ? 'Buddies' : (riders.get(+glassMode.slice(6)) ? nameOf(riders.get(+glassMode.slice(6))) : 'Buddy'));
+  if (glassMode !== 'map') { paintBuddies(body); body.scrollTop = top; return; }
   const title = (words) => { const t = document.createElement('div'); t.className = 'gtitle'; t.textContent = words; body.appendChild(t); };
   const wrap = (cls) => { const d = document.createElement('div'); d.className = cls; body.appendChild(d); return d; };
   const chip = (box, words, on, tap, sub) => {          // a pill that is plainly on (solid, ticked) or off (clear)
@@ -2750,6 +2774,85 @@ function paintGlass() {
   body.scrollTop = top;
 }
 document.getElementById('glassx').addEventListener('click', closeGlass);
+document.getElementById('glassback').addEventListener('click', () => { glassMode = 'buddies'; paintGlass(); });
+// ---------- Buddies: who is out there, how far, which way, and what you can do about each one ----------
+let seeking = null;                     // the rider you are looking for ("find my buddy"): a line to them on the map and a live distance and arrow at the top
+try { const f = +sessionStorage.getItem('buddy-finding'); if (f) seeking = f; } catch (e) {}
+function setFinding(num) { seeking = num || null; try { if (seeking) sessionStorage.setItem('buddy-finding', '' + seeking); else sessionStorage.removeItem('buddy-finding'); } catch (e) {} findPaint(); schedule(); }
+function buddyLine(r) {                 // "1.2 mi NE · heard 2 min ago"
+  const here = me(), now = Math.floor(Date.now() / 1000), age = r.heard ? Math.max(0, now - r.heard) : null;
+  const ago = age === null ? 'not heard from yet' : (age < 60 ? 'just now' : (age < 3600 ? Math.round(age / 60) + ' min ago' : Math.round(age / 3600) + ' h ago'));
+  return (r.lat === null ? 'no position yet' : (here ? fmtDist(distMi(here, r)) + ' ' + compass(bearing(here, r)) : 'on the map')) + ' \u00B7 ' + ago;
+}
+function arrowTo(r, size) {             // an arrow that points across the screen toward a rider, whichever way the map is turned
+  const here = me(), el = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); el.setAttribute('viewBox', '0 0 24 24'); el.setAttribute('width', size); el.setAttribute('height', size);
+  const pth = document.createElementNS('http://www.w3.org/2000/svg', 'path'); pth.setAttribute('d', 'M12 2 20 21l-8-4.500L4 21z'); pth.setAttribute('fill', 'currentColor'); el.appendChild(pth);
+  if (here && r.lat !== null) el.style.transform = 'rotate(' + Math.round(bearing(here, r) - mapRot / RAD) + 'deg)'; else el.style.opacity = '0.25';
+  return el;
+}
+function paintBuddies(body) {
+  const act = (box, words, tap, cls) => { const b = document.createElement('button'); b.className = 'gchip' + (cls ? ' ' + cls : ''); const w = document.createElement('span'); w.textContent = words; b.appendChild(w); b.addEventListener('click', tap); box.appendChild(b); return b; };
+  const wrap = (cls) => { const d = document.createElement('div'); d.className = cls; body.appendChild(d); return d; };
+  const title = (words) => { const t = document.createElement('div'); t.className = 'gtitle'; t.textContent = words; body.appendChild(t); };
+  if (glassMode === 'buddies') {
+    const list = []; riders.forEach((r) => { if (r.num !== myNum && inGroup(r)) list.push(r); });
+    const here = me(); list.sort((a, b) => (a.lat === null) - (b.lat === null) || (here && a.lat !== null && b.lat !== null ? distMi(here, a) - distMi(here, b) : 0));
+    if (!list.length) { const p0 = document.createElement('p'); p0.className = 'gnote'; p0.textContent = 'No buddies on the map yet. Invite one with the square code, or connect your radio.'; body.appendChild(p0); }
+    for (const r of list) {
+      const row = document.createElement('button'); row.className = 'gbud' + (seeking === r.num ? ' on' : '');
+      const dot = document.createElement('i'); dot.style.background = colorOf(r); dot.textContent = label(r);
+      const words = document.createElement('span'); const nm = document.createElement('b'); nm.textContent = nameOf(r) + (seeking === r.num ? '  \u2022 finding' : ''); const sub = document.createElement('small'); sub.textContent = buddyLine(r); words.append(nm, sub);
+      row.append(dot, words, arrowTo(r, 30)); row.addEventListener('click', () => { glassMode = 'buddy:' + r.num; paintGlass(); }); body.appendChild(row);
+    }
+    const foot = wrap('gflow'); foot.style.marginTop = '14px';
+    if (list.some((r) => r.lat !== null)) act(foot, 'Show everyone on the map', () => { closeGlass(); document.getElementById('fit').click(); });
+    act(foot, 'Invite a rider', () => { closeGlass(); openInvite(); });
+    if (seeking) act(foot, 'Stop seeking', () => { setFinding(null); paintGlass(); });
+    return;
+  }
+  const r = riders.get(+glassMode.slice(6)); if (!r) { glassMode = 'buddies'; paintGlass(); return; }
+  const head = document.createElement('div'); head.className = 'gbud flat'; const dot = document.createElement('i'); dot.style.background = colorOf(r); dot.textContent = label(r);
+  const words = document.createElement('span'); const sub = document.createElement('small'); sub.textContent = buddyLine(r) + (rideNums.has(r.num) ? ' \u00B7 by phone group' : ' \u00B7 by radio'); words.append(sub); head.append(dot, words, arrowTo(r, 38)); body.appendChild(head);
+  const has = r.lat !== null, main = wrap('ggrid');
+  if (has) { const f = act(main, seeking === r.num ? 'Finding them' : 'Find them', () => { setFinding(seeking === r.num ? null : r.num); paintGlass(); }, seeking === r.num ? 'on' : ''); f.setAttribute('aria-pressed', seeking === r.num ? 'true' : 'false'); }
+  if (has) act(main, 'Navigate to them', () => { closeGlass(); startGuide({ kind: 'rider', num: r.num }); });
+  if (has) act(main, 'Show on the map', () => { closeGlass(); setFollow(false); view.lat = r.lat; view.lon = r.lon; if (view.z < 13) view.z = 14; moved(); schedule(); });
+  if (has) { const lead = guide && guide.kind === 'lead' && guide.num === r.num; act(main, lead ? 'Following them' : 'Follow as leader', () => { closeGlass(); setLeader(r); }, lead ? 'on' : ''); }
+  const canSay = linkState === 'live' || rideOn();
+  if (canSay) {
+    title('Say to the group');
+    const say = wrap('gflow'), first = nameOf(r).split(' ')[0];
+    for (const words of [first + ', where are you?', first + ', wait up', first + ', come to me', 'Heading to ' + first]) act(say, words, async () => { closeGlass(); if (await sendMessage(words)) setStatus('Sent: ' + words, 'ok'); });
+    act(say, 'Write a message', () => { closeGlass(); openMessages(); const box = msgEl('msgtext'); if (box && !box.value) box.value = first + ', '; });
+  }
+  title('More');
+  const more = wrap('gflow');
+  if (has) act(more, 'Drop a pin where they are', () => { closeGlass(); openNewWaypoint(r.lat, r.lon); });
+  act(more, 'Icon, name and color', () => { closeGlass(); openRider(r); });
+}
+function findPaint() {                  // the strip at the top while you are looking for someone
+  const hud = document.getElementById('findhud'), r = seeking ? riders.get(seeking) : null;
+  if (!r || !newLayout() || !document.getElementById('dash').hidden) { hud.hidden = true; return; }
+  hud.textContent = ''; const dot = document.createElement('i'); dot.style.background = colorOf(r);
+  const words = document.createElement('span'); words.textContent = nameOf(r) + ' \u00B7 ' + buddyLine(r);
+  hud.append(arrowTo(r, 26), dot, words); hud.hidden = false; hud.style.top = (guide ? 190 : 80) + 'px';
+}
+document.getElementById('findhud').addEventListener('click', () => { if (seeking) openGlass('buddy:' + seeking); });
+document.getElementById('rbud').addEventListener('click', () => openGlass(seeking && riders.get(seeking) ? 'buddy:' + seeking : 'buddies'));
+document.getElementById('rmsgs').addEventListener('click', () => { closeGlass(); document.getElementById('msg').click(); });
+setInterval(() => { findPaint(); if (!glassEl.hidden && glassMode !== 'map') paintGlass(); }, 4000);
+function drawFinding(toScreen, w, h) {  // a dashed line from you to the rider you are looking for; if they are off the screen, a tag on the edge pointing at them
+  const r = seeking ? riders.get(seeking) : null, here = me(); if (!r || r.lat === null) return;
+  const b = toScreen(r.lat, r.lon), col = colorOf(r);
+  if (here) { const a = toScreen(here.lat, here.lon); ctx.save(); ctx.setLineDash([10, 9]); ctx.lineCap = 'round'; ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.lineWidth = 3; ctx.strokeStyle = col; ctx.stroke(); ctx.restore(); }
+  const pad = 46, top = 150, bot = h - (bottomH() + 40);
+  if (b.x > pad && b.x < w - pad && b.y > top && b.y < bot) return;
+  const cx = w / 2, cy = (top + bot) / 2, dx = b.x - cx, dy = b.y - cy, k = Math.min((w / 2 - pad) / Math.max(1, Math.abs(dx)), ((bot - top) / 2) / Math.max(1, Math.abs(dy))), ex = cx + dx * k, ey = cy + dy * k, ang = Math.atan2(dy, dx);
+  ctx.save(); ctx.translate(ex, ey); softShadow(0, 3, 24, 24, 0.3); ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(0, 0, 23, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = col; ctx.beginPath(); ctx.arc(0, 0, 19, 0, Math.PI * 2); ctx.fill();
+  ctx.rotate(ang); ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.moveTo(13, 0); ctx.lineTo(-7, 9); ctx.lineTo(-2, 0); ctx.lineTo(-7, -9); ctx.closePath(); ctx.fill(); ctx.restore();
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const lab = label(r) + (here ? ' ' + fmtDist(distMi(here, r)) : '');
+  haloText(lab, Math.max(50, Math.min(w - 50, ex)), ey + (ey > cy ? -36 : 36), '700 14px system-ui, sans-serif', onPhotoMap());
+}
 document.getElementById('glasscatch').addEventListener('pointerdown', closeGlass);
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeGlass(); });
 try { const was = localStorage.getItem('buddy-map-choice'); if (was && MAP_BY_ID[was] && !MAP_BY_ID[was].over) layer = was; } catch (e) {}
@@ -2870,7 +2973,7 @@ function tapAt(tx, ty) {               // a quick tap on the map: whatever is un
   if (routing) { lastTap = 0; routeTap(downAt.x, downAt.y); }                     // planning a route: every tap adds a point
   else if (bubbleAt(downAt.x, downAt.y)) { lastTap = 0; openMessages(); }      // a message bubble: straight to Messages
   else if (onMe && meAt.d <= riderAt.d) { lastTap = 0; openMe(); }
-  else if (who) { lastTap = 0; openRider(who); }
+  else if (who) { lastTap = 0; if (newLayout()) openGlass('buddy:' + who.num); else openRider(who); }
   else if (hit) { lastTap = 0; openWaypoint(hit); }
   else { const pl = layersOn.places ? placeAt(downAt.x, downAt.y) : null, tr = pl ? null : (layersOn.trails ? trailAt(downAt.x, downAt.y) : null); if (pl) { lastTap = 0; openPlace(pl); } else if (tr) { lastTap = 0; openTrail(tr); } }
 }
@@ -3996,7 +4099,7 @@ try { const l = JSON.parse(localStorage.getItem('buddy-msgs') || 'null'); if (Ar
 const msgEl = (id) => document.getElementById(id);
 function msgKeep() { msgLog = msgLog.slice(-40); try { localStorage.setItem('buddy-msgs', JSON.stringify(msgLog)); } catch (e) {} }
 function msgTime(t) { const d = new Date(t * 1000), now = Date.now() / 1000; const hm = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); return now - t > 72000 ? d.toLocaleDateString([], { month: 'short', day: 'numeric' }) + ' ' + hm : hm; }
-function msgPaintBadge() { const b = msgEl('msgbadge'); b.hidden = !msgUnread; b.textContent = msgUnread > 9 ? '9+' : '' + msgUnread; }
+function msgPaintBadge() { for (const id of ['msgbadge', 'railbadge']) { const b = msgEl(id); if (!b) continue; b.hidden = !msgUnread; b.textContent = msgUnread > 9 ? '9+' : '' + msgUnread; } }
 function msgPaintLog() {
   const box = msgEl('msglog'); box.textContent = '';
   msgLog.slice(-8).reverse().forEach((m) => {
