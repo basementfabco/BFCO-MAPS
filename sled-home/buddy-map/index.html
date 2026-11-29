@@ -1171,7 +1171,7 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '13.4';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '13.5';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 28, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -1915,7 +1915,9 @@ function glMake() {
     hold = { x, y, t: setTimeout(() => { if (!hold) return; hold = null; GL.held = Date.now(); const spot = latLonAt(x, y); try { map.stop(); } catch (er) {} openNewWaypoint(spot.lat, spot.lon); }, 650) }; }, true);
   box.addEventListener('pointermove', (e) => { if (hold) { const r = box.getBoundingClientRect(); if (Math.hypot(e.clientX - r.left - hold.x, e.clientY - r.top - hold.y) > 8) drop(); } }, true);
   box.addEventListener('pointerup', drop, true); box.addEventListener('pointercancel', drop, true);
-  map.on('error', (e) => { if (e && (e.sourceId || e.tile)) { GL.bad = (GL.bad || 0) + 1; schedule(); } try { console.warn('map engine:', e && e.error && e.error.message); } catch (x) {} });
+  map.on('error', (e) => {              // only a failed download counts as "no signal": a 404 just means that map has nothing there (edge of the aerial photos, the sea)
+    const st = e && e.error && e.error.status, net = !st || st >= 500 || st === 429;
+    if (e && (e.sourceId || e.tile) && net) { const now = Date.now(); if (now - (GL.badAt || 0) > 20000) GL.bad = 0; GL.badAt = now; GL.bad = (GL.bad || 0) + 1; schedule(); } try { console.warn('map engine:', e && e.error && e.error.message); } catch (x) {} });
   map.on('sourcedata', (e) => { if (e && e.tile) { GL.okAt = Date.now(); if (GL.bad) { GL.bad = 0; schedule(); } } });
   map.on('webglcontextlost', () => { glStop('The graphics chip stopped the new map engine, so the classic map is showing. It will try again shortly.'); if ((GL.lost = (GL.lost || 0) + 1) <= 2) setTimeout(() => { GL.tried = false; schedule(); }, 20000); });
 }
@@ -2445,7 +2447,6 @@ function dataChanged() {
     wantMe = false;
     view.lat = here.lat; view.lon = here.lon; view.z = clampZ(14);
     setFollow(true);
-    setStatus('Found you. The map is following your position.', 'ok');
   }
   if (follow && here) { glideTo(here); if (view.z < 11) view.z = 13; }
   renderList(); schedule();
@@ -2473,9 +2474,10 @@ function noteHeading() {
   if (m < 3000) heading = bearing(headFrom, here);      // a huge jump is a fresh fix, not travel
   headFrom = { lat: here.lat, lon: here.lon };
 }
-let gpsOldShown = false; const appOpenedAt = Date.now();
+let gpsOldShown = false, appOpenedAt = Date.now();
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { appOpenedAt = Date.now(); gpsOldShown = false; if (typeof GL === 'object') { GL.bad = 0; GL.okAt = Date.now(); } } });
 function gpsOldPaint(here, old) {      // say it once when the position stops updating, and once when it comes back
-  if (old && !gpsOldShown && here.at > appOpenedAt) { gpsOldShown = true; setStatus('No GPS update for ' + Math.round((Date.now() - here.at) / 60000) + ' min. Your marker is faded and shows the last known spot.', 'bad'); }
+  if (old && !gpsOldShown && (here.at > appOpenedAt || Date.now() - appOpenedAt > 180000) && document.visibilityState === 'visible') { gpsOldShown = true; setStatus('No GPS update for ' + Math.round((Date.now() - here.at) / 60000) + ' min. Your marker is faded and shows the last known spot.', 'bad'); }
   else if (!old && gpsOldShown) { gpsOldShown = false; setStatus('GPS is back.', 'ok'); }
 }
 let glide = null;
@@ -4986,6 +4988,7 @@ document.getElementById('alertbanner').addEventListener('click', () => { const r
 function gotTelemetry(bytes, r) { const t = pbRead(bytes); if (!t[2]) return; const b = num(pbRead(first(t, 2)), 1); if (b !== undefined) r.batt = b; }
 function riderWatch() {                 // every few seconds: has anyone dropped off the map, gone far away, or run low on battery?
   const now = Math.floor(Date.now() / 1000), here = me();
+  if (document.visibilityState !== 'visible' || Date.now() - appOpenedAt < 45000) return;      // just opened or woken: give radio and phones time to report in first
   riders.forEach((r) => {
     if (r.num === myNum || !inGroup(r) || !r.live) return;                 // only riders actually heard this session
     const limit = rideNums.has(r.num) ? Math.min(STALE_SECONDS, 180) : STALE_SECONDS;      // a phone reports every 15 s, so silence shows sooner
@@ -5620,7 +5623,10 @@ function dashPaint() {
   el('dtop').textContent = ride ? Math.round(ride.top) + ' mph' : '--'; el('davg').textContent = ride && ride.moving > 30 ? Math.round(ride.miles / (ride.moving / 3600)) + ' mph' : '--';
   const mine = myNum !== null ? riders.get(myNum) : null, altM = mine && mine.alt ? mine.alt : (phonePos && typeof phonePos.alt === 'number' ? phonePos.alt : null);
   el('dalt').textContent = altM === null ? '--' : Math.round(altM * 3.28084).toLocaleString() + ' ft';
-  el('dclock').textContent = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  { const t = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }), m = t.match(/^(.*?)\s*([AaPp]\.?\s?[Mm]\.?)$/), c = el('dclock');      // AM/PM smaller, so the time fits the box
+    c.textContent = m ? m[1] : t; if (m) { const sm = document.createElement('small'); sm.textContent = ' ' + m[2].replace(/[.\s]/g, '').toUpperCase(); sm.style.cssText = 'font-size:.45em;font-weight:700;letter-spacing:0'; c.appendChild(sm); }
+    c.style.fontSize = ''; c.style.whiteSpace = 'nowrap'; const box = c.parentElement, cs = getComputedStyle(box), room = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight); c.style.display = 'inline-block';
+    const px = parseFloat(getComputedStyle(c).fontSize); for (let f = 0.95; f > 0.6 && room > 0 && c.getBoundingClientRect().width > room; f -= 0.05) c.style.fontSize = (px * f).toFixed(1) + 'px'; }
   el('dlink').textContent = linkState === 'live' ? 'radio connected' : (rideOn() && rideState === 'ok' ? 'phone group ' + groupLabel(rideCfg.code) : (linkState === 'wait' ? 'radio connecting' : 'no radio'));
   el('dlink').style.color = linkState === 'live' || (rideOn() && rideState === 'ok') ? 'var(--ok)' : 'var(--warn)';
   const g = guide ? guideTarget() : null;
