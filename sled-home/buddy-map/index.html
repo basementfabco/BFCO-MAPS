@@ -937,7 +937,7 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '9.0';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '9.1';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 28, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -2055,7 +2055,7 @@ const DEFAULT_ROWS = [
   { g: 'map', key: 'showSpeed',  name: 'Show my speed on the map', detail: 'A small speed readout while you are moving.', start: true, opts: () => YESNO },
   { g: 'riders', key: 'stale',      name: 'Fade a rider after',            detail: 'How long with no word before a rider is greyed out.', start: 10,  opts: () => [[5, '5 minutes'], [10, '10 minutes'], [20, '20 minutes'], [30, '30 minutes']] },
   { g: 'home', key: 'musicApp',   name: 'Music app to start',            detail: 'Opened by the play button when nothing is playing yet.', start: 'last', opts: () => [['last', 'Whatever played last'], ['spotify', 'Spotify'], ['ytmusic', 'YouTube Music']] },
-  { g: 'home', key: 'open',       name: 'When the screen starts, open',  detail: 'Skip the home screen and go straight to one part.', start: 'home', opts: () => [['home', 'Home screen'], ['maps', 'Maps + Buddies'], ['music', 'Music'], ['cardo', 'Cardo']] },
+  { g: 'home', key: 'open',       name: 'When the screen starts, open',  detail: 'Skip the home screen and go straight to one part.', start: 'home', opts: () => [['home', 'Home screen'], ['maps', 'Map'], ['music', 'Music'], ['cardo', 'Cardo']] },
   { g: 'dash', key: 'dialTop',  name: 'Speed dial goes up to', detail: 'Auto uses 100 mph and switches to 160 once you pass 95.', start: 'auto', opts: () => [['auto', 'Auto'], [100, '100 mph'], [160, '160 mph']] },
   { g: 'home', key: 'dim',        name: 'Night dim at start',            detail: 'Darkens the home screen for night riding.',        start: 0,      opts: () => [[0, 'Off'], [1, 'Dim 1'], [2, 'Dim 2']] }
 ];
