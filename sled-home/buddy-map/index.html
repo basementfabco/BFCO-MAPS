@@ -917,8 +917,9 @@
           <div id="picker"></div>
           <h2>Extra layers</h2>
           <div id="layers" style="display: flex; flex-direction: column; gap: 10px"></div>
-          <h2>Saved maps for no signal</h2>
-          <div class="row"><button id="save" class="btn go">Choose an area on the map to save for no signal</button></div>
+          <h2>Riding area saved for no signal</h2>
+          <p>Choose the square once. Its map pictures, trails, roads and places are all downloaded together.</p>
+          <div class="row"><button id="save" class="btn go">Choose my riding area on the map</button><button class="btn areaagain" hidden>Download my riding area again</button></div>
           <div class="card"><div class="small" id="storage">Checking saved space...</div></div>
           <div class="row"><button id="clearmaps" class="btn warn">Delete saved maps</button></div>
         </section>
@@ -934,13 +935,13 @@
         <section class="pane" data-pane="trails" hidden>
           <h2>Trails</h2>
           <div class="card"><div class="cardbig" id="trailcount">No trails loaded</div><div class="small">Blue lines are open trails. Red dashes are trails the state marks closed. Roads are saved along with the trails so "Guide me to" can use them where no trail goes; they are not drawn on the map.</div></div>
-          <div class="row"><button id="osm" class="btn go">Choose an area on the map to find trails and roads</button><button id="trails" class="btn">Load a GPX or KML trail file</button></div>
+          <div class="row"><button id="osm" class="btn go">Choose my riding area on the map</button><button class="btn areaagain" hidden>Download my riding area again</button><button id="trails" class="btn">Load a GPX or KML trail file</button></div>
           <div class="row"><button id="cleartrails" class="btn warn">Remove all trails and roads</button></div>
         </section>
         <section class="pane" data-pane="places" hidden>
           <h2>Places</h2>
           <div class="card"><div class="cardbig" id="placecount">No places saved yet</div><div class="small">Gas, food, lodging, shelters, parking and more, with town, lake and peak names. Once saved they stay on this screen and work with no signal. Tap a place on the map for its options.</div></div>
-          <div class="row"><button id="placefind" class="btn go">Choose an area on the map to save places</button><button id="placeclear" class="btn warn">Remove all places</button></div>
+          <div class="row"><button id="placefind" class="btn go">Choose my riding area on the map</button><button class="btn areaagain" hidden>Download my riding area again</button><button id="placeclear" class="btn warn">Remove all places</button></div>
           <div class="stitle2">Show on the map</div>
           <div id="placekinds" class="setgrid"></div>
         </section>
@@ -1021,7 +1022,7 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '9.7';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '9.8';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 28, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -2089,7 +2090,7 @@ function showTab(name) {
   if (target && target !== heads[0]) jumpTo(target);
   refreshChrome();
 }
-function openSetup(tab) { setupEl.hidden = false; showTab(tab || currentTab); }
+function openSetup(tab) { setupEl.hidden = false; showTab(tab || currentTab); try { areaAgainPaint(); } catch (e) {} }
 function closeSetup() { setupEl.hidden = true; statusEl.classList.remove('low'); renderList(); schedule(); }
 document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => showTab(t.dataset.tab)));
 document.getElementById('menu').addEventListener('click', () => openSetup());
@@ -2960,6 +2961,7 @@ async function findPlaces(box, quiet) {
   setStatus(!got.pts.length && !got.names.length ? 'OpenStreetMap has no places listed in this area.' : (fresh ? 'Added ' + fresh + ' places' : 'These places were already on this screen') + '. ' + (kept ? 'Saved for use with no signal: ' + places.length.toLocaleString() + ' in all.' : 'Could not save them on this screen.'), kept || !fresh ? 'ok' : 'bad');
 }
 document.getElementById('placefind').addEventListener('click', () => pickArea('places'));
+document.querySelectorAll('.areaagain').forEach((b) => b.addEventListener('click', areaAgain));
 document.getElementById('placeclear').addEventListener('click', async () => {
   if (!confirm('Remove all saved places and names from this screen?')) return;
   places = []; placeNames = []; placeIds = new Set();
@@ -3256,9 +3258,9 @@ const STATES = [['Alaska', 64.2, -149.5, 5], ['California', 39.3, -120.2, 7], ['
 // ---------- Choosing an area: the map comes to the front with a square on it, so you always see what you are picking ----------
 let picking = null, areaShown = null, areaTimer = null;
 const AREA_KINDS = {
-  maps:   { title: 'Maps for no signal', go: 'Save maps in this square',   back: 'maps',     minZ: 0 },
-  trails: { title: 'Trails',             go: 'Find trails and roads in this square', back: 'trails',   minZ: 8 },
-  places: { title: 'Places',             go: 'Save places in this square', back: 'places',   minZ: 9 },
+  maps:   { title: 'Riding area: maps, trails, roads and places', go: 'Save everything in this square', back: 'maps',   minZ: 9 },
+  trails: { title: 'Riding area: maps, trails, roads and places', go: 'Save everything in this square', back: 'trails', minZ: 9 },
+  places: { title: 'Riding area: maps, trails, roads and places', go: 'Save everything in this square', back: 'places', minZ: 9 },
   home:   { title: 'Home area',          go: 'Make this my home area',     back: 'mapset', minZ: 8 }
 };
 function areaChrome(on, frameOnly) {
@@ -3289,24 +3291,35 @@ function drawArea(toScreen) {
   ctx.lineJoin = 'round'; ctx.lineWidth = 7; ctx.strokeStyle = 'rgba(7,10,15,0.75)'; ctx.stroke();
   ctx.lineWidth = 3.5; ctx.strokeStyle = ACC; ctx.setLineDash([14, 9]); ctx.stroke(); ctx.setLineDash([]);
 }
-async function saveArea(box) {          // map pictures for the square, then its places
-  const urls = tilesForView(SAVE_EXTRA_LEVELS, box);
-  if (urls.length > SAVE_MAX_TILES) { setStatus('Area too big to save at once. Zoom in and save in pieces.', 'bad'); showArea(box, false); return; }
+async function saveArea(box) {          // one square, chosen once: its map pictures, trails, roads and places all saved for riding with no signal
+  if (!navigator.onLine) { setStatus('Saving an area needs internet. Do this at home on Wi-Fi.', 'bad'); return; }
   showArea(box, true);
-  await saveUrls(urls, 'this area');
-  if (view.z >= 9 && navigator.onLine) await findPlaces(box, true);
-  showArea(box, false);
+  const said = () => statusEl.textContent, bad = () => /\bbad\b/.test(statusEl.className), out = [];
+  const urls = tilesForView(SAVE_EXTRA_LEVELS, box);
+  if (urls.length > SAVE_MAX_TILES) out.push(['Maps', false, 'the square is too big for the map pictures, so zoom in and save it in pieces']);
+  else { const ok = await saveUrls(urls, 'this area'); out.push(['Maps', ok !== false && !bad(), said()]); }
+  await findTrails(box, 'in this square'); const noTrails = /^No snowmobile trails found/.test(said()); out.push(['Trails', !bad() || noTrails, said()]);
+  await findPlaces(box, false); out.push(['Places', !bad(), said()]);
+  const rw = await findRoads(box, true); out.push(['Roads', !!rw && !/not added|could not|did not load/.test(rw), rw || 'not loaded']);
+  setDef('area', { n: box.n, s: box.s, e: box.e, w: box.w });
+  const missed = out.filter((o) => !o[1]);
+  setStatus(missed.length ? 'Saved: ' + (out.filter((o) => o[1]).map((o) => o[0].toLowerCase()).join(', ') || 'nothing') + '. Not saved: ' + missed.map((o) => o[0].toLowerCase() + ' (' + String(o[2]).replace(/\.$/, '') + ')').join('; ') + '. Tap "Download my riding area again" in Setup to fill in what is missing.'
+    : 'Riding area saved for no signal: maps, trails, roads and places. Now on this screen: ' + trails.length.toLocaleString() + ' trail pieces, ' + roads.length.toLocaleString() + ' road pieces, ' + places.length.toLocaleString() + ' places.' + (noTrails ? ' No snowmobile trails are mapped inside this square.' : ''), missed.length ? 'bad' : 'ok');
+  showArea(box, false); areaAgainPaint();
 }
+function areaAgainPaint() { document.querySelectorAll('.areaagain').forEach((b) => { b.hidden = !(DEF.area && typeof DEF.area.n === 'number'); }); }
+function areaAgain() { const a = DEF.area; if (!a) return; closeSetup(); view.lat = (a.n + a.s) / 2; view.lon = (a.e + a.w) / 2; setFollow(false); schedule(); saveArea(a); }
 document.getElementById('areacancel').addEventListener('click', () => { const back = picking && AREA_KINDS[picking].back; endPick(); if (back) openSetup(back); });
 document.getElementById('areago').addEventListener('click', async () => {
   const kind = picking, k = AREA_KINDS[kind]; if (!k) return;
   if (view.z < k.minZ) { setStatus('Zoom in closer first, then tap again.', 'bad'); return; }
   const box = frameBox(); endPick();
-  if (kind === 'home') { setDef('home', { lat: (box.n + box.s) / 2, lon: (box.e + box.w) / 2, z: view.z }); setDef('startAt', 'home'); showArea(box, false); setStatus('Home area set. The map will open here.', 'ok'); return; }
-  if (kind === 'maps') { await saveArea(box); return; }
-  showArea(box, true);
-  if (kind === 'trails') await findTrailsAndRoads(box, 'in this square'); else await findPlaces(box, false);
-  showArea(box, false);
+  if (kind === 'home') {
+    setDef('home', { lat: (box.n + box.s) / 2, lon: (box.e + box.w) / 2, z: view.z }); setDef('startAt', 'home'); showArea(box, false); setStatus('Home area set. The map will open here.', 'ok');
+    if (!DEF.area && view.z >= 9 && navigator.onLine) { await new Promise((r) => setTimeout(r, 1500)); await saveArea(box); }      // first time: the home area is also the riding area, so everything for it is saved in one go
+    return;
+  }
+  await saveArea(box);
 });
 const welcomeEl = document.getElementById('welcome'), homebarEl = document.getElementById('homebar');
 function welcomeStep(n) {
