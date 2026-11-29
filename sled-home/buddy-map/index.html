@@ -528,6 +528,7 @@
   .badge.veh { background: none !important; border: 0 !important; box-shadow: none !important; overflow: visible; }
   .groupin { flex-wrap: nowrap; align-items: stretch; } .groupin .ridein { flex: 1 1 0; min-width: 0; text-transform: uppercase; } .groupin .ridein::placeholder { text-transform: none; } .groupin .gnum { flex: 0 0 132px; text-align: center; letter-spacing: 0.08em; font-variant-numeric: tabular-nums; } .groupin .btn { flex: 0 0 auto; }
   @media (max-width: 700px), (orientation: portrait) { .groupin { flex-wrap: wrap; } .groupin .gnum { flex: 0 0 110px; } .groupin .btn { flex: 1 1 100%; } }
+  .badge.four { font-size: 9.5px !important; letter-spacing: -0.03em; }
   /* the look picker */
   #lookpick { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
   .lookcard { display: flex; align-items: center; gap: 14px; min-height: 92px; padding: 10px 14px 10px 10px; text-align: left; border-radius: min(var(--rad), 18px); background: var(--surface); border: 1px solid var(--line); color: var(--snow); }
@@ -884,7 +885,7 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '8.8';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '8.9';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 28, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -1283,8 +1284,8 @@ function colorOf(r) { const c = pref(r).color; return PALETTE[(c === undefined ?
 function nameOf(r) { return pref(r).nick || r.name || ('Radio ' + ('' + r.num).slice(-4)); }
 function label(r) {
   const nick = pref(r).nick;
-  if (nick) { const w = nick.trim().split(/\s+/); return (w.length > 1 ? w[0][0] + w[1][0] : nick.slice(0, 3)).toUpperCase(); }
-  return r.short || (r.name ? r.name.slice(0, 3) : ('' + r.num).slice(-3));
+  if (nick) return shortNameOf(nick);                    // up to 4 characters: a short name whole, a longer one cut to 4, several words as initials
+  return r.short || (r.name ? shortNameOf(r.name) : ('' + r.num).slice(-4));
 }
 function me() {
   const mine = myNum !== null ? riders.get(myNum) : null;
@@ -1669,7 +1670,11 @@ function renderMap() {
     ctx.fillStyle = mine ? colour : '#0B0F14'; ctx.beginPath(); ctx.arc(p.x, p.y, R - 5.5, 0, Math.PI * 2); ctx.fill();
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     if (icon) { ctx.font = '30px system-ui, sans-serif'; ctx.fillStyle = '#FFFFFF'; ctx.fillText(emoji(icon), p.x, p.y + 2); }
-    else { ctx.fillStyle = mine ? '#0B0F14' : '#FFFFFF'; ctx.font = (mine ? '700 16px' : '800 15px') + ' system-ui, sans-serif'; ctx.fillText(words, p.x, p.y + 1); }
+    else {                                             // up to 4 characters, shrunk a little if they are wide ones, so the whole short name fits in the ring
+      ctx.fillStyle = mine ? '#0B0F14' : '#FFFFFF'; let fs = mine ? 16 : 16; const fit = () => { ctx.font = (mine ? '700 ' : '800 ') + fs + 'px system-ui, sans-serif'; }; fit();
+      while (fs > 10 && ctx.measureText(words).width > (R - 7) * 2) { fs--; fit(); }
+      ctx.fillText(words, p.x, p.y + 1);
+    }
     if (icon && !mine) {                              // with an icon, the name goes underneath so you still know who it is
       ctx.font = '700 13px system-ui, sans-serif'; const tw = ctx.measureText(words).width + 12;
       let down = false; if (hdg !== null && hdg !== undefined) { const on = (((hdg - mapRot / RAD) % 360) + 360) % 360; down = on > 110 && on < 250; }      // pointer aims down the screen: put the name above instead
@@ -1744,7 +1749,7 @@ function renderList() {
   for (const o of others) {
     const row = document.createElement('button');
     row.className = 'rider' + (o.stale ? ' stale' : '');
-    const badge = document.createElement('span'); badge.className = 'badge'; badge.style.setProperty('--c', colorOf(o.r)); if (isVehicle(pref(o.r).icon)) { badge.classList.add('veh'); badge.appendChild(vehicleCanvas(pref(o.r).icon, colorOf(o.r), 38)); } else badge.textContent = pref(o.r).icon ? emoji(pref(o.r).icon) : label(o.r); if (pref(o.r).icon) badge.style.fontSize = '24px';
+    const badge = document.createElement('span'); badge.className = 'badge'; badge.style.setProperty('--c', colorOf(o.r)); if (isVehicle(pref(o.r).icon)) { badge.classList.add('veh'); badge.appendChild(vehicleCanvas(pref(o.r).icon, colorOf(o.r), 38)); } else { badge.textContent = pref(o.r).icon ? emoji(pref(o.r).icon) : label(o.r); if (!pref(o.r).icon && label(o.r).length > 3) badge.classList.add('four'); } if (pref(o.r).icon) badge.style.fontSize = '24px';
     const who = document.createElement('span'); who.className = 'who';
     const nm = document.createElement('div'); nm.className = 'name'; nm.textContent = nameOf(o.r);
     const sub = document.createElement('div'); sub.className = 'sub';
@@ -3406,7 +3411,7 @@ function rideApply(out) {
     const n = rideNum(p.id), r = rider(n); seen.add(n); rideNums.add(n);
     if (r.lat !== p.lat || r.lon !== p.lon) addCrumb(n, p.lat, p.lon);
     noteRiderHeading(r, p.lat, p.lon);
-    r.name = p.name; r.short = (p.name || '?').slice(0, 2).toUpperCase(); r.lat = p.lat; r.lon = p.lon; r.heard = when; r.phone = true; r.live = true;
+    r.name = p.name; r.short = shortNameOf(p.name || '?') || '?'; r.lat = p.lat; r.lon = p.lon; r.heard = when; r.phone = true; r.live = true;
   });
   rideNums.forEach((n) => { if (!seen.has(n)) { riders.delete(n); rideNums.delete(n); } });
   (out.events || []).forEach((e) => {
