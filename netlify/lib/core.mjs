@@ -2,7 +2,7 @@
 // Kept deliberately small. Everything is deleted after a day; positions drop off after 6 hours.
 //
 // One request does everything:  POST { ride, id, name, node?, lat?, lon?, since?, events?: [...] }
-//   -> { ok, now, riders: [{ id, name, node, lat, lon, t }], events: [{ key, id, by, node, t, k, ... }] }
+//   -> { ok, now, riders: [{ id, name, node, icon, lat, lon, t }], events: [{ key, id, by, node, t, k, ... }] }
 //
 // Storage (any store with get/setJSON/list/delete, see ride.mjs):
 //   <ride>/pos           one small object holding everyone's latest position (a lost update heals on the next report)
@@ -43,6 +43,7 @@ export async function handle(store, body, nowMs = Date.now()) {
   if (id.length < 8) return { status: 400, json: { ok: false, why: 'Missing device id.' } };
   const ride = rideKey(code), name = clean(body.name, 24) || 'Rider';
   const node = okNum(body.node, 1, 0xFFFFFFFF) ? Math.floor(body.node) : 0;
+  const icon = okNum(body.icon, 0, 0x10FFFF) ? Math.floor(body.icon) : 0;      // the map icon the rider picked for themselves
 
   // 1. positions: read, update mine, drop old ones, write back
   let pos = (await store.get(ride + '/pos')) || {};
@@ -50,8 +51,8 @@ export async function handle(store, body, nowMs = Date.now()) {
   for (const k of Object.keys(pos)) if (now - (pos[k].t || 0) > POS_KEEP_S) { delete pos[k]; changed = true; }
   if (body.leave) { if (pos[id]) { delete pos[id]; changed = true; } }
   else if (okNum(body.lat, -90, 90) && okNum(body.lon, -180, 180) && !(body.lat === 0 && body.lon === 0)) {
-    if (pos[id] || Object.keys(pos).length < MAX_RIDERS) { pos[id] = { name, node, lat: +body.lat.toFixed(6), lon: +body.lon.toFixed(6), t: now }; changed = true; }
-  } else if (pos[id] && pos[id].name !== name) { pos[id].name = name; changed = true; }
+    if (pos[id] || Object.keys(pos).length < MAX_RIDERS) { pos[id] = { name, node, icon, lat: +body.lat.toFixed(6), lon: +body.lon.toFixed(6), t: now }; changed = true; }
+  } else if (pos[id] && (pos[id].name !== name || (pos[id].icon || 0) !== icon)) { pos[id].name = name; pos[id].icon = icon; changed = true; }
   if (changed) await store.setJSON(ride + '/pos', pos);
 
   // 2. my new messages / pins

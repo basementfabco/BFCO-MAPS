@@ -769,6 +769,19 @@
   html[data-rail="left"][data-skin] #zoom { left: 46px; } @media (max-width: 700px) { html[data-rail="left"][data-skin] #zoom { left: 38px; } }
   .r3dword { font-family: var(--display, inherit); font-size: 21px; font-weight: 900; line-height: 1; letter-spacing: 0.02em; }
   html[data-skin] .rb.tight .r3dword { font-size: 17px; }
+  .gbud i.emo { font-size: 24px; text-shadow: none; } .gbud i.veh { background: #FFFFFF !important; } .gbud i.veh canvas { display: block; }
+  /* the "done" card */
+  #okflash { position: absolute; left: 50%; top: 22%; z-index: 40; transform: translate(-50%, 0); display: flex; align-items: center; gap: 14px; max-width: min(560px, calc(100% - 40px)); padding: 16px 26px 16px 18px; border-radius: 24px; pointer-events: none;
+    color: #FFFFFF; font-size: 20px; font-weight: 750; line-height: 1.3; border: 1px solid rgba(255,255,255,0.4); background: linear-gradient(160deg, rgba(40,160,90,0.55), rgba(10,40,24,0.62));
+    -webkit-backdrop-filter: blur(22px) saturate(1.6) brightness(0.7); backdrop-filter: blur(22px) saturate(1.6) brightness(0.7); box-shadow: 0 14px 40px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.5); text-shadow: 0 1px 2px rgba(0,0,0,0.5); }
+  #okflash[hidden] { display: none; } #okflash i { flex: 0 0 44px; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: #22C55E; font-style: normal; font-size: 26px; font-weight: 900; box-shadow: 0 0 0 3px rgba(255,255,255,0.85); }
+  #okflash.go { animation: okin 1.9s ease both; } @keyframes okin { 0% { opacity: 0; transform: translate(-50%, 10px) scale(0.96); } 10%, 82% { opacity: 1; transform: translate(-50%, 0) scale(1); } 100% { opacity: 0; transform: translate(-50%, -6px); } }
+  @media (prefers-reduced-motion: reduce) { #okflash.go { animation: none; } }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { #okflash { background: rgba(14,70,40,0.95); } }
+  /* "Return to map" pills where an X used to be */
+  .backpill { width: auto !important; min-width: 52px; padding: 0 16px 0 12px !important; border-radius: 999px !important; display: inline-flex !important; align-items: center; gap: 8px; font-size: 16px; font-weight: 750; white-space: nowrap; }
+  .backpill svg { width: 18px !important; height: 18px !important; order: -1; }
+  #mnclose.backpill { height: 48px; border: 1px solid var(--line); color: var(--snow); background: var(--raised); }
   /* LOOKS-END */
 </style>
 </head>
@@ -875,7 +888,7 @@
   </div>
   <div id="menubox" hidden>
     <div id="menucard" role="dialog" aria-label="Menu">
-      <div id="drhead"><b>BFCO Maps</b><button id="mnclose" class="drx" aria-label="Close the menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.400 5 5 6.400 10.600 12 5 17.600 6.400 19 12 13.400 17.600 19 19 17.600 13.400 12 19 6.400 17.600 5 12 10.600z"/></svg></button></div>
+      <div id="drhead"><b>BFCO Maps</b><button id="mnclose" class="drx backpill" aria-label="Return to map"><span class="backword">Return to map</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.400 5 5 6.400 10.600 12 5 17.600 6.400 19 12 13.400 17.600 19 19 17.600 13.400 12 19 6.400 17.600 5 12 10.600z"/></svg></button></div>
       <button id="mnsearch" class="drsearch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3a7 7 0 1 0 4.2 12.6l5.1 5.1 1.4-1.4-5.1-5.1A7 7 0 0 0 10 3zm0 2a5 5 0 1 1 0 10 5 5 0 0 1 0-10z"/></svg><span>Search places, pins and riders</span></button>
       <div class="drsec">Navigate</div>
       <button id="mnnav" class="dritem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 20 21l-8-4.5L4 21z"/></svg><span>Navigate to a place</span></button>
@@ -951,9 +964,10 @@
   <button id="menutab" aria-label="Open the menu"><span>M</span><span>E</span><span>N</span><span>U</span></button>
   <div id="glasscatch" hidden></div>
   <div id="glass" role="dialog" aria-label="Map options" hidden>
-    <div id="glasshead"><button id="glassback" aria-label="Back to all buddies" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.400 5 8.400 12l7 7 1.400-1.400L11.200 12l5.600-5.600z"/></svg></button><b id="glasstitle">Map options</b><button id="glassx" aria-label="Close map options"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.400 17.6 19 19 17.6 13.4 12 19 6.400 17.6 5 12 10.600z"/></svg></button></div>
+    <div id="glasshead"><button id="glassback" aria-label="Back to all buddies" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.400 5 8.400 12l7 7 1.400-1.400L11.200 12l5.600-5.600z"/></svg></button><b id="glasstitle">Map options</b><button id="glassx" class="backpill" aria-label="Return to map"><span class="backword">Return to map</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.400 17.6 19 19 17.6 13.4 12 19 6.400 17.6 5 12 10.600z"/></svg></button></div>
     <div id="glassbody"></div>
   </div>
+  <div id="okflash" role="status" aria-live="polite" hidden><i aria-hidden="true">&#10003;</i><span></span></div>
   <div id="onway" hidden></div>
   <div id="alertbanner" hidden><b id="alerthead"></b><span id="alerttext"></span></div>
   <div id="mebox" hidden>
@@ -1157,7 +1171,7 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '13.1';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '13.2';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 28, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -1298,8 +1312,14 @@ function rideOn() { return !!rideCfg.code; }
 let phonePos = null;        // from the screen's own GPS, used if the radio has no position
 let demoMode = false;
 
+let theirIcons = {}; try { theirIcons = JSON.parse(localStorage.getItem('buddy-theiricons') || '{}') || {}; } catch (e) {}
+function noteTheirIcon(r, icon) {       // the icon a rider picked for themselves, as they sent it
+  icon = Math.floor(+icon || 0); if (!(icon >= 0 && icon < 0x110000) || r.ic === icon) return;
+  r.ic = icon; theirIcons[r.num] = icon; try { localStorage.setItem('buddy-theiricons', JSON.stringify(theirIcons)); } catch (e) {} schedule();
+}
+function iconOf(r) { const mine = pref(r).icon; return mine ? mine : (r.ic || 0); }      // one you chose for them on this screen wins; otherwise the one they chose
 function rider(n) {
-  if (!riders.has(n)) riders.set(n, { num: n, name: null, short: null, lat: null, lon: null, heard: null });
+  if (!riders.has(n)) riders.set(n, { num: n, name: null, short: null, lat: null, lon: null, heard: null, ic: theirIcons[n] || 0 });
   return riders.get(n);
 }
 function applyUser(r, bytes) {
@@ -1387,7 +1407,7 @@ function setStatus(msg, cls) {          // short pop-up note near the top of the
   statusTimer = setTimeout(() => { statusEl.hidden = true; }, cls === 'bad' ? 12000 : 6000);
 }
 let linkState = 'off';                  // 'off', 'wait' or 'live'
-function setLink(state) { linkState = state; refreshChrome(); }
+function setLink(state) { const was = linkState; linkState = state; refreshChrome(); if (state === 'live' && was !== 'live') setTimeout(() => shareMyIcon(true), 8000); }
 
 function drain() {
   chain = chain.then(async () => {
@@ -2265,7 +2285,7 @@ function renderMapNow() {
     const p = toScreen(r.lat, r.lon);
     if (p.x < -60 || p.y < -60 || p.x > w + 60 || p.y > h + 60) return;
     const stale = !r.heard || now - r.heard > STALE_SECONDS;
-    marker(p, colorOf(r), pref(r).icon ? nameOf(r).slice(0, 12) : label(r), pref(r).icon || 0, stale ? null : r.hdg, stale, false, r.hdg);
+    marker(p, colorOf(r), iconOf(r) ? nameOf(r).slice(0, 12) : label(r), iconOf(r), stale ? null : r.hdg, stale, false, r.hdg);
     if (guide && guide.kind === 'lead' && guide.num === r.num) { ctx.font = '26px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(7,10,15,0.9)'; ctx.strokeText('\u2605', p.x, p.y - 44); ctx.fillStyle = '#FFD23F'; ctx.fillText('\u2605', p.x, p.y - 44); }
   });
   const here = me();
@@ -2558,7 +2578,8 @@ function showTab(name) {
   refreshChrome();
 }
 function openSetup(tab) { setupEl.hidden = false; showTab(tab || currentTab); try { areaAgainPaint(); statePaint(); paintMyPins(); } catch (e) {} }
-function closeSetup() { setupEl.hidden = true; statusEl.classList.remove('low'); renderList(); schedule(); }
+function closeSetup() { if (fromHome()) { setupFromHome = false; location.href = '../index.html'; return; }      // opened from the home screen's Settings: go back there
+  setupEl.hidden = true; statusEl.classList.remove('low'); renderList(); schedule(); }
 document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => showTab(t.dataset.tab)));
 document.getElementById('menu').addEventListener('click', () => openSetup());
 document.getElementById('pill').addEventListener('click', () => openSetup('radio'));
@@ -2846,6 +2867,24 @@ function buildLayers() {                  // on/off switches for the extra layer
 layerBtn.addEventListener('click', () => { if (newLayout()) openGlass(); else openSetup('maps'); });
 // ---------- Map options: a see-through sheet over the map. Every choice takes effect at once, with the map still in view behind it. ----------
 const glassEl = document.getElementById('glass');
+let okTimer = null;
+function okFlash(words) {               // a clear "done" over the map after something is sent or saved; it goes away by itself
+  const el = document.getElementById('okflash'); el.querySelector('span').textContent = words; el.hidden = false; el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
+  clearTimeout(okTimer); okTimer = setTimeout(() => { el.hidden = true; el.classList.remove('go'); }, 1900);
+}
+// ---------- "Return to ..." instead of "Close": every window says where it takes you back to ----------
+let setupFromHome = null;                // opened from the home screen's Settings button? Worked out the first time it is needed, once the page has read its address
+function fromHome() { if (setupFromHome === null) { try { const q = new URLSearchParams(location.search); setupFromHome = !!(q.get('setup') && q.get('home')); } catch (e) { setupFromHome = false; } } return setupFromHome; }
+function backPlace() { return !document.getElementById('dash').hidden ? 'Dash' : 'map'; }
+const BACK_IDS = ['wpclose', 'rclose', 'invclose', 'tclose', 'wxclose', 'searchclose', 'pclose', 'meclose', 'msgclose'];
+let backQueued = false;
+function paintBack() {
+  backQueued = false; const where = 'Return to ' + backPlace();
+  for (const id of BACK_IDS) { const b = document.getElementById(id); if (b && b.textContent !== where) b.textContent = where; }
+  const done = document.getElementById('closeSetup'), sw = fromHome() ? 'Return to home screen' : where; if (done.textContent !== sw) done.textContent = sw;
+  for (const id of ['glassx', 'mnclose']) { const b = document.getElementById(id); const t = b && b.querySelector('.backword'); if (t && t.textContent !== where) { t.textContent = where; b.setAttribute('aria-label', where); } }
+}
+new MutationObserver(() => { if (!backQueued) { backQueued = true; requestAnimationFrame(paintBack); } }).observe(document.getElementById('app'), { attributes: true, attributeFilter: ['hidden'], subtree: true });
 function closeGlass() { if (glassEl.hidden) return; glassEl.classList.remove('open'); document.getElementById('glasscatch').hidden = true; setTimeout(() => { glassEl.hidden = true; }, 180); }
 let glassMode = 'map';
 function openGlass(mode) { glassMode = mode || 'map'; closeMenu(); paintGlass(); glassEl.hidden = false; document.getElementById('glasscatch').hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => glassEl.classList.add('open'))); }
@@ -2910,6 +2949,13 @@ function arrowTo(r, size) {             // an arrow that points across the scree
   if (here && r.lat !== null) el.style.transform = 'rotate(' + Math.round(bearing(here, r) - mapRot / RAD) + 'deg)'; else el.style.opacity = '0.25';
   return el;
 }
+function budDot(r) {                   // the rider's colour with their icon in it (or their short name if they have none)
+  const dot = document.createElement('i'), ic = iconOf(r); dot.style.background = colorOf(r);
+  if (ic && isVehicle(ic)) { dot.appendChild(vehicleCanvas(ic, colorOf(r), 40)); dot.classList.add('veh'); }
+  else if (ic) { dot.textContent = emoji(ic); dot.classList.add('emo'); }
+  else dot.textContent = label(r);
+  return dot;
+}
 let GLASS_ALL = false;
 function paintBuddies(body) {
   const act = (box, words, tap, cls) => { const b = document.createElement('button'); b.className = 'gchip' + (cls ? ' ' + cls : ''); const w = document.createElement('span'); w.textContent = words; b.appendChild(w); b.addEventListener('click', tap); box.appendChild(b); return b; };
@@ -2922,7 +2968,7 @@ function paintBuddies(body) {
     if (!list.length) { const p0 = document.createElement('p'); p0.className = 'gnote'; p0.textContent = 'No buddies on the map yet. Invite one with the square code, or connect your radio.'; body.appendChild(p0); }
     for (const r of list) {
       const row = document.createElement('button'); row.className = 'gbud' + (seeking === r.num ? ' on' : '');
-      const dot = document.createElement('i'); dot.style.background = colorOf(r); dot.textContent = label(r);
+      const dot = budDot(r);
       const words = document.createElement('span'); const nm = document.createElement('b'); nm.textContent = nameOf(r) + (seeking === r.num ? '  \u2022 finding' : ''); const sub = document.createElement('small'); sub.textContent = buddyLine(r); words.append(nm, sub);
       row.append(dot, words, arrowTo(r, 30)); row.addEventListener('click', () => { glassMode = 'buddy:' + r.num; paintGlass(); }); body.appendChild(row);
     }
@@ -2931,11 +2977,11 @@ function paintBuddies(body) {
     else if (GLASS_ALL) act(foot, 'Hide riders not heard today', () => { GLASS_ALL = false; paintGlass(); });
     if (list.some((r) => r.lat !== null)) act(foot, 'Show everyone on the map', () => { closeGlass(); document.getElementById('fit').click(); });
     act(foot, 'Invite a rider', () => { closeGlass(); openInvite(); });
-    if (seeking) act(foot, 'Stop seeking', () => { setFinding(null); paintGlass(); });
+    if (seeking) act(foot, 'Stop finding', () => { setFinding(null); paintGlass(); });
     return;
   }
   const r = riders.get(+glassMode.slice(6)); if (!r) { glassMode = 'buddies'; paintGlass(); return; }
-  const head = document.createElement('div'); head.className = 'gbud flat'; const dot = document.createElement('i'); dot.style.background = colorOf(r); dot.textContent = label(r);
+  const head = document.createElement('div'); head.className = 'gbud flat'; const dot = budDot(r);
   const words = document.createElement('span'); const sub = document.createElement('small'); sub.textContent = buddyLine(r) + (rideNums.has(r.num) ? ' \u00B7 by phone group' : ' \u00B7 by radio'); words.append(sub); head.append(dot, words, arrowTo(r, 38)); body.appendChild(head);
   const has = r.lat !== null, main = wrap('ggrid');
   if (has) { const f = act(main, seeking === r.num ? 'Finding them' : 'Find them', () => { setFinding(seeking === r.num ? null : r.num); paintGlass(); }, seeking === r.num ? 'on' : ''); f.setAttribute('aria-pressed', seeking === r.num ? 'true' : 'false'); }
@@ -2946,7 +2992,7 @@ function paintBuddies(body) {
   if (canSay) {
     title('Say to the group');
     const say = wrap('gflow'), first = nameOf(r).split(' ')[0];
-    for (const words of [first + ', where are you?', first + ', wait up', first + ', come to me', 'Heading to ' + first]) act(say, words, async () => { closeGlass(); if (await sendMessage(words)) setStatus('Sent: ' + words, 'ok'); });
+    for (const words of [first + ', where are you?', first + ', wait up', first + ', come to me', 'Heading to ' + first]) act(say, words, async () => { closeGlass(); await sendMessage(words); });
     act(say, 'Write a message', () => { closeGlass(); openMessages(); const box = msgEl('msgtext'); if (box && !box.value) box.value = first + ', '; });
   }
   title('More');
@@ -2974,8 +3020,9 @@ function paint3d() { const b = document.getElementById('r3d'); if (!b) return; c
 document.getElementById('r3d').addEventListener('click', () => { closeGlass(); lean3d(!(manualTilt > 0.1)); });
 setInterval(paint3d, 1000);
 document.getElementById('rpinme').addEventListener('click', () => { closeGlass(); dropPinHere(); });
-let glassTouch = 0; glassEl.addEventListener('pointerdown', () => { glassTouch = Date.now(); }, true); glassEl.addEventListener('scroll', () => { glassTouch = Date.now(); }, true);
-setInterval(() => { findPaint(); if (!glassEl.hidden && glassMode !== 'map' && Date.now() - glassTouch > 3000) paintGlass(); }, 4000);
+let glassTouch = 0, glassHeld = false; glassEl.addEventListener('pointerdown', () => { glassTouch = Date.now(); glassHeld = true; }, true);
+['pointerup', 'pointercancel'].forEach((n) => window.addEventListener(n, () => { if (glassHeld) { glassHeld = false; glassTouch = Date.now(); } }, true));      // a finger still down, however long: never refresh under it glassEl.addEventListener('scroll', () => { glassTouch = Date.now(); }, true);
+setInterval(() => { findPaint(); if (!glassEl.hidden && glassMode !== 'map' && !glassHeld && Date.now() - glassTouch > 3000) paintGlass(); }, 4000);
 function drawFinding(toScreen, w, h) {  // a dashed line from you to the rider you are looking for; if they are off the screen, a tag on the edge pointing at them
   const r = seeking ? riders.get(seeking) : null, here = me(); if (!r || r.lat === null) return;
   const b = toScreen(r.lat, r.lon), col = colorOf(r);
@@ -3858,17 +3905,17 @@ async function saveDraft(send) {
   if (!wpDraft) return;
   const wp = { id: newId(), name: document.getElementById('wpname').value.trim() || 'Waypoint', lat: wpDraft.lat, lon: wpDraft.lon, icon: wpIcon, from: 'me', t: Math.floor(Date.now() / 1000) };
   putWaypoint(wp); closeWaypointBox();
-  if (send) setStatus((await sendWaypoint(wp)) ? 'Waypoint sent to the group: ' + wp.name : 'Saved here. It could not be sent: no radio connected.', 'ok');
-  else setStatus('Waypoint saved on this screen: ' + wp.name, 'ok');
+  if (send) { if (await sendWaypoint(wp)) okFlash('Pin sent to the group: ' + wp.name); else setStatus('Pin saved here. It could not be sent: no radio or phone group connected.', 'bad'); }
+  else okFlash('Pin saved: ' + wp.name);
 }
 document.getElementById('wpsend').addEventListener('click', () => saveDraft(true));
 document.getElementById('wpsave').addEventListener('click', () => saveDraft(false));
 document.getElementById('wpcancel').addEventListener('click', closeWaypointBox);
 document.getElementById('wpclose').addEventListener('click', closeWaypointBox);
 wpBox.addEventListener('click', (e) => { if (e.target === wpBox) closeWaypointBox(); });
-document.getElementById('wpresend').addEventListener('click', async () => { const wp = wpShown; closeWaypointBox(); if (wp && await sendWaypoint(wp)) setStatus('Waypoint sent to the group: ' + wp.name, 'ok'); });
+document.getElementById('wpresend').addEventListener('click', async () => { const wp = wpShown; closeWaypointBox(); if (wp && await sendWaypoint(wp)) okFlash('Pin sent to the group: ' + wp.name); });
 document.getElementById('wpgo').addEventListener('click', () => { const wp = wpShown; closeWaypointBox(); if (wp) goToWaypoint(wp); });
-document.getElementById('wpdel').addEventListener('click', () => { const wp = wpShown; closeWaypointBox(); if (wp) { dropWaypoint(wp.id); setStatus('Waypoint removed from this screen.', ''); } });
+document.getElementById('wpdel').addEventListener('click', () => { const wp = wpShown; closeWaypointBox(); if (wp) { dropWaypoint(wp.id); okFlash('Pin removed'); } });
 document.getElementById('wpdelall').addEventListener('click', async () => {
   const wp = wpShown; closeWaypointBox(); if (!wp) return;
   dropWaypoint(wp.id);
@@ -4276,7 +4323,7 @@ async function sendMessage(str) {
     try { await chain; ok = true; } catch (e) { chain = Promise.resolve(); }
   }
   entry.ok = ok; msgLog.push(entry); msgKeep(); msgPaintLog();
-  if (ok) { setStatus('Sent to the group: ' + str, 'ok'); closeMessages(); }
+  if (ok) { closeMessages(); okFlash('Sent to the group: ' + str); }
   else setStatus('The radio did not take the message. Check it is still connected, then try again.', 'bad');
   return ok;
 }
@@ -4358,7 +4405,7 @@ msgEl('msgsave').addEventListener('click', () => {
   quickMsgs = list.length ? list : MSG_STANDARD.slice();
   try { localStorage.setItem('buddy-quickmsgs', JSON.stringify(quickMsgs)); } catch (e) {}
   msgPaintQuick(); msgEl('msgmain').hidden = false; msgEl('msgeditor').hidden = true;
-  setStatus('Quick messages saved.', 'ok');
+  closeMessages(); okFlash('Quick messages saved');
 });
 msgPaintBadge();
 
@@ -4428,7 +4475,7 @@ async function rideTick(extra) {
   if ((!rideOn() && !extra) || rideBusy) return;
   rideBusy = true;
   const here = me(), sending = rideQueue.slice(0, 10);
-  const body = Object.assign({ ride: rideCfg.code, id: rideCfg.id, name: rideCfg.name || 'Rider', node: myNum || 0, since: rideCfg.since, events: sending }, here && !watchOnly ? { lat: here.lat, lon: here.lon } : {}, extra || {});
+  const body = Object.assign({ ride: rideCfg.code, id: rideCfg.id, name: rideCfg.name || 'Rider', node: myNum || 0, icon: myIcon || 0, since: rideCfg.since, events: sending }, here && !watchOnly ? { lat: here.lat, lon: here.lon } : {}, extra || {});
   const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 9000);
   try {
     const res = await fetch(rideUrl(), { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(body), signal: stop.signal, cache: 'no-store' });
@@ -4447,7 +4494,7 @@ function rideApply(out) {
     const viaRadio = p.node && riders.has(p.node) && !rideNums.has(p.node) ? riders.get(p.node) : null;
     const when = (p.t || 0) + skew;
     if (viaRadio) {                      // this rider also has a radio we hear: use whichever report is newer
-      if (!viaRadio.name) viaRadio.name = p.name;
+      if (!viaRadio.name) viaRadio.name = p.name; if (p.icon !== undefined) noteTheirIcon(viaRadio, p.icon);
       if (viaRadio.heard && viaRadio.heard >= when - 5) return;
       if (viaRadio.lat !== p.lat || viaRadio.lon !== p.lon) addCrumb(viaRadio.num, p.lat, p.lon);
       viaRadio.lat = p.lat; viaRadio.lon = p.lon; viaRadio.heard = when; if (!viaRadio.name) viaRadio.name = p.name;
@@ -4456,6 +4503,7 @@ function rideApply(out) {
     const n = rideNum(p.id), r = rider(n); seen.add(n); rideNums.add(n);
     if (r.lat !== p.lat || r.lon !== p.lon) addCrumb(n, p.lat, p.lon);
     noteRiderHeading(r, p.lat, p.lon);
+    if (p.icon !== undefined) noteTheirIcon(r, p.icon);
     r.name = p.name; r.short = shortNameOf(p.name || '?') || '?'; r.lat = p.lat; r.lon = p.lon; r.heard = when; r.phone = true; r.live = true;
   });
   rideNums.forEach((n) => { if (!seen.has(n)) { riders.delete(n); rideNums.delete(n); } });
@@ -4603,8 +4651,8 @@ document.getElementById('rideinvite').addEventListener('click', openInvite);
 document.getElementById('mninvite').addEventListener('click', openInvite);
 document.getElementById('invshare').addEventListener('click', async () => {
   const link = joinLink(), words = 'Join my ride group on the map: ' + link;
-  try { if (navigator.share) { await navigator.share({ title: 'Join my ride', text: 'Join my ride group on the map', url: link }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
-  try { await navigator.clipboard.writeText(words); setStatus('Link copied. Paste it into a text message.', 'ok'); } catch (e) { setStatus(link, ''); }
+  try { if (navigator.share) { await navigator.share({ title: 'Join my ride', text: 'Join my ride group on the map', url: link }); closeInvite(); okFlash('Invite sent'); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(words); closeInvite(); okFlash('Link copied. Paste it into a text message.'); } catch (e) { setStatus(link, ''); }
 });
 // someone opened an invite link
 function joinFromLink() {
@@ -4628,7 +4676,7 @@ document.getElementById('joingo').addEventListener('click', () => {
   if (rideOn() && code !== rideCfg.code) rideLeave(true);
   rideCfg.code = code; rideCfg.name = name; rideCfg.since = ''; rideCfgSave(); ridePaint(); rideStart();
   wantMe = true; setFollow(true); schedule();
-  setStatus('You are in ride group ' + groupLabel(code) + '. Keep this page open so the others can see you.', 'ok');
+  okFlash('You are in ride group ' + groupLabel(code)); setStatus('Keep this page open so the others can see you.', 'ok');
 });
 document.getElementById('mnleave').addEventListener('click', () => { closeMenu(); if (!confirm(watchOnly ? 'Stop watching this ride?' : 'Leave the ride? The others will stop seeing you.')) return; setWatch(false); rideLeave(true); setStatus('You left the ride. Open the invite link again to rejoin.', ''); });
 document.getElementById('mnfull').addEventListener('click', () => { closeMenu(); setGuest(false); setStatus('Full app is on. Setup is under Menu.', 'ok'); });
@@ -4681,7 +4729,22 @@ function trackPackets(tid, pts) {
   return out;
 }
 const trackParts = new Map();          // pieces of a track still arriving by radio
+function iconPacket() {               // ToRadio packet to everyone on the app's own port: B7 02 then the icon number
+  const b = new Uint8Array(6), dv = new DataView(b.buffer); b[0] = 0xB7; b[1] = 2; dv.setUint32(2, myIcon || 0, true);
+  const data = [...pbw.v(1, 256), ...pbw.bytes(2, [...b])];
+  const pkt = [...pbw.f32(2, 0xFFFFFFFF), ...pbw.bytes(4, data), ...pbw.f32(6, newId()), ...pbw.v(9, 3)];
+  return new Uint8Array(pbw.bytes(1, pkt));
+}
+let iconSentAt = 0, iconSentWas = -1;
+function shareMyIcon(force) {          // when the radio connects, when the icon changes, and every 20 minutes so riders who join later learn it
+  if (linkState !== 'live' || !chTo) return;
+  if (!force && myIcon === iconSentWas && Date.now() - iconSentAt < 20 * 60000) return;
+  iconSentAt = Date.now(); iconSentWas = myIcon; const pkt = iconPacket();
+  chain = chain.then(() => chTo.writeValue(pkt)).catch(() => { chain = Promise.resolve(); iconSentWas = -1; });
+}
+setInterval(() => shareMyIcon(false), 60000);
 function gotTrackPart(bytes, from) {
+  if (bytes.length >= 6 && bytes[0] === 0xB7 && bytes[1] === 2) { if (from !== myNum) noteTheirIcon(rider(from), new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(2, true)); return; }
   if (from === myNum || bytes.length < 16 || bytes[0] !== 0xB7 || bytes[1] !== 1) return;
   const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength), tid = dv.getUint32(2, true), part = bytes[6], parts = bytes[7];
   if (!parts || parts > TRACK_PARTS || part >= parts) return;
@@ -4720,7 +4783,7 @@ async function sendTrackPts(line, what) {        // a track or a planned route g
       if (i < packets.length - 1) await new Promise((r) => setTimeout(r, 4000));       // leave the radio channel free between parts
     }
   }
-  setStatus(what + ' (' + fmtDist(crumbMiles(line)) + ') was sent to the group.', 'ok');
+  okFlash(what + ' (' + fmtDist(crumbMiles(line)) + ') sent to the group');
 }
 document.getElementById('crumbshare').addEventListener('click', () => {
   const mine = crumbs.get('me') || [];
@@ -4840,7 +4903,7 @@ async function saveRadioSetup() {
   if (regionPicked !== radioCfg.region) radioCfg.region = regionPicked; if (code) { radioCfg.channel = code.slice(0, 11); radioCfg.keyed = true; }
   if (name && riders.get(myNum)) riders.get(myNum).name = name;
   radioCfgPaint();
-  setStatus('Saved. The radio is restarting with the new settings and will reconnect by itself.', 'ok');
+  okFlash('Saved to the radio. It restarts and reconnects by itself.');
 }
 document.getElementById('radioset').addEventListener('click', () => openRadioSetup(false));
 document.getElementById('radiocancel').addEventListener('click', () => { document.getElementById('radiobox').hidden = true; if (radioCfg.region === 0) setStatus('This radio still cannot transmit. Set it up from Setup, Group, Mesh radio.', 'bad'); });
@@ -5391,7 +5454,7 @@ function saveRoute(send) {
   crumbs.set(key, pts.map((p, i) => [p[0], p[1], now + i]));
   crumbMeta[key] = { name: 'My route, ' + fmtDist(crumbMiles(pts)) + ', ' + d.toLocaleDateString([], { month: 'short', day: 'numeric' }) + ' ' + d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }), from: myNum || 0, t: now };
   crumbSaveMeta(); crumbsDirty = true; saveCrumbs(); endRouting();
-  if (send) sendTrackPts(pts, 'Your route'); else setStatus('Route saved. It is the dashed line; find it under Menu, Setup, Pins + tracks.', 'ok');
+  if (send) sendTrackPts(pts, 'Your route'); else okFlash('Route saved. It is the dashed line.');
 }
 document.getElementById('routesave').addEventListener('click', () => saveRoute(false));
 document.getElementById('routesend').addEventListener('click', () => saveRoute(true));
@@ -5691,7 +5754,7 @@ document.getElementById('ricon').addEventListener('click', () => {
 document.getElementById('meicon').addEventListener('click', () => {
   const box = document.getElementById('meicons');
   if (!box.hidden) { box.hidden = true; return; }
-  buildIconPick(box, myIcon, (cp) => { myIcon = cp; try { localStorage.setItem('buddy-myicon', '' + cp); } catch (e) {} box.hidden = true; closeMe(); schedule(); });
+  buildIconPick(box, myIcon, (cp) => { myIcon = cp; try { localStorage.setItem('buddy-myicon', '' + cp); } catch (e) {} box.hidden = true; closeMe(); schedule(); shareMyIcon(true); if (rideOn()) setTimeout(rideTick, 200); okFlash('Your icon is set. Your group sees it too.'); });
   box.hidden = false; box.scrollIntoView({ block: 'nearest' });
 });
 </script>
