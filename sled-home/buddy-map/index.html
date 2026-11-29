@@ -523,6 +523,9 @@
   #invqr { flex-shrink: 0; width: min(46vw, calc(var(--app-h, 100vh) - 70px), 460px); height: auto; aspect-ratio: 1; border-radius: 6px; image-rendering: pixelated; }
   @media (max-width: 700px), (orientation: portrait) { #invcard { flex-direction: column-reverse; padding: 14px; gap: 12px; overflow-y: auto; } #invqr { width: min(86vw, 52vh); } #joincard .btn, #invcard .btn { min-height: 58px; font-size: 18px; } }
   #app:has(#invbox:not([hidden])) #status, #app:has(#joinbox:not([hidden])) #status { top: auto; bottom: 14px; z-index: 32; }
+  .iconhead { grid-column: 1 / -1; font-size: 15px; font-weight: 600; color: var(--frost); padding: 6px 2px 0; }
+  .iconpick button.veh { grid-column: span 2; height: 96px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; font-size: 13px; font-weight: 600; padding: 2px; } .iconpick button.veh span { line-height: 1.1; }
+  .badge.veh { background: none !important; border: 0 !important; box-shadow: none !important; overflow: visible; }
   /* the look picker */
   #lookpick { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
   .lookcard { display: flex; align-items: center; gap: 14px; min-height: 92px; padding: 10px 14px 10px 10px; text-align: left; border-radius: min(var(--rad), 18px); background: var(--surface); border: 1px solid var(--line); color: var(--snow); }
@@ -879,7 +882,7 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '8.5';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '8.6';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 28, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -1635,9 +1638,20 @@ function renderMap() {
 
   // riders and me: ring in the rider's colour, their icon or initials, and a pointer showing which way they are travelling
   const now = Math.floor(Date.now() / 1000);
-  const marker = (p, colour, words, icon, hdg, faded, mine) => {
+  const marker = (p, colour, words, icon, hdg, faded, mine, lastHdg) => {
     const R = mine ? 28 : 30;
     ctx.globalAlpha = faded ? 0.55 : 1;
+    if (isVehicle(icon)) {                              // a vehicle seen from above, turned to face its travel; it keeps its last heading when stopped
+      const turn = hdg !== null && hdg !== undefined ? hdg : (lastHdg !== null && lastHdg !== undefined ? lastHdg : mapRot / RAD);
+      if (mine) { ctx.globalAlpha = 0.22; ctx.fillStyle = ACC; ctx.beginPath(); ctx.arc(p.x, p.y, 50, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1; }
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(turn * RAD - mapRot); ctx.shadowColor = 'rgba(255,255,255,0.7)'; ctx.shadowBlur = 6;
+      drawVehicle(ctx, icon, colour); ctx.restore();
+      if (!mine) {
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '700 13px system-ui, sans-serif'; const tw = ctx.measureText(words).width + 14, ly = p.y + (VEH_BY[icon] ? VEH_BY[icon].len : 60) / 2 + 6;
+        ctx.fillStyle = 'rgba(7,10,15,0.82)'; ctx.fillRect(p.x - tw / 2, ly, tw, 20); ctx.fillStyle = colour; ctx.fillRect(p.x - tw / 2, ly, 4, 20); ctx.fillStyle = '#FFFFFF'; ctx.fillText(words, p.x + 2, ly + 10);
+      }
+      ctx.globalAlpha = 1; return;
+    }
     if (hdg !== null && hdg !== undefined) {          // pointer on the edge of the ring, turned with the map
       const a = hdg * RAD - mapRot;
       ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(a);
@@ -1665,10 +1679,11 @@ function renderMap() {
     const p = toScreen(r.lat, r.lon);
     if (p.x < -60 || p.y < -60 || p.x > w + 60 || p.y > h + 60) return;
     const stale = !r.heard || now - r.heard > STALE_SECONDS;
-    marker(p, colorOf(r), pref(r).icon ? nameOf(r).slice(0, 12) : label(r), pref(r).icon || 0, stale ? null : r.hdg, stale, false);
+    marker(p, colorOf(r), pref(r).icon ? nameOf(r).slice(0, 12) : label(r), pref(r).icon || 0, stale ? null : r.hdg, stale, false, r.hdg);
   });
   const here = me();
-  if (here) marker(toScreen(here.lat, here.lon), ACC, 'Me', myIcon, heading, false, true);
+  if (heading !== null) lastHeading = heading;
+  if (here) marker(toScreen(here.lat, here.lon), ACC, 'Me', myIcon, heading, false, true, lastHeading);
 
   if (turned) {                          // small compass: the red tip points north
     const nx = 44, ny = h - (bottomH() + 96);
@@ -1725,7 +1740,7 @@ function renderList() {
   for (const o of others) {
     const row = document.createElement('button');
     row.className = 'rider' + (o.stale ? ' stale' : '');
-    const badge = document.createElement('span'); badge.className = 'badge'; badge.style.setProperty('--c', colorOf(o.r)); badge.textContent = pref(o.r).icon ? emoji(pref(o.r).icon) : label(o.r); if (pref(o.r).icon) badge.style.fontSize = '24px';
+    const badge = document.createElement('span'); badge.className = 'badge'; badge.style.setProperty('--c', colorOf(o.r)); if (isVehicle(pref(o.r).icon)) { badge.classList.add('veh'); badge.appendChild(vehicleCanvas(pref(o.r).icon, colorOf(o.r), 38)); } else badge.textContent = pref(o.r).icon ? emoji(pref(o.r).icon) : label(o.r); if (pref(o.r).icon) badge.style.fontSize = '24px';
     const who = document.createElement('span'); who.className = 'who';
     const nm = document.createElement('div'); nm.className = 'name'; nm.textContent = nameOf(o.r);
     const sub = document.createElement('div'); sub.className = 'sub';
@@ -1787,6 +1802,7 @@ function dataChanged() {
 const ctrBtn = document.getElementById('ctr');
 // ---- Turning the map to face the way you are travelling, and coming back to you after a touch ----
 let mapRot = 0, rotTarget = 0;         // which compass direction is at the top of the screen, in radians (0 = north)
+let lastHeading = null;               // the last direction of travel, so a parked vehicle icon keeps facing the way it came in
 let heading = null, headFrom = null;   // direction of travel in degrees, worked out from where you were to where you are
 const headUpOn = () => DEF.headUp !== false;
 function toMapOffset(sx, sy) { const c = Math.cos(mapRot), n = Math.sin(mapRot); return { x: sx * c - sy * n, y: sx * n + sy * c }; }      // screen -> north-up map
@@ -3981,15 +3997,96 @@ if (params.get('dash') || (function () { try { return localStorage.getItem('budd
 
 // ---------- Rider icons: pick a picture for each rider (and for yourself) on this map ----------
 const RIDER_ICONS = [0x1F6F7, 0x1F3C2, 0x26F7, 0x2744, 0x1F3D4, 0x1F332, 0x2B50, 0x1F525, 0x26A1, 0x1F43B, 0x1F98C, 0x1F43A, 0x1F985, 0x1F98A, 0x1F417, 0x1F480, 0x1F451, 0x1F3AF, 0x1F6A9, 0x1F37A, 0x2615, 0x1F3A3, 0x1F527, 0x1F4F7];
-function buildIconPick(box, current, choose) {
+// ---------- Vehicle icons: drawn from above, and they turn to face the way that rider is travelling ----------
+const VEHICLES = [
+  { id: 1, name: 'Sled',                 len: 66 },
+  { id: 2, name: 'Truck with sled deck', len: 92 },
+  { id: 3, name: 'Pickup',               len: 88 },
+  { id: 4, name: 'SUV',                  len: 80 },
+  { id: 5, name: 'Side-by-side',         len: 62 },
+  { id: 6, name: 'ATV',                  len: 54 },
+  { id: 7, name: 'Arrow',                len: 56 }
+];
+const VEH_BY = {}; VEHICLES.forEach((v) => { VEH_BY[v.id] = v; });
+const isVehicle = (icon) => icon > 0 && icon < 100;
+function drawVehicle(c, id, colour) {      // drawn nose-up around 0,0; the caller moves and turns the canvas first
+  const INK = 'rgba(7,10,15,0.92)', GLASS = '#1B2836', TIRE = '#16181A', WHITE = '#F4F5F6';
+  const rr = (x, y, w, h, r) => { c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, h, r); else c.rect(x, y, w, h); };
+  const paint = (fill, lw) => { c.lineJoin = 'round'; c.lineWidth = lw === undefined ? 3 : lw; c.strokeStyle = INK; if (c.lineWidth) c.stroke(); c.fillStyle = fill; c.fill(); };
+  const sled = (body) => {                 // a mountain sled: two skis out front, long track behind, rider's helmet on the seat
+    for (const sx of [-10, 10]) { rr(sx - 2, -32, 4, 25, 2); paint('#2A2E33', 2.5); }
+    c.beginPath(); c.moveTo(-10, -16); c.lineTo(0, -10); c.lineTo(10, -16); c.lineWidth = 3; c.strokeStyle = INK; c.stroke();
+    rr(-6, 2, 12, 30, 3); paint('#1A1C1F');
+    c.beginPath(); c.moveTo(0, -25); c.bezierCurveTo(7, -24, 9, -12, 8.5, 0); c.lineTo(7, 9); c.lineTo(-7, 9); c.lineTo(-8.5, 0); c.bezierCurveTo(-9, -12, -7, -24, 0, -25); c.closePath(); paint(body);
+    c.beginPath(); c.moveTo(-5, -9); c.quadraticCurveTo(0, -13, 5, -9); c.lineTo(4, -5); c.lineTo(-4, -5); c.closePath(); paint(GLASS, 0);
+    rr(-4.5, 6, 9, 17, 3); paint('#0E0F11', 1.5);
+    c.beginPath(); c.moveTo(-11, -2); c.lineTo(11, -2); c.lineWidth = 3.2; c.lineCap = 'round'; c.strokeStyle = '#0E0F11'; c.stroke(); c.lineCap = 'butt';
+    c.beginPath(); c.arc(0, 6, 5.2, 0, Math.PI * 2); paint(WHITE, 1.5);
+  };
+  const truck = (body, bed) => {           // a heavy pickup: long hood, crew cab, mirrors
+    for (const sx of [-1, 1]) { rr(sx * 17 - 3, -19, 6, 4, 1.5); paint(body, 2); }
+    rr(-15, -44, 30, 88, 6); paint(body);
+    c.beginPath(); c.moveTo(-12, -24); c.lineTo(12, -24); c.lineTo(13, -15); c.lineTo(-13, -15); c.closePath(); paint(GLASS, 0);
+    rr(-12.5, 3, 25, 3.5, 1); paint(GLASS, 0);
+    c.fillStyle = 'rgba(7,10,15,0.16)'; c.fillRect(-13, -15, 2, 18); c.fillRect(11, -15, 2, 18);
+    c.fillStyle = '#FFE9A8'; c.fillRect(-13, -43, 6, 2.5); c.fillRect(7, -43, 6, 2.5);
+    if (bed) { rr(-11.5, 10, 23, 30, 2); paint('#22262B', 1.5); }
+  };
+  if (id === 1) sled(colour);
+  else if (id === 2) {                     // white truck, a deck wider than the bed, two sleds side by side on it
+    truck(WHITE, false);
+    rr(-21, 5, 42, 41, 3); paint('#3B4047');
+    c.strokeStyle = 'rgba(255,255,255,0.14)'; c.lineWidth = 1; for (let y = 11; y < 44; y += 6) { c.beginPath(); c.moveTo(-19, y); c.lineTo(19, y); c.stroke(); }
+    for (const sx of [-10, 10]) { c.save(); c.translate(sx, 25); c.scale(0.58, 0.58); sled(colour); c.restore(); }
+  }
+  else if (id === 3) truck(colour, true);
+  else if (id === 4) {
+    rr(-15, -40, 30, 80, 8); paint(colour);
+    c.beginPath(); c.moveTo(-12, -20); c.lineTo(12, -20); c.lineTo(13, -11); c.lineTo(-13, -11); c.closePath(); paint(GLASS, 0);
+    rr(-12.5, 27, 25, 5, 1.5); paint(GLASS, 0); c.fillStyle = GLASS; c.fillRect(-14, -9, 2.5, 34); c.fillRect(11.5, -9, 2.5, 34);
+    c.fillStyle = '#FFE9A8'; c.fillRect(-13, -39, 6, 2.5); c.fillRect(7, -39, 6, 2.5);
+  }
+  else if (id === 5) {
+    for (const [tx, ty] of [[-16, -24], [16, -24], [-16, 22], [16, 22]]) { rr(tx - 5, ty - 8, 10, 16, 3); paint(TIRE, 2); }
+    rr(-12, -31, 24, 62, 6); paint(colour);
+    rr(-9.5, -9, 19, 20, 3); paint('#111316', 1.5); c.fillStyle = '#3A3F45'; c.fillRect(-7, -4, 6, 11); c.fillRect(1, -4, 6, 11);
+    rr(-9.5, 15, 19, 12, 2); paint('#22262B', 1.5);
+    c.beginPath(); c.moveTo(-10, -11); c.lineTo(10, -11); c.lineWidth = 2.5; c.strokeStyle = INK; c.stroke();
+  }
+  else if (id === 6) {
+    for (const [tx, ty] of [[-14, -17], [14, -17], [-14, 17], [14, 17]]) { rr(tx - 5, ty - 8, 10, 16, 3); paint(TIRE, 2); }
+    c.beginPath(); c.moveTo(0, -27); c.bezierCurveTo(9, -26, 10, -12, 8, 0); c.lineTo(9, 24); c.lineTo(-9, 24); c.lineTo(-8, 0); c.bezierCurveTo(-10, -12, -9, -26, 0, -27); c.closePath(); paint(colour);
+    rr(-5, -2, 10, 20, 3.5); paint('#0E0F11', 1.5);
+    c.beginPath(); c.moveTo(-13, -8); c.lineTo(13, -8); c.lineWidth = 3.2; c.lineCap = 'round'; c.strokeStyle = '#0E0F11'; c.stroke(); c.lineCap = 'butt';
+    c.beginPath(); c.arc(0, 2, 5.2, 0, Math.PI * 2); paint(WHITE, 1.5);
+  }
+  else {
+    c.beginPath(); c.moveTo(0, -28); c.lineTo(21, 24); c.lineTo(0, 13); c.lineTo(-21, 24); c.closePath();
+    c.lineJoin = 'round'; c.lineWidth = 7; c.strokeStyle = INK; c.stroke(); c.lineWidth = 3.5; c.strokeStyle = WHITE; c.stroke(); c.fillStyle = colour; c.fill();
+  }
+}
+function vehicleCanvas(id, colour, px) {   // a small still picture of a vehicle, for buttons and the rider list
+  const cv = document.createElement('canvas'), dpr = Math.min(3, window.devicePixelRatio || 1), v = VEH_BY[id] || VEHICLES[0];
+  cv.width = cv.height = Math.round(px * dpr); cv.style.width = cv.style.height = px + 'px';
+  const c = cv.getContext('2d'); c.scale(dpr, dpr); c.translate(px / 2, px / 2); const k = (px - 6) / (v.len + 6); c.scale(k, k); if (id === 2) c.translate(0, -1);
+  drawVehicle(c, id, colour); return cv;
+}
+function buildIconPick(box, current, choose, colour) {
   box.textContent = '';
-  const add = (cp) => { const b = document.createElement('button'); if (cp) b.textContent = emoji(cp); else { b.textContent = 'Initials'; b.className = 'none'; } if ((current || 0) === cp) b.classList.add('on'); b.addEventListener('click', () => choose(cp)); box.appendChild(b); };
-  add(0); RIDER_ICONS.forEach(add);
+  const head = (words) => { const h = document.createElement('div'); h.className = 'iconhead'; h.textContent = words; box.appendChild(h); };
+  const add = (cp) => {
+    const b = document.createElement('button');
+    if (isVehicle(cp)) { b.className = 'veh'; b.appendChild(vehicleCanvas(cp, colour || ACC, 62)); const n = document.createElement('span'); n.textContent = VEH_BY[cp].name; b.appendChild(n); b.setAttribute('aria-label', VEH_BY[cp].name); }
+    else if (cp) b.textContent = emoji(cp); else { b.textContent = 'Initials'; b.className = 'none'; }
+    if ((current || 0) === cp) b.classList.add('on'); b.addEventListener('click', () => choose(cp)); box.appendChild(b);
+  };
+  head('Vehicles: they turn to face the way the rider is going'); VEHICLES.forEach((v) => add(v.id));
+  head('Badges'); add(0); RIDER_ICONS.forEach(add);
 }
 document.getElementById('ricon').addEventListener('click', () => {
   const box = document.getElementById('ricons'), r = riderShown; if (!r) return;
   if (!box.hidden) { box.hidden = true; return; }
-  buildIconPick(box, pref(r).icon, (cp) => { setPref(r, 'icon', cp || undefined); box.hidden = true; closeRider(); schedule(); renderList(); });
+  buildIconPick(box, pref(r).icon, (cp) => { setPref(r, 'icon', cp || undefined); box.hidden = true; closeRider(); schedule(); renderList(); }, colorOf(r));
   box.hidden = false; box.scrollIntoView({ block: 'nearest' });
 });
 document.getElementById('meicon').addEventListener('click', () => {
