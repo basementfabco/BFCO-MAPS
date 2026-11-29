@@ -1071,7 +1071,7 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '10.8';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '10.9';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 28, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -1581,15 +1581,17 @@ function tileUrl(lyr, z, x, y) {
 const partsOf = (id) => MAP_BY_ID[id].parts || [id];
 const maxZof = (id) => Math.max(...partsOf(id).map((p) => MAP_BY_ID[p].maxZ));
 
+let frameNo = 0, frameTiles = 0, lastFrameTiles = 0;      // how many map pictures one screenful needs, so the memory never forgets ones still in use
 function touchTile(lyr, z, x, y) {
   const key = lyr + '/' + z + '/' + x + '/' + y;
-  const hit = mem.get(key);
+  const hit = mem.get(key); frameTiles++;
   if (hit) {
+    hit.t = frameNo;
     if (hit.img) { mem.delete(key); mem.set(key, hit); return hit; }      // used just now: move to the back of the forget-first queue
     if (hit.loading) return hit;
     if (Date.now() - hit.miss < 30000) return hit;      // do not hammer a missing picture
   }
-  const rec = { loading: true };
+  const rec = { loading: true, t: frameNo };
   mem.set(key, rec);
   loadTile(key, tileUrl(lyr, z, x, y));
   return rec;
@@ -1633,10 +1635,11 @@ async function loadTile(key, url) {
   }
   if (!MAP_BY_ID[key.slice(0, key.indexOf('/'))].over) { if (img) mapHealth.ok++; else mapHealth.fail++; }
   showMapHealth();
-  mem.set(key, img ? { img } : { img: null, miss: Date.now() });
-  if (mem.size > 400) {                                   // forget the oldest pictures
-    let drop = mem.size - 300;
-    for (const [k, v] of mem) { if (drop-- <= 0) break; if (v.img && v.img.close) v.img.close(); mem.delete(k); }
+  mem.set(key, img ? { img, t: frameNo } : { img: null, miss: Date.now(), t: frameNo });
+  const room = Math.max(400, Math.round(Math.max(frameTiles, lastFrameTiles) * 2.5));      // big screens with several layers on need far more than a small one
+  if (mem.size > room) {                                  // forget the oldest pictures, but never one the screen used in the last few frames
+    let drop = mem.size - Math.round(room * 0.75);
+    for (const [k, v] of mem) { if (drop <= 0) break; if (v.loading || (v.t !== undefined && v.t >= frameNo - 3)) continue; if (v.img && v.img.close) v.img.close(); mem.delete(k); drop--; }
   }
   schedule();
 }
@@ -1742,6 +1745,7 @@ let pending = false;
 function schedule() { if (!pending) { pending = true; requestAnimationFrame(() => { pending = false; renderMap(); }); } }
 
 function renderMap() {
+  frameNo++; lastFrameTiles = frameTiles; frameTiles = 0;
   if (tiltHold) { view.lat = tiltHold.lat; view.lon = tiltHold.lon; view.z = tiltHold.z; tiltHold = null; } ctx = mainCtx;
   const dpr = window.devicePixelRatio || 1;
   const w = canvas.clientWidth, h = canvas.clientHeight;
@@ -1783,7 +1787,7 @@ function renderMap() {
   ox = ox || 0; oy = oy || 0;
   const pic = kind ? (r) => face(r, kind) : (r) => r.img;
   const unit = kind === 'dark' ? 0.5 : 1;                  // the dark-edge version is kept at half size
-  const tz = Math.min(Math.round(view.z) + sharpBoost(), MAP_BY_ID[lyr].maxZ), scale = Math.pow(2, view.z - tz), size = 256 * scale;
+  const tz = Math.min(Math.round(view.z) + (MAP_BY_ID[lyr].over ? 0 : sharpBoost()), MAP_BY_ID[lyr].maxZ), scale = Math.pow(2, view.z - tz), size = 256 * scale;      // the extra-sharp step is for the main map only: shading and tints do not need it, and it would cost four times the pictures
   const c = project(view.lat, view.lon, tz);
   const left = c.x - vw / 2 / scale, top = c.y - vh / 2 / scale;
   const maxIndex = Math.pow(2, tz) - 1;
@@ -1795,7 +1799,7 @@ function renderMap() {
       if (tx < 0 || tx > maxIndex) continue;
       const dx = (tx * 256 - left) * scale + ox, dy = (ty * 256 - top) * scale + oy;
       const rec = touchTile(lyr, tz, tx, ty);
-      if (rec.img) { ctx.drawImage(pic(rec), dx, dy, size + 0.5, size + 0.5); continue; }
+      if (rec.img) { try { ctx.drawImage(pic(rec), dx, dy, size + 0.5, size + 0.5); continue; } catch (err) { mem.delete(lyr + '/' + tz + '/' + tx + '/' + ty); } }
       // not available yet: stretch a wider-area picture if we have one
       let filled = false;
       for (let up = 1; up <= 5 && tz - up >= 0; up++) {
