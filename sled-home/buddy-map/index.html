@@ -1066,7 +1066,7 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '10.1';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '10.2';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 28, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -1537,10 +1537,11 @@ async function saveTrails() {
 const canvas = document.getElementById('map');
 let ctx = canvas.getContext('2d');
 // ---------- 3D view while being guided: the map leans back so you see further ahead, the way a car's navigation does ----------
-const mainCtx = ctx; let TILT = null, tiltAmt = 0, tiltAt = 0, tiltHold = null, tiltCv = null;
+const mainCtx = ctx; let TILT = null, tiltAmt = 0, tiltAt = 0, tiltHold = null, tiltCv = null, manualTilt = 0, tiltByHand = false;
 function tiltWanted() { return DEF.tilt3d !== false && !!guide && follow && !picking && view.z >= 12; }
 function tiltStep(w, h) {               // eases the lean in and out; returns the numbers the drawing needs, or null when the map is flat
-  const now = Date.now(), want = tiltWanted() ? 1 : 0, dt = Math.min(100, now - (tiltAt || now)); tiltAt = now;
+  const now = Date.now(), want = tiltWanted() ? 1 : (view.z >= 9 ? manualTilt : 0), dt = Math.min(100, now - (tiltAt || now)); tiltAt = now;
+  if (tiltByHand) tiltAmt = want;      // two fingers are leaning it right now: follow them exactly
   if (tiltAmt !== want) { tiltAmt = want > tiltAmt ? Math.min(1, tiltAmt + dt / 500) : Math.max(0, tiltAmt - dt / 350); setTimeout(schedule, 16); }
   if (tiltAmt < 0.01) { TILT = null; return null; }
   const e = tiltAmt * tiltAmt * (3 - 2 * tiltAmt);
@@ -1931,7 +1932,7 @@ function renderMap() {
   if (here) marker(toScreen(here.lat, here.lon), ACC, 'Me', myIcon, heading, false, true, lastHeading);
   drawBubbles(toScreen, w, h);
 
-  if (turned) {                          // small compass: the red tip points north
+  if (Math.abs(mapRot) > 0.0005) {       // small compass: the red tip points north; tap it to put north back at the top
     const nx = 44, ny = h - (bottomH() + 96);
     ctx.save(); ctx.translate(nx, ny);
     ctx.fillStyle = 'rgba(7,10,15,0.8)'; ctx.beginPath(); ctx.arc(0, 0, 24, 0, Math.PI * 2); ctx.fill();
@@ -2098,8 +2099,8 @@ function latLonAt(px, py) {
 function setZoom(z, anchor, px, py) {   // change zoom; with an anchor, keep that spot under the finger
   view.z = z;
   if (!anchor) return;
-  const p = project(anchor.lat, anchor.lon, z);
-  const o = toMapOffset(px - canvas.clientWidth / 2, py - canvas.clientHeight / 2);
+  const p = project(anchor.lat, anchor.lon, z), u = unscr(px, py, canvas.clientWidth, canvas.clientHeight);
+  const o = toMapOffset(u.x, u.y);
   const c = unproject(p.x - o.x, p.y - o.y, z);
   view.lat = c.lat; view.lon = c.lon;
 }
@@ -2476,22 +2477,46 @@ document.getElementById('clearmaps').addEventListener('click', async () => {
   setStatus('Saved maps deleted.', ''); showStorage(); schedule();
 });
 
-// one finger drags the map, two fingers pinch to zoom, double tap zooms in
+// Touch works the way phone map apps do: one finger drags and a flick keeps it gliding; two fingers pinch to zoom,
+// twist to turn the map, and slide up or down together to lean it; double tap zooms in, a two-finger tap zooms out,
+// double tap then slide zooms with one finger; press and hold drops a pin; the compass puts north back at the top.
 const fingers = new Map();
-let drag = null, pinch = null, lastTap = 0;
+let drag = null, pinch = null, lastTap = 0, lastTapAt = null, oneZoom = null, track = [], fling = 0;
 let holdTimer = null, downAt = null;      // press and hold = new waypoint; quick tap on a waypoint = open it
 const cancelHold = () => { clearTimeout(holdTimer); holdTimer = null; };
-const spread = () => { const p = [...fingers.values()]; return Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y); };
-const middle = () => { const p = [...fingers.values()]; return { x: (p[0].x + p[1].x) / 2, y: (p[0].y + p[1].y) / 2 }; };
+const twoPts = () => [...fingers.values()];
+const spread = () => { const p = twoPts(); return Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y); };
+const middle = () => { const p = twoPts(); return { x: (p[0].x + p[1].x) / 2, y: (p[0].y + p[1].y) / 2 }; };
+const twist = () => { const p = twoPts(); return Math.atan2(p[1].y - p[0].y, p[1].x - p[0].x); };
+const stopFling = () => { if (fling) { cancelAnimationFrame(fling); fling = 0; } };
+function panBy(dx, dy) { const c = project(view.lat, view.lon, view.z), o = toMapOffset(dx, dy), q = unproject(c.x - o.x, c.y - o.y, view.z); view.lat = q.lat; view.lon = q.lon; }
+function startFling() {                 // a flick: the map keeps going and eases to a stop
+  if (track.length < 2) return; const a = track[0], b = track[track.length - 1], dt = b.t - a.t; if (dt < 16 || Date.now() - b.t > 90) return;
+  let vx = (b.x - a.x) / dt, vy = (b.y - a.y) / dt; if (Math.hypot(vx, vy) < 0.35) return;
+  let last = performance.now();
+  const step = (now) => {
+    const d = Math.min(40, now - last); last = now; panBy(vx * d, vy * d);
+    const k = Math.exp(-d / 300); vx *= k; vy *= k; moved(); schedule();
+    fling = Math.hypot(vx, vy) > 0.03 ? requestAnimationFrame(step) : 0;
+  };
+  fling = requestAnimationFrame(step);
+}
+function northUp() { setFollow(false); mapRot = 0; rotTarget = 0; manualTilt = 0; moved(); schedule(); setStatus('North is at the top.', ''); }
 canvas.addEventListener('pointerdown', (e) => {
-  wantMe = false; if (!follow) armRecenter();
+  wantMe = false; if (!follow) armRecenter(); stopFling();
   fingers.set(e.pointerId, canvasPoint(e));
   try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
   if (fingers.size === 1) {
-    const p = canvasPoint(e);
-    drag = p;
-    downAt = { x: p.x, y: p.y, t: Date.now(), still: true };
+    const p = canvasPoint(e), now = Date.now();
+    drag = p; track = [{ x: p.x, y: p.y, t: now }];
+    downAt = { x: p.x, y: p.y, t: now, still: true };
     cancelHold();
+    if (now - lastTap < 320 && lastTapAt && Math.hypot(p.x - lastTapAt.x, p.y - lastTapAt.y) < 60) {      // second tap of a double tap: lift = zoom in, slide = zoom with one finger
+      oneZoom = { y: p.y, z: view.z, px: p.x, py: p.y, anchor: latLonAt(p.x, p.y), used: false }; drag = null; downAt = null; lastTap = 0;
+      if (zFrame) { cancelAnimationFrame(zFrame); zFrame = null; zTarget = null; }
+      return;
+    }
+    lastTap = now; lastTapAt = { x: p.x, y: p.y };
     holdTimer = setTimeout(() => {
       holdTimer = null;
       if (!downAt || !downAt.still || fingers.size !== 1) return;
@@ -2499,14 +2524,11 @@ canvas.addEventListener('pointerdown', (e) => {
       downAt = null; drag = null; fingers.clear(); lastTap = 0;
       openNewWaypoint(spot.lat, spot.lon);
     }, 650);
-    const now = Date.now();
-    if (now - lastTap < 320) { zoomBy(1, p.x, p.y); lastTap = 0; } else lastTap = now;
   } else if (fingers.size === 2) {
-    drag = null; lastTap = 0; cancelHold(); downAt = null;
+    drag = null; lastTap = 0; cancelHold(); downAt = null; oneZoom = null;
     if (zFrame) { cancelAnimationFrame(zFrame); zFrame = null; zTarget = null; }
-    const m = middle();
-    pinch = { base: spread(), z: view.z, anchor: latLonAt(m.x, m.y) };
-    setFollow(false);
+    const m = middle(), p = twoPts();
+    pinch = { base: spread(), z: view.z, anchor: latLonAt(m.x, m.y), ang: twist(), rot: mapRot, my: m.y, tilt: tiltAmt, y0: [p[0].y, p[1].y], mode: '', turning: false, t: Date.now(), tap: true };
   }
 });
 canvas.addEventListener('pointermove', (e) => {
@@ -2514,26 +2536,43 @@ canvas.addEventListener('pointermove', (e) => {
   if (!follow) armRecenter();          // still being touched: start the wait again
   const p = canvasPoint(e);
   fingers.set(e.pointerId, p);
-  if (fingers.size === 2 && pinch && pinch.base > 0) {      // zoom follows the fingers continuously
-    const m = middle();
-    setZoom(clampZ(pinch.z + Math.log2(spread() / pinch.base)), pinch.anchor, m.x, m.y);
+  if (oneZoom) {                        // double tap and slide: down zooms in, up zooms out
+    const dy = p.y - oneZoom.y; if (!oneZoom.used && Math.abs(dy) < 8) return;
+    oneZoom.used = true; setFollow(false); setZoom(clampZ(oneZoom.z + dy / 110), oneZoom.anchor, oneZoom.px, oneZoom.py); moved(); schedule(); return;
+  }
+  if (fingers.size === 2 && pinch && pinch.base > 0) {
+    const m = middle(), q = twoPts(), ratio = spread() / pinch.base;
+    let dAng = twist() - pinch.ang; if (dAng > Math.PI) dAng -= 2 * Math.PI; if (dAng < -Math.PI) dAng += 2 * Math.PI;
+    const d0 = q[0].y - pinch.y0[0], d1 = q[1].y - pinch.y0[1];
+    if (Math.abs(d0) > 8 || Math.abs(d1) > 8 || Math.abs(ratio - 1) > 0.04) pinch.tap = false;
+    if (!pinch.mode) {                  // decide once what these two fingers are doing
+      if (Math.abs(d0) > 16 && Math.abs(d1) > 16 && d0 * d1 > 0 && Math.abs(ratio - 1) < 0.08 && Math.abs(dAng) < 0.1) pinch.mode = 'lean';
+      else if (Math.abs(Math.log2(ratio)) > 0.06 || Math.abs(dAng) > 0.14) pinch.mode = 'zoom';
+      if (pinch.mode) setFollow(false); else return;
+    }
+    if (pinch.mode === 'lean') {
+      manualTilt = Math.max(0, Math.min(1, pinch.tilt + (pinch.my - m.y) / (canvas.clientHeight * 0.3))); tiltByHand = true; moved(); schedule(); return;
+    }
+    if (!pinch.turning && Math.abs(dAng) > 0.2) { pinch.turning = true; pinch.ang0 = dAng; }      // a clear twist: start turning the map from here, so it does not jump
+    if (pinch.turning) { mapRot = pinch.rot - (dAng - pinch.ang0); rotTarget = mapRot; }
+    setZoom(clampZ(pinch.z + Math.log2(ratio)), pinch.anchor, m.x, m.y);
     moved(); schedule();
     return;
   }
   if (!drag) return;
   const dx = p.x - drag.x, dy = p.y - drag.y;
-  if (Math.abs(dx) + Math.abs(dy) < 6) return;
+  if (downAt && downAt.still && Math.abs(p.x - downAt.x) + Math.abs(p.y - downAt.y) < 6) return;
   lastTap = 0; cancelHold(); if (downAt) downAt.still = false;
   setFollow(false);
-  const c = project(view.lat, view.lon, view.z), o = toMapOffset(dx, dy);
-  const q = unproject(c.x - o.x, c.y - o.y, view.z);
-  view.lat = q.lat; view.lon = q.lon;
-  drag = p;
+  panBy(dx, dy);
+  drag = p; track.push({ x: p.x, y: p.y, t: Date.now() }); while (track.length > 2 && track[track.length - 1].t - track[0].t > 110) track.shift();
   moved(); schedule();
 });
 const endTouch = (e) => {
   cancelHold();
+  if (oneZoom) { const z = oneZoom; oneZoom = null; fingers.delete(e.pointerId); if (e.type === 'pointerup') { if (z.used) glideZoom(Math.round(view.z)); else zoomBy(1, z.px, z.py); } return; }
   if (e.type === 'pointerup' && downAt && downAt.still && Date.now() - downAt.t < 400) {
+    if (Math.abs(mapRot) > 0.0005 && Math.hypot(downAt.x - 44, downAt.y - (canvas.clientHeight - (bottomH() + 96))) < 34) { lastTap = 0; downAt = null; fingers.delete(e.pointerId); drag = null; northUp(); return; }      // the compass
     const who = routing ? null : riderAt(downAt.x, downAt.y), onMe = routing ? null : meAt(downAt.x, downAt.y);       // whichever is closer to the tap wins
     const hit = routing || who || onMe ? null : (layersOn.marks ? waypointAt(downAt.x, downAt.y) : null);
     if (routing) { lastTap = 0; routeTap(downAt.x, downAt.y); }                     // planning a route: every tap adds a point
@@ -2543,9 +2582,16 @@ const endTouch = (e) => {
     else if (hit) { lastTap = 0; openWaypoint(hit); }
     else { const pl = layersOn.places ? placeAt(downAt.x, downAt.y) : null, tr = pl ? null : (layersOn.trails ? trailAt(downAt.x, downAt.y) : null); if (pl) { lastTap = 0; openPlace(pl); } else if (tr) { lastTap = 0; openTrail(tr); } }
   }
+  else if (e.type === 'pointerup' && drag && downAt && !downAt.still && fingers.size === 1) startFling();
   downAt = null;
   fingers.delete(e.pointerId);
-  if (pinch) { pinch = null; glideZoom(Math.round(view.z)); }      // settle on a whole zoom level so the map is sharp
+  if (pinch) {
+    const pn = pinch; pinch = null; tiltByHand = false;
+    if (pn.tap && Date.now() - pn.t < 350) zoomBy(-1);                 // two fingers tapped together: zoom out
+    else if (pn.mode === 'zoom') glideZoom(Math.round(view.z));       // settle on a whole zoom level so the map is sharp
+    if (pn.mode === 'lean' && manualTilt < 0.12) manualTilt = 0;
+    fingers.clear(); drag = null; schedule(); return;
+  }
   if (fingers.size === 1) drag = [...fingers.values()][0]; else drag = null;
 };
 canvas.addEventListener('pointerup', endTouch);
