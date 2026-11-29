@@ -486,7 +486,8 @@
   html[data-skin] .btn.go:active { background: var(--blaze); filter: brightness(0.88); }
   html[data-skin] #closeSetup, html[data-skin] .tab { font-family: var(--display); font-style: var(--ital); font-weight: var(--dw); }
   html[data-skin] .tab { font-size: 24px; } html[data-skin] #closeSetup { font-size: 24px; }
-  html[data-skin] .tab.on { background: var(--raised); box-shadow: inset 4px 0 0 var(--blaze); }
+  html[data-skin] #tabs .tab { clip-path: none; border-radius: min(var(--rad), 8px); }
+  html[data-skin] .tab.on { background: var(--raised); box-shadow: inset 5px 0 0 var(--blaze); }
   html[data-skin] .sechead, html[data-skin] .cardbig, html[data-skin] .pane h2, html[data-skin] #alerthead, html[data-skin] #msgquick button, html[data-skin] #mestats b { font-style: var(--ital); font-weight: var(--dw); }
   html[data-skin] .sechead { padding: 0 24px; }
   html[data-skin] #msgquick button:active { background: var(--blaze); color: var(--onacc); }
@@ -1003,7 +1004,7 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '9.6';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '9.7';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 28, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
