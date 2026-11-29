@@ -697,6 +697,8 @@
   @media (max-width: 700px) { #guideturn { font-size: 16px; } :where(html[data-skin]) #app:has(#guideturn:not([hidden])) #status { top: 160px; } }
   @media (max-width: 700px) { #guideturn { white-space: normal; } #guidebar { max-width: calc(100% - 74px); } }
   #statepick { flex: 1 1 200px; min-height: 64px; padding: 0 14px; font-size: 19px; font-weight: 600; background: var(--raised); color: var(--snow); border: 2px solid var(--line); border-radius: min(var(--rad), 12px); }
+  #wpquick .btn { min-height: 54px; font-size: 18px; flex: 1 1 150px; padding: 4px 8px; } #wpquick { gap: 8px; } #wpquick .stitle2 { margin: 2px 0 -2px; }
+  @media (max-width: 700px) { #wpquick .btn { min-height: 48px; font-size: 16px; flex: 1 1 120px; } }
   /* LOOKS-END */
 </style>
 </head>
@@ -1066,7 +1068,7 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '10.2';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '10.3';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 28, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -2967,8 +2969,9 @@ function drawCrumbs(toScreen) {
 }
 
 // ---------- Waypoints: marked spots, shared with the group over the radios ----------
-const ICONS = [0x1F4CD, 0x26FD, 0x1F354, 0x26A0, 0x1F3E0, 0x1F6D1, 0x2B50, 0x1F17F];   // pin, gas, food, danger, cabin, stop, star, parking
+const ICONS = [0x1F4CD, 0x26FD, 0x1F354, 0x26A0, 0x1F3E0, 0x1F6D1, 0x2B50, 0x1F17F, 0x1F30A, 0x1F6A7, 0x3030, 0x1F4A7, 0x1F332, 0x26F0, 0x2744, 0x1F573];   // pin, gas, food, danger, cabin, stop, star, parking
 const QUICK = [['Meet here', 0x1F4CD], ['Gas', 0x26FD], ['Food', 0x1F354], ['Danger', 0x26A0], ['Cabin', 0x1F3E0], ['Stuck', 0x1F6D1]];
+const QUICK_HAZARDS = [['Water bar', 0x1F30A], ['Gate', 0x1F6A7], ['Moguls', 0x3030], ['Open water', 0x1F4A7], ['Tree down', 0x1F332], ['Rocks', 0x26F0], ['Ice', 0x2744], ['Washout', 0x1F573]];      // things on the trail worth warning the group about
 const emoji = (cp) => cp ? String.fromCodePoint(cp) + '️' : '';
 let waypoints = [];                     // [{ id, name, lat, lon, icon, from, t }]
 try { const was = JSON.parse(localStorage.getItem('buddy-waypoints') || '[]'); if (Array.isArray(was)) waypoints = was.filter((w) => w && isFinite(w.lat) && isFinite(w.lon)); } catch (e) {}
@@ -3251,6 +3254,12 @@ function openNewWaypoint(lat, lon, at) {
   document.getElementById('wpname').value = '';
   const q = document.getElementById('wpquick'); q.textContent = '';
   for (const [name, cp] of QUICK) {
+    const b = document.createElement('button'); b.className = 'btn'; b.textContent = emoji(cp) + ' ' + name;
+    b.addEventListener('click', () => { document.getElementById('wpname').value = name; wpIcon = cp; paintIcons(); });
+    q.appendChild(b);
+  }
+  const hz = document.createElement('div'); hz.className = 'stitle2'; hz.style.flexBasis = '100%'; hz.textContent = 'Trail hazards'; q.appendChild(hz);
+  for (const [name, cp] of QUICK_HAZARDS) {
     const b = document.createElement('button'); b.className = 'btn'; b.textContent = emoji(cp) + ' ' + name;
     b.addEventListener('click', () => { document.getElementById('wpname').value = name; wpIcon = cp; paintIcons(); });
     q.appendChild(b);
