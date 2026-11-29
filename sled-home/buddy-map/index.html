@@ -743,6 +743,15 @@
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { #findhud { background: rgba(18,22,28,0.92); } }
   #app.picking #findhud { display: none; }
   @media (max-width: 700px) { #findhud { left: 8px; transform: none; max-width: calc(100% - 78px); font-size: 15px; min-height: 46px; padding: 4px 14px 4px 10px; } }
+  /* no buttons left along the bottom: the things that sat just above them drop down */
+  html[data-skin][data-nobar] #credit { bottom: 10px; }
+  html[data-skin] .rb.tight .rl { display: none; } html[data-skin] .rb.tight svg { width: 22px; height: 22px; }
+  html[data-skin] .rb.inrow { flex-direction: column; gap: 2px; padding: 0 2px; width: auto; } html[data-skin] .rb.inrow .rl { font-size: 12px; }
+  #app.picking #rmenu, #app.picking #rbud, #app.picking #rmsgs, #app.picking #rdash, #app.picking #rpin, #app.picking #rplaces, #app.picking #rinvite, #app.picking #rback { display: none !important; }
+  html[data-skin][data-nobar] #status.low { bottom: 14px; }
+  html[data-skin][data-nobar] #zoom { max-height: calc(var(--app-h, 100vh) - 20px); } html[data-rail="left"][data-skin][data-nobar] #zoom { max-height: calc(var(--app-h, 100vh) - 92px); }
+  html[data-skin][data-nobar] #credit { right: 84px; } html[data-rail="left"][data-skin][data-nobar] #credit { right: 14px; }
+  html[data-skin][data-nobar] #glass { max-height: calc(100% - 28px); }
   /* LOOKS-END */
 </style>
 </head>
@@ -758,6 +767,7 @@
     <button id="pill" aria-label="Radio status"><span id="dot"></span><span id="pilltext">No radio</span></button>
   </div>
   <div id="zoom">
+    <button id="rmenu" class="rb" aria-label="Menu"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span class="rl">Menu</span></button>
     <button id="zin" class="rb" aria-label="Zoom in"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
     <button id="zout" class="rb" aria-label="Zoom out"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
     <button id="ctr" class="rb" aria-label="Follow me"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v4M12 17.500v4M2.500 12h4M17.500 12h4"/></svg><span class="rl">Me</span></button>
@@ -766,6 +776,8 @@
     <button id="msg" class="rb" aria-label="Messages"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg><span class="rbl2">Message</span><span id="msgbadge" hidden></span></button>
     <button id="rbud" class="rb" aria-label="Find my buddies"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c0-3.300 2.900-6 6.500-6s6.500 2.700 6.500 6"/><circle cx="17.500" cy="9" r="2.600"/><path d="M17.500 14c2.300 0 4 1.600 4 3.800"/></svg><span class="rl">Buddies</span></button>
     <button id="rmsgs" class="rb" aria-label="Messages"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg><span class="rl">Chat</span><span id="railbadge" class="railbadge" hidden></span></button>
+    <button id="rdash" class="rb" aria-label="Dash"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16a8 8 0 1 1 16 0"/><path d="M12 16l4-5"/></svg><span class="rl">Dash</span></button>
+    <button id="rpin" class="rb" aria-label="Drop a pin where I am"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.200 7-11.500A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21z"/><path d="M12 6.500v6M9 9.500h6"/></svg><span class="rl">Pin</span></button>
     <button id="rplaces" class="rb" aria-label="Places on or off" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 16V8h3.500a2.500 2.500 0 0 1 0 5H9"/></svg><span class="rl">Places</span></button>
     <button id="rinvite" class="rb" aria-label="Invite a rider" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.500"/><path d="M3 20c0-3.300 2.700-6 6-6s6 2.700 6 6M18 8v6M15 11h6"/></svg><span class="rl">Invite</span></button>
     <button id="rback" class="rb" aria-label="Take me back to the start" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span class="rl">Back</span></button>
@@ -1125,7 +1137,7 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '12.5';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '12.6';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 28, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -2609,7 +2621,7 @@ const LOOKS = [
 ];
 // ---------- Menu: the less-used buttons live here in the new layout, so the map keeps only what you reach for while riding ----------
 const newLayout = () => document.documentElement.hasAttribute('data-skin');
-function bottomH() { return newLayout() ? document.getElementById('msg').offsetHeight + 14 : listEl.offsetHeight; }      // room taken at the bottom of the map
+function bottomH() { return !newLayout() ? listEl.offsetHeight : (document.documentElement.hasAttribute('data-botrow') ? 74 : 6); }      // room taken at the bottom of the map
 let menuTimer = 0;
 function closeMenu() { const box = document.getElementById('menubox'); if (box.hidden) return; box.classList.remove('open'); clearTimeout(menuTimer); menuTimer = setTimeout(() => { box.hidden = true; }, 220); }
 function openMenu() { document.getElementById('mnhome').hidden = document.getElementById('home').hidden; ['mnsetup', 'mnmap'].forEach((id) => { document.getElementById(id).hidden = guest; }); ['mnfull', 'mnleave'].forEach((id) => { document.getElementById(id).hidden = !guest; }); document.getElementById('mninvite').hidden = !rideOn() || watchOnly; document.getElementById('mnroute').hidden = watchOnly; document.getElementById('mnleave').textContent = watchOnly ? 'Stop watching' : 'Leave the ride'; document.getElementById('mnstop').hidden = !guide; document.getElementById('mngohome').hidden = !DEF.home || watchOnly; document.getElementById('mnback').hidden = watchOnly || ridePoints().length < 3; ['mnnav', 'mnpin', 'mnarea', 'mnmsg'].forEach((id) => { document.getElementById(id).hidden = watchOnly || (guest && id === 'mnarea'); });
@@ -2632,23 +2644,41 @@ function menuLabel() { document.getElementById('menu').setAttribute('aria-label'
 menuLabel();
 // ---------- Side buttons on the map: you choose which ones show, and on which side ----------
 const RAIL = [
+  { id: 'rmenu',   name: 'Menu',                      on: true,  detail: 'Opens the slide-out menu. Always on the tools bar.' },
   { id: 'zin',     name: 'Zoom in',                   on: true },
   { id: 'zout',    name: 'Zoom out',                  on: true },
   { id: 'ctr',     name: 'Follow me',                 on: true,  detail: 'Centers the map on you. Tap twice to switch map turning on or off.' },
   { id: 'fit',     name: 'Show the whole group',      on: false, detail: 'Zooms out until every rider is on screen.' },
   { id: 'rbud',    name: 'Find my buddies',           on: true,  detail: 'Everyone in your group with how far and which way. Pick one to find, navigate to or message.' },
   { id: 'rmsgs',   name: 'Messages',                  on: true,  detail: 'Opens the group messages. Shows how many you have not read.' },
+  { id: 'rpin',    name: 'Drop a pin',                on: true,  detail: 'Marks where you are.' },
+  { id: 'rdash',   name: 'Dash',                      on: true,  detail: 'Opens the big speed and riders screen.' },
   { id: 'layer',   name: 'Map options',               on: true,  detail: 'Opens the see-through sheet for map type, layers and view.' },
   { id: 'rplaces', name: 'Places on or off',          on: false, detail: 'Shows or hides gas, food, lodging and the rest.' },
   { id: 'rinvite', name: 'Invite a rider',            on: false, detail: 'Shows the square code for your phone group.' },
   { id: 'rback',   name: 'Take me back to the start', on: false, detail: 'Guides you back to where this ride began.' }
 ];
-function railOn(o) { const r = DEF.rail || {}; return o.id in r ? !!r[o.id] : o.on; }
+function railOn(o) { if (o.id === 'rmenu') return true; const r = DEF.rail || {}; return o.id in r ? !!r[o.id] : o.on; }      // Menu is the way to everything else, so it cannot be taken off
 function applyRail() {
   const skin = newLayout();
   for (const o of RAIL) { const b = document.getElementById(o.id); if (b) b.hidden = skin ? !railOn(o) : o.id[0] === 'r'; }      // the Classic layout keeps its own fixed set
   document.documentElement.setAttribute('data-rail', skin && DEF.railSide === 'left' ? 'left' : 'right');
   document.getElementById('rplaces').classList.toggle('on', !!layersOn.places);
+  layBars();
+}
+// One tools bar, never two. On a wide screen (the sled screen, a tablet on its side) it runs down the edge, where there is width to spare.
+// On an upright phone it runs along the bottom under your thumb, and only zoom and Me stay on the edge.
+function layBars() {
+  const skin = newLayout(), W = window.innerWidth, H = window.innerHeight, upright = skin && W <= 700 && H > W;
+  for (const id of ['menu', 'dashbtn', 'pin', 'msg']) document.getElementById(id).style.display = skin ? 'none' : '';      // the old bottom buttons: their jobs are on the tools bar now
+  const keep = { zin: 1, zout: 1, ctr: 1 }, shown = RAIL.map((o) => document.getElementById(o.id)).filter((b) => b && !b.hidden);
+  for (const b of shown) { b.style.position = ''; b.style.left = ''; b.style.bottom = ''; b.style.width = ''; b.style.height = ''; b.style.zIndex = ''; b.classList.remove('inrow', 'tight'); }
+  const row = upright ? shown.filter((b) => !keep[b.id]) : [], col = upright ? shown.filter((b) => keep[b.id]) : shown;
+  if (row.length) { const edge = 6, gap = 4, wide = (W - edge * 2 - gap * (row.length - 1)) / row.length;
+    row.forEach((b, k) => { b.style.position = 'fixed'; b.style.left = Math.round(edge + k * (wide + gap)) + 'px'; b.style.bottom = 'max(8px, env(safe-area-inset-bottom))'; b.style.width = Math.round(wide) + 'px'; b.style.height = '60px'; b.style.zIndex = '5'; b.classList.add('inrow'); b.classList.toggle('tight', wide < 50); }); }
+  if (skin) { const room = H - 22 - (row.length ? 78 : 8) - (DEF.railSide === 'left' ? 72 : 0), tall = Math.max(38, Math.min(upright ? 48 : 58, Math.floor(room / Math.max(1, col.length)) - 8)); for (const b of col) { b.style.height = tall + 'px'; b.classList.toggle('tight', tall < 46); } }
+  document.documentElement.toggleAttribute('data-nobar', skin && !row.length); document.documentElement.toggleAttribute('data-botrow', !!row.length);
+  schedule();
 }
 function buildRail() {
   const box = document.getElementById('railrows'); box.textContent = '';
@@ -2860,6 +2890,9 @@ function findPaint() {                  // the strip at the top while you are lo
 document.getElementById('findhud').addEventListener('click', () => { if (seeking) openGlass('buddy:' + seeking); });
 document.getElementById('rbud').addEventListener('click', () => openGlass(seeking && riders.get(seeking) ? 'buddy:' + seeking : 'buddies'));
 document.getElementById('rmsgs').addEventListener('click', () => { closeGlass(); document.getElementById('msg').click(); });
+document.getElementById('rmenu').addEventListener('click', () => { closeGlass(); openMenu(); });
+document.getElementById('rdash').addEventListener('click', () => { closeGlass(); openDash(); });
+document.getElementById('rpin').addEventListener('click', () => { closeGlass(); dropPinHere(); });
 setInterval(() => { findPaint(); if (!glassEl.hidden && glassMode !== 'map') paintGlass(); }, 4000);
 function drawFinding(toScreen, w, h) {  // a dashed line from you to the rider you are looking for; if they are off the screen, a tag on the edge pointing at them
   const r = seeking ? riders.get(seeking) : null, here = me(); if (!r || r.lat === null) return;
@@ -4101,7 +4134,7 @@ installBtn.addEventListener('click', async () => {
 });
 window.addEventListener('appinstalled', () => { installBtn.hidden = true; setStatus('Installed. Look for Buddy Map in your apps.', 'ok'); });
 
-window.addEventListener('resize', schedule);
+window.addEventListener('resize', () => { try { layBars(); } catch (e) {} schedule(); });
 window.addEventListener('online', () => { for (const [k, v] of mem) if (v && v.img === null) mem.delete(k); schedule(); });
 setInterval(() => { renderList(); schedule(); }, 15000);
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
