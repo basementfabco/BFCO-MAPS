@@ -547,6 +547,12 @@
     #tabs #closeSetup { margin: 0; height: 50px; min-height: 50px; } .sechead { font-size: 23px; } .jumpbtn { min-height: 46px; font-size: 15px; padding: 0 12px; }
     html[data-rail="left"] #zoom { left: max(8px, env(safe-area-inset-left)); top: 66px; } html[data-rail="left"][data-skin] #list { right: 8px; } html[data-rail="left"][data-skin] #guidebar { left: 62px; }
   }
+  /* a rider who just sent a message */
+  .rider.said { border-color: var(--blaze) !important; box-shadow: inset 0 0 0 2px var(--blaze) !important; } .rider.said .sub { color: var(--snow); font-weight: 600; max-width: 230px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .drider.said { border-color: var(--blaze) !important; box-shadow: inset 0 0 0 2px var(--blaze); } .drider.said span { color: var(--snow) !important; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px; display: block; }
+  #msgbanner { cursor: pointer; border-color: var(--blaze) !important; } html[data-skin] #msgbanner { bottom: 96px; }
+  #app:has(#dash:not([hidden])) #msgbanner { top: 10px; bottom: auto; border-width: 3px; } #app:has(#dash:not([hidden])) #msgbanner #msgbtext { font-size: 26px; }
+  @media (max-width: 700px), (orientation: portrait) { html[data-skin] #msgbanner { bottom: 80px; } }
   /* the look picker */
   #lookpick { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
   .lookcard { display: flex; align-items: center; gap: 14px; min-height: 92px; padding: 10px 14px 10px 10px; text-align: left; border-radius: min(var(--rad), 18px); background: var(--surface); border: 1px solid var(--line); color: var(--snow); }
@@ -937,7 +943,7 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '9.1';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '9.2';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 28, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -1062,6 +1068,7 @@ let ride = null, rideLast = null, speedMph = null, speedAt = 0, guide = null;
 try { const saved = JSON.parse(localStorage.getItem('buddy-ride-now') || 'null'); if (saved && saved.start && Date.now() / 1000 - saved.last < 4 * 3600) ride = saved; } catch (e) {}
 let radioCfg = { lora: null, region: null, channel: null, keyed: false, done: false };     // what the connected radio says about its own settings
 // phone group state (the rest of it is at the end of this file)
+const msgBubbles = new Map(), BUBBLE_SECONDS = 120; let bubbleHits = [];      // the latest message from each rider, shown on their icon
 let rideCfg = { code: '', name: '', id: '', since: '' }, rideState = 'off', rideQueue = [], rideTimer = null, rideBusy = false, rideFirst = true;
 const rideNums = new Set();            // map entries that exist only because of the phone group
 try { const c = JSON.parse(localStorage.getItem('buddy-ride') || 'null'); if (c && c.id) rideCfg = Object.assign(rideCfg, c); } catch (e) {}
@@ -1730,6 +1737,7 @@ function renderMap() {
   const here = me();
   if (heading !== null) lastHeading = heading;
   if (here) marker(toScreen(here.lat, here.lon), ACC, 'Me', myIcon, heading, false, true, lastHeading);
+  drawBubbles(toScreen, w, h);
 
   if (turned) {                          // small compass: the red tip points north
     const nx = 44, ny = h - (bottomH() + 96);
@@ -1790,7 +1798,8 @@ function renderList() {
     const who = document.createElement('span'); who.className = 'who';
     const nm = document.createElement('div'); nm.className = 'name'; nm.textContent = nameOf(o.r);
     const sub = document.createElement('div'); sub.className = 'sub';
-    sub.textContent = (o.r.batt !== undefined && o.r.batt <= 20 ? 'low battery \u00b7 ' : '') + fmtAge(o.age) + (o.d !== null ? ' \u00b7 ' + compass(o.b) : (o.r.lat === null ? ' \u00b7 no position' : ''));
+    const said = msgBubbles.get(o.r.num); if (said) { row.classList.add('said'); }
+    sub.textContent = said ? '\u201c' + said.text + '\u201d' : (o.r.batt !== undefined && o.r.batt <= 20 ? 'low battery \u00b7 ' : '') + fmtAge(o.age) + (o.d !== null ? ' \u00b7 ' + compass(o.b) : (o.r.lat === null ? ' \u00b7 no position' : ''));
     who.append(nm, sub);
     row.append(badge, who);
     if (o.d !== null) {
@@ -2293,6 +2302,7 @@ canvas.addEventListener('pointermove', (e) => {
 const endTouch = (e) => {
   cancelHold();
   if (e.type === 'pointerup' && downAt && downAt.still && Date.now() - downAt.t < 400) {
+    if (bubbleAt(downAt.x, downAt.y)) { lastTap = 0; downAt = null; openMessages(); return; }      // a message bubble: straight to Messages
     const who = riderAt(downAt.x, downAt.y), onMe = meAt(downAt.x, downAt.y);       // whichever is closer to the tap wins
     const hit = who || onMe ? null : (layersOn.marks ? waypointAt(downAt.x, downAt.y) : null);
     if (onMe && meAt.d <= riderAt.d) { lastTap = 0; openMe(); }
@@ -3361,12 +3371,47 @@ function showMessage(from, name, str, quiet) {
   if (quiet) { msgPaintLog(); return; }
   if (DEF.speak !== false) speak(name + ' says: ' + str);
   if (msgEl('msgbox').hidden) { msgUnread++; msgPaintBadge(); } else msgPaintLog();
-  msgEl('msgbfrom').textContent = name; msgEl('msgbtext').textContent = str; msgEl('msgbanner').hidden = false;
-  clearTimeout(msgBannerTimer); msgBannerTimer = setTimeout(() => { msgEl('msgbanner').hidden = true; }, 25000);
+  msgBubbles.set(from, { text: str, name, t: now }); msgSurface(); schedule(); renderList();
   msgBeep();
 }
+// ---------- A new message pops up on that rider's icon, and stays until you open Messages or two minutes pass ----------
+
+function msgSurface() {                  // the banner covers what a bubble cannot: the Dash, and a rider with no position on the map
+  let last = null, who = null; msgBubbles.forEach((b, k) => { if (!last || b.t >= last.t) { last = b; who = k; } });
+  const r = who !== null ? riders.get(who) : null, dashOpen = !document.getElementById('dash').hidden;
+  const need = !!last && (dashOpen || !r || r.lat === null || !inGroup(r));
+  if (need) { msgEl('msgbfrom').textContent = last.name; msgEl('msgbtext').textContent = last.text; }
+  msgEl('msgbanner').hidden = !need;
+  if (dashOpen) dashPaint();
+}
+function clearBubbles() { if (!msgBubbles.size) return; msgBubbles.clear(); bubbleHits = []; msgSurface(); schedule(); renderList(); }
+setInterval(() => { const now = Math.floor(Date.now() / 1000); let gone = false; msgBubbles.forEach((b, k) => { if (now - b.t > BUBBLE_SECONDS) { msgBubbles.delete(k); gone = true; } }); if (gone) { msgSurface(); schedule(); renderList(); } }, 5000);
+function drawBubbles(toScreen, w, h) {
+  bubbleHits = []; if (!msgBubbles.size) return;
+  const top = newLayout() ? 84 : 96, bottom = h - bottomH() - 14;
+  msgBubbles.forEach((b, num) => {
+    const r = riders.get(num); if (!r || r.lat === null || !inGroup(r)) return;
+    const p = toScreen(r.lat, r.lon), colour = colorOf(r);
+    ctx.font = '700 19px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    const words = (b.name + ': ' + b.text).split(/\s+/), lines = []; let cur = '';
+    for (const wd of words) { const t = cur ? cur + ' ' + wd : wd; if (ctx.measureText(t).width > 300 && cur) { lines.push(cur); cur = wd; } else cur = t; }
+    lines.push(cur); if (lines.length > 3) { lines.length = 3; lines[2] = lines[2].replace(/.{0,3}$/, '\u2026'); }
+    const bw = Math.min(340, Math.max(...lines.map((l) => ctx.measureText(l).width)) + 30), bh = lines.length * 25 + 20;
+    let bx = p.x - bw / 2, by = p.y - 48 - bh, off = false;
+    if (p.x < 0 || p.x > w || p.y < top || p.y > bottom) off = true;                 // rider is off the screen: the bubble waits at the nearest edge
+    const railLeft = document.documentElement.getAttribute('data-rail') === 'left', mL = newLayout() && railLeft ? 86 : 12, mR = newLayout() && !railLeft ? 86 : (newLayout() ? 12 : 80);      // keep clear of the side buttons
+    bx = Math.max(mL, Math.min(w - bw - mR, bx)); by = Math.max(top, Math.min(bottom - bh, by));
+    ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(bx, by, bw, bh, 12); else ctx.rect(bx, by, bw, bh);
+    ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = 12; ctx.fillStyle = '#FFFFFF'; ctx.fill(); ctx.shadowBlur = 0; ctx.shadowColor = 'transparent';
+    ctx.lineWidth = 4; ctx.strokeStyle = colour; ctx.stroke(); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(7,10,15,0.8)'; ctx.stroke();
+    if (!off) { const tx = Math.max(bx + 18, Math.min(bx + bw - 18, p.x)); ctx.beginPath(); ctx.moveTo(tx - 11, by + bh - 1); ctx.lineTo(tx, by + bh + 14); ctx.lineTo(tx + 11, by + bh - 1); ctx.closePath(); ctx.fillStyle = '#FFFFFF'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = colour; ctx.beginPath(); ctx.moveTo(tx - 11, by + bh); ctx.lineTo(tx, by + bh + 14); ctx.lineTo(tx + 11, by + bh); ctx.stroke(); }
+    ctx.fillStyle = '#0B0F14'; lines.forEach((l, i) => ctx.fillText(l, bx + 15, by + 10 + 12.5 + i * 25));
+    bubbleHits.push({ x: bx - 8, y: by - 8, w: bw + 16, h: bh + 26 });
+  });
+}
+function bubbleAt(px, py) { return bubbleHits.some((b) => px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h); }
 function openMessages() {
-  msgUnread = 0; msgPaintBadge(); msgEl('msgbanner').hidden = true;
+  msgUnread = 0; msgPaintBadge(); msgEl('msgbanner').hidden = true; clearBubbles();
   msgEl('msgmain').hidden = false; msgEl('msgeditor').hidden = true;
   msgPaintQuick(); msgPaintLog(); msgEl('msgbox').hidden = false;
 }
@@ -4038,13 +4083,13 @@ function dashPaint() {
   const g = guide ? guideTarget() : null;
   el('dguide').hidden = !g;
   if (g && here) { el('dgdist').textContent = fmtDist(g.miles); el('dgname').textContent = (guide.kind === 'back' ? 'back to ' : 'to ') + guideName(); el('dgarrow').style.transform = 'rotate(' + Math.round(bearing(here, g) - (heading || 0)) + 'deg)'; }
-  const box = el('driders'), list = visibleRiders().filter((o) => o.d !== null).slice(0, window.innerWidth < 700 ? 2 : 4); box.textContent = '';
+  const box = el('driders'), all = visibleRiders().filter((o) => o.d !== null), list = all.filter((o) => msgBubbles.has(o.r.num)).concat(all.filter((o) => !msgBubbles.has(o.r.num))).slice(0, window.innerWidth < 700 ? 2 : 4); box.textContent = '';
   if (!list.length) { const d = document.createElement('div'); d.className = 'dnone'; d.textContent = here ? 'No riders on the map yet.' : 'Waiting for your position.'; box.appendChild(d); }
   list.forEach((o) => {
     const d = document.createElement('div'); d.className = 'drider' + (o.stale ? ' stale' : ''); d.innerHTML = DARROW; d.firstChild.style.color = colorOf(o.r);
     d.firstChild.style.transform = 'rotate(' + Math.round(o.b - (heading || 0)) + 'deg)';      // which way they are, with your direction of travel at the top
-    const w = document.createElement('div'), b = document.createElement('b'), sp = document.createElement('span'); b.textContent = fmtDist(o.d); sp.textContent = nameOf(o.r) + ' · ' + fmtAge(o.age);
-    w.append(b, sp); d.appendChild(w); d.addEventListener('click', () => openRider(o.r)); box.appendChild(d);
+    const w = document.createElement('div'), b = document.createElement('b'), sp = document.createElement('span'); b.textContent = fmtDist(o.d); const said = msgBubbles.get(o.r.num); sp.textContent = said ? nameOf(o.r) + ': \u201c' + said.text + '\u201d' : nameOf(o.r) + ' · ' + fmtAge(o.age); if (said) d.classList.add('said');
+    w.append(b, sp); d.appendChild(w); d.addEventListener('click', () => { if (said) openMessages(); else openRider(o.r); }); box.appendChild(d);
   });
   dialPaint(mph);
   el('dmsgn').hidden = !msgUnread; el('dmsgn').textContent = msgUnread > 9 ? '9+' : '' + msgUnread;
@@ -4080,8 +4125,8 @@ function dialPaint(mph) {
   document.getElementById('dtapein').style.transform = 'translateX(' + Math.round(w / 2 - ((heading === null ? 0 : heading) + 360) * 4) + 'px)';
   tape.style.opacity = heading === null ? '0.45' : '1';
 }
-function openDash() { document.getElementById('dash').hidden = false; closeSetup(); startGps(false); dashPaint(); clearInterval(dashTimer); dashTimer = setInterval(dashPaint, 700); try { keepAwake(); } catch (e) {} try { localStorage.setItem('buddy-dash', '1'); } catch (e) {} }
-function closeDash() { document.getElementById('dash').hidden = true; clearInterval(dashTimer); try { localStorage.removeItem('buddy-dash'); } catch (e) {} schedule(); }
+function openDash() { document.getElementById('dash').hidden = false; setTimeout(msgSurface, 0); closeSetup(); startGps(false); dashPaint(); clearInterval(dashTimer); dashTimer = setInterval(dashPaint, 700); try { keepAwake(); } catch (e) {} try { localStorage.setItem('buddy-dash', '1'); } catch (e) {} }
+function closeDash() { document.getElementById('dash').hidden = true; clearInterval(dashTimer); try { localStorage.removeItem('buddy-dash'); } catch (e) {} msgSurface(); schedule(); }
 document.getElementById('dashbtn').addEventListener('click', openDash);
 document.getElementById('dmap').addEventListener('click', closeDash);
 document.getElementById('dmsg').addEventListener('click', openMessages);
