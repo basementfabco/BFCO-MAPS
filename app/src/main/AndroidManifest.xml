@@ -8,6 +8,8 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
+    <!-- Sleep when parked, wake when moving: lets the helper switch the screen on when the sled starts moving. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Lets the helper open other apps on request (Spotify, YouTube Music, Cardo Connect). -->
     <queries>
         <intent>
@@ -36,6 +38,10 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+        <!-- Shown for a moment when the sled moves off: switches the screen on and goes back to the map. -->
+        <activity android:name=".WakeActivity" android:exported="false" android:excludeFromRecents="true"
+            android:showWhenLocked="true" android:turnScreenOn="true" android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <!-- Tells Chrome this home app accepts "Add to Home screen", so Chrome offers to install Sled Home. -->
         <activity android:name=".PinActivity" android:exported="true" android:excludeFromRecents="true"
             android:theme="@android:style/Theme.Translucent.NoTitleBar">
@@ -46,7 +52,7 @@
         <!-- Presses the Quick Access button inside Cardo Connect when asked. Limited to that app (see res/xml/cardo_assist.xml). -->
         <service
             android:name=".CardoAssist"
-            android:label="Sled Helper: Cardo quick access"
+            android:label="Sled Helper: Cardo button and screen sleep"
             android:exported="true"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>

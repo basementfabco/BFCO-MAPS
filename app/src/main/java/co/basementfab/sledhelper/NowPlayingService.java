@@ -34,30 +34,35 @@ import java.util.Map;
  * It does not read or keep any notifications.
  */
 public class NowPlayingService extends NotificationListenerService implements LocalServer.Api {
-    public static final String VERSION = "1.9";
+    public static final String VERSION = "2.0";
     public static final String PREFS = "sled";
     public static final String DEFAULT_ORIGIN = "https://bfcomaps.com";
     static volatile NowPlayingService live;
 
     private LocalServer server;
+    RideWatch rideWatch;
 
     @Override
     public void onListenerConnected() {
         live = this;
         if (server == null) server = new LocalServer(this);
         server.start();
+        if (rideWatch == null) rideWatch = new RideWatch(this);
+        rideWatch.start();
     }
 
     @Override
     public void onListenerDisconnected() {
         live = null;
         if (server != null) server.stop();
+        if (rideWatch != null) rideWatch.stop();
     }
 
     @Override
     public void onDestroy() {
         live = null;
         if (server != null) server.stop();
+        if (rideWatch != null) rideWatch.stop();
         stopGps();
         super.onDestroy();
     }
@@ -211,6 +216,7 @@ public class NowPlayingService extends NotificationListenerService implements Lo
     String nowJson() {
         StringBuilder j = new StringBuilder();
         j.append("{\"ok\":true,\"v\":\"").append(VERSION).append("\"");
+        if (rideWatch != null) j.append(",\"wake\":{\"on\":").append(rideWatch.enabled()).append(",\"sensor\":").append(rideWatch.hasMotionSensor()).append(",\"off\":").append(CardoAssist.live != null).append("}");
         j.append(",\"spotify\":").append(installed("com.spotify.music"));
         j.append(",\"ytmusic\":").append(installed("com.google.android.apps.youtube.music"));
         MediaController c = pick();
@@ -280,6 +286,17 @@ public class NowPlayingService extends NotificationListenerService implements Lo
         if (!trusted) return LocalServer.Reply.error(403, "this web address is not allowed to control Sled Helper");
 
         if ("/gps".equals(path)) return LocalServer.Reply.json(gpsJson());
+        if ("/ridewatch".equals(path)) {          // the map app's Setup: sleep when parked, wake when moving
+            if (rideWatch == null) return LocalServer.Reply.error(503, "not started");
+            if (q.get("on") != null) rideWatch.setEnabled("1".equals(q.get("on")));
+            return LocalServer.Reply.json("{\"ok\":true,\"on\":" + rideWatch.enabled() + ",\"sensor\":" + rideWatch.hasMotionSensor() + ",\"off\":" + (CardoAssist.live != null) + ",\"last\":\"" + LocalServer.esc(RideWatch.lastEvent) + "\"}");
+        }
+        if ("/sleep".equals(path)) {              // parked: switch the screen off now (or let it time out) and wake it when the sled moves
+            if (rideWatch == null) return LocalServer.Reply.error(503, "not started");
+            rideWatch.setEnabled(true);
+            String how = rideWatch.sleepNow();
+            return LocalServer.Reply.json("{\"ok\":true,\"how\":\"" + how + "\",\"sensor\":" + rideWatch.hasMotionSensor() + "}");
+        }
         if ("/apps".equals(path)) return LocalServer.Reply.json(Apps.json(this));
         if ("/audio".equals(path)) return LocalServer.Reply.json(audioJson());
         if ("/cameras".equals(path)) return LocalServer.Reply.json(camerasJson());

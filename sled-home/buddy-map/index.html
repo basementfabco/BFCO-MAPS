@@ -428,6 +428,9 @@
   /* ---- messages: big targets for gloves ---- */
   #msg { position: relative; }
   #msgbadge { position: absolute; right: 7px; top: 7px; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 11px; background: var(--blaze); color: #111; font-size: 13px; font-weight: 800; line-height: 22px; text-align: center; }
+  #sleepcard { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 33; width: min(520px, calc(100% - 140px)); padding: 16px 18px; border-radius: 14px; background: #101214; border: 2px solid var(--blaze); box-shadow: 0 12px 34px rgba(0,0,0,0.55); display: flex; flex-direction: column; gap: 10px; }
+  #sleepcard[hidden] { display: none; } #sltitle { font-size: 20px; font-weight: 800; } #sltext { font-size: 16px; color: var(--frost); } #slstay { flex: none; height: 60px; min-height: 60px; font-size: 20px; }
+  @media (max-width: 700px) and (orientation: portrait) { #sleepcard { width: calc(100% - 16px); bottom: 90px; } }
   #vehask { position: absolute; inset: 0; z-index: 32; background: rgba(0,0,0,0.7); display: flex; align-items: center; justify-content: center; padding: 14px; }
   #vehask[hidden] { display: none; }
   #vacard { width: min(760px, 100%); max-height: 100%; overflow-y: auto; padding: 20px 22px; border-radius: 16px; background: var(--solid); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px; }
@@ -1210,6 +1213,11 @@ html[data-perf="light"] #setup { background: rgba(4,6,9,0.9) !important; }
       <div class="row"><button id="radiosave" class="btn go">Save to radio</button><button id="radiocancel" class="btn">Cancel</button></div>
     </div>
   </div>
+  <div id="sleepcard" hidden role="alertdialog" aria-live="assertive">
+    <div id="sltitle">Parked: going to sleep</div>
+    <div id="sltext"></div>
+    <button id="slstay" class="btn go">Stay awake</button>
+  </div>
   <div id="vehask" hidden role="dialog" aria-labelledby="vatitle">
     <div id="vacard">
       <div id="vatitle" class="cardbig">What is this screen on today?</div>
@@ -1403,7 +1411,7 @@ html[data-perf="light"] #setup { background: rgba(4,6,9,0.9) !important; }
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '14.3';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '14.4';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 28, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -1474,7 +1482,7 @@ function readAccent() { try { const v = getComputedStyle(document.documentElemen
 readAccent();
 let DEF = {};
 try { DEF = JSON.parse(localStorage.getItem('sled-defaults') || '{}') || {}; } catch (e) {}
-function setDef(key, val) { DEF[key] = val; try { localStorage.setItem('sled-defaults', JSON.stringify(DEF)); } catch (e) {} if (key === 'perf') perfDecide(); }
+function setDef(key, val) { DEF[key] = val; try { localStorage.setItem('sled-defaults', JSON.stringify(DEF)); } catch (e) {} if (key === 'perf') perfDecide(); if (key === 'parkSleep') { rideWatchSynced = ''; rideWatchSync(); } }
 // ---------- How hard this screen can work ----------
 // Sled and car screens (the Carpuride is a 7 inch 1024x600 screen on a budget chip) cannot draw what a new phone can. In Automatic the app
 // looks at the screen, the chip, whether Sled Helper is on it, and how smoothly the map ran last time, and picks "Smoothest" or "Sharpest".
@@ -2787,10 +2795,21 @@ function refreshChrome() {
   document.getElementById('trailcount').textContent = (trails.length ? trails.length + ' trail pieces saved on this screen' + (shut ? ' (' + shut + ' marked closed)' : '') : 'No trails saved yet') + (roads.length ? ' \u00b7 ' + roads.length.toLocaleString() + ' road pieces' : ' \u00b7 no roads saved yet');
 }
 let wantMe = (DEF.startAt === undefined || DEF.startAt === 'me');     // jump to my position the first time it is known
+var lastSceneKey = '', sceneMe = null;
+function sceneKey() {                   // what the map would show, to the nearest dot: you, your heading, and every rider
+  const mpp = 156543 * Math.cos(view.lat * RAD) / Math.pow(2, view.z), here = me(); let k = Math.round(view.z * 4) + ';';
+  if (here) {                           // your spot counts as moved only past two dots (wobble inside that is not redrawn); heading only while moving
+    const moving = speedMph !== null && speedMph > 2;
+    if (!sceneMe || moving || distMi(sceneMe, here) * 1609 / mpp > 2) sceneMe = { lat: here.lat, lon: here.lon };
+    k += sceneMe.lat.toFixed(7) + ',' + sceneMe.lon.toFixed(7) + ':' + (moving && heading !== null ? Math.round(heading / 0.06) : 'n') + ':' + (moving ? 1 : 0) + ':' + (here.src || '');
+  }
+  riders.forEach((r) => { if (r.lat !== null && r.num !== myNum) k += '|' + r.num + ':' + Math.round(r.lat * 111320 / mpp) + ',' + Math.round(r.lon * 80000 / mpp) + ':' + Math.round((r.heard || 0) / 60) + ':' + (r.icon || 0); });
+  return k;
+}
 function dataChanged() {
   noteHeading(); rideNote(); guidePaint();
   const here = me();
-  if (here) addCrumb('me', here.lat, here.lon);
+  if (here) { addCrumb('me', here.lat, here.lon); noteMoving(here); }
   if (here && !areaChecked && welcomed) { areaChecked = true; setTimeout(areaCheck, 2500); }      // once per opening, a moment after the first position
   if (wantMe && here && !demoMode) {     // first fix since opening: go there, zoom in, and keep following
     wantMe = false;
@@ -2798,7 +2817,8 @@ function dataChanged() {
     setFollow(true);
   }
   if (follow && here) { glideTo(here); if (view.z < 11) view.z = 13; }
-  renderList(); schedule();
+  renderList();
+  { const k = sceneKey(); if (k !== lastSceneKey || glide) { lastSceneKey = k; schedule(); } }      // parked, the GPS wobbles a few feet every second: no redraw unless something would move on screen
   if (tabShows('group')) renderGroup(false);
   if (wantGroup && typeof params !== 'undefined') {
     let n = 0; riders.forEach((r) => { if (r.num !== myNum && r.lat !== null) n++; });
@@ -2834,10 +2854,12 @@ function glideTo(here) {               // ease the map centre to a new position 
   const far = distMi({ lat: view.lat, lon: view.lon }, here) * 1609, px = far / (156543 * Math.cos(view.lat * RAD) / Math.pow(2, view.z));
   if (px < 1.5 || px > Math.max(canvas.clientWidth, canvas.clientHeight) || fingers.size) { view.lat = here.lat; view.lon = here.lon; glide = null; return; }
   const from = { lat: view.lat, lon: view.lon }, t0 = performance.now(), mine = glide = { to: here };
+  const gap = Math.min(120, Math.max(0, 1000 / (px / 0.95 * 1.5)));      // about two thirds of a dot per frame: smooth to the eye, far fewer redraws when the map barely moves
   const step = (now) => {
     if (glide !== mine || !follow) return;
     const t = Math.min(1, (now - t0) / 950); view.lat = from.lat + (here.lat - from.lat) * t; view.lon = from.lon + (here.lon - from.lon) * t; schedule();
-    if (t < 1) requestAnimationFrame(step); else glide = null;
+    if (t >= 1) { glide = null; return; }
+    if (gap > 20 && !fingers.size) setTimeout(() => requestAnimationFrame(step), gap - 16); else requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
 }
@@ -3084,6 +3106,7 @@ const DEFAULT_ROWS = [
   { g: 'home', key: 'open',       name: 'When the screen starts, open',  detail: 'Skip the home screen and go straight to one part.', start: 'home', opts: () => [['home', 'Home screen'], ['maps', 'Map'], ['music', 'Music'], ['cardo', 'Cardo']] },
   { g: 'dash', key: 'dialTop',  name: 'Speed dial goes up to', detail: 'Auto uses 100 mph and switches to 160 once you pass 95.', start: 'auto', opts: () => [['auto', 'Auto'], [100, '100 mph'], [160, '160 mph']] },
   { g: 'home', key: 'awake',    name: 'Keep the screen awake', detail: 'Stops this screen dimming or locking while the app is open.', start: true, opts: () => YESNO },
+  { g: 'home', key: 'parkSleep', name: 'Sleep when parked, wake when moving', detail: () => 'After you have been stopped and nobody has touched the screen for this long, it goes to sleep to save battery. ' + (rideWatchSynced === '1' ? 'Sled Helper wakes it and opens the map as soon as the sled moves.' : 'Install Sled Helper on this tablet and it also wakes the screen and opens the map as soon as the sled moves. Without it, wake the screen yourself.'), start: 5, opts: () => [['Off', 0], ['2 min', 2], ['5 min', 5], ['10 min', 10], ['20 min', 20]] },
   { g: 'home', key: 'dim',        name: 'Night dim at start',            detail: 'Darkens the home screen for night riding.',        start: 0,      opts: () => [[0, 'Off'], [1, 'Dim 1'], [2, 'Dim 2']] }
 ];
 const LOOKS = [
@@ -3155,7 +3178,7 @@ function layBars() {
   if (row.length) { const edge = 6, gap = 4, wide = (W - edge * 2 - gap * (row.length - 1)) / row.length;
     row.forEach((b, k) => { b.style.position = 'fixed'; b.style.left = Math.round(edge + k * (wide + gap)) + 'px'; b.style.bottom = 'max(8px, env(safe-area-inset-bottom))'; b.style.width = Math.round(wide) + 'px'; b.style.height = '60px'; b.style.zIndex = '5'; b.classList.add('inrow'); b.classList.toggle('tight', wide < 50); }); }
   // the Carpuride puts its own round side-panel button over the bottom right corner: on a sled screen the tools bar stops short of it
-  const sysGap = !row.length && place !== 'left' && /sled screen,|sled screen$|Sled Helper/.test(PERF.why) ? 84 : 0;      // only the Carpuride itself (by name, or with Sled Helper on it), not every small tablet
+  const sysGap = !row.length && place !== 'left' && (/sled screen,|sled screen$/.test(PERF.why) || (PERF.helper && Math.min(screen.width, screen.height) <= 480)) ? 84 : 0;      // the Carpuride's 683x400 page; not a tablet like the RT11      // only the Carpuride itself (by name, or with Sled Helper on it), not every small tablet
   if (skin) { const room = H - 22 - (row.length ? 78 : 8) - (place === 'left' ? 72 : 0) - sysGap, tall = Math.max(38, Math.min(upright ? 48 : 58, Math.floor(room / Math.max(1, col.length)) - 8)); for (const b of col) { b.style.height = tall + 'px'; b.classList.toggle('tight', tall < 46); } }
   document.documentElement.toggleAttribute('data-nobar', skin && !row.length); document.documentElement.toggleAttribute('data-botrow', !!row.length);
   // the rider strip along the top must stop short of whatever buttons sit in the top right corner (on small screens there can be two columns)
@@ -4869,7 +4892,7 @@ function showMessage(from, name, str, quiet) {
   if (quiet) { msgPaintLog(); return; }
   if (DEF.speak !== false) speak(name + ' says: ' + str);
   if (msgEl('msgbox').hidden) { msgUnread++; msgPaintBadge(); } else msgPaintLog();
-  msgBubbles.set(from, { text: str, name, t: now }); msgSurface(); schedule(); renderList();
+  msgBubbles.set(from, { text: str, name, t: now }); lastActive = Date.now(); msgSurface(); schedule(); renderList();
   msgBeep();
 }
 // ---------- A new message pops up on that rider's icon, and stays until you open Messages or two minutes pass ----------
@@ -4979,7 +5002,7 @@ paintShareGps();
 // A separate, optional path. It talks to the BFCO ride service over the internet and does nothing until a
 // ride code is joined. Radio riders and phone riders end up on the same map.
 const RIDE_URL = new URL('/api/ride', location.origin).href;      // the ride service lives on the same site as the app
-const RIDE_EVERY_MS = 15000;
+const RIDE_EVERY_MS = 15000; var rideSkip = false;
 function rideUrl() { let u = RIDE_URL; try { const t = localStorage.getItem('buddy-rideurl'); if (t && /^http:\/\/(localhost|127\.0\.0\.1):\d+\//.test(t)) u = t; } catch (e) {} return u; }     // the override is for testing on this device only
 function rideCfgSave() { try { localStorage.setItem('buddy-ride', JSON.stringify(rideCfg)); } catch (e) {} }
 function rideNum(id) { let h = 0; for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0; return 0x100000000 + h; }     // above every radio number, so they never clash
@@ -5044,7 +5067,7 @@ function rideApply(out) {
   });
   rideFirst = false; rideCfgSave(); dataChanged();
 }
-function rideStart() { clearInterval(rideTimer); if (!rideOn()) return; rideState = 'wait'; rideFirst = true; if (!watchOnly) startGps(true); rideTimer = setInterval(() => { if (document.visibilityState !== 'hidden') rideTick(); }, RIDE_EVERY_MS); rideTick(); }
+function rideStart() { clearInterval(rideTimer); if (!rideOn()) return; rideState = 'wait'; rideFirst = true; if (!watchOnly) startGps(true); rideTimer = setInterval(() => { if (document.visibilityState === 'hidden') return; if (Date.now() - lastActive > 120000 && (rideSkip = !rideSkip)) return; rideTick(); }, RIDE_EVERY_MS); rideTick(); }      // parked two minutes: every 30 s instead of 15
 function rideLeave(tell) {
   if (rideOn() && tell) rideTick({ leave: true });
   clearInterval(rideTimer); rideNums.forEach((n) => riders.delete(n)); rideNums.clear();
@@ -6435,6 +6458,49 @@ document.getElementById('meicon').addEventListener('click', () => {
   box.hidden = false; box.scrollIntoView({ block: 'nearest' });
 });
 
+
+
+// ---------- Sleep when parked, wake when moving ----------
+// Parked = going under 3 mph, no touch, no new message, for the time picked in Setup. Then a 15 second countdown you can cancel,
+// then the screen is let go: Sled Helper switches it off and watches the tablet's motion sensor (it costs almost nothing) and the
+// GPS, and switches it back on with the map open when the sled moves. Without Sled Helper the app just stops holding the screen on,
+// so Android's own screen timeout turns it off.
+var lastActive = Date.now(), parkSpot = null, sleepLeft = 0, sleepTick = null, sleptAt = 0;      // var: positions can arrive while the page is still starting
+function noteActive() { lastActive = Date.now(); if (sleepLeft) sleepCancel(); if (sleptAt) { sleptAt = 0; awakeApply(); } }      // touched after letting go: hold the screen on again
+['pointerdown', 'keydown', 'wheel'].forEach((ev) => document.addEventListener(ev, noteActive, true));
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { lastActive = Date.now(); parkSpot = null; if (sleptAt) { sleptAt = 0; awakeApply(); } } });
+function noteMoving(here) {             // called on each new position: any real movement keeps the screen awake
+  if (!here) return;
+  if (speedMph !== null && speedMph >= 3 && Date.now() / 1000 - speedAt < 20) { lastActive = Date.now(); parkSpot = { lat: here.lat, lon: here.lon }; return; }
+  if (!parkSpot || distMi(parkSpot, here) * 1609 > 40) { if (parkSpot) lastActive = Date.now(); parkSpot = { lat: here.lat, lon: here.lon }; }      // drifted 40 m: it is moving, not GPS wobble
+}
+function sleepMins() { const v = DEF.parkSleep === undefined ? 5 : +DEF.parkSleep; return isFinite(v) ? v : 5; }
+function sleepBusy() {                  // never in the middle of something
+  return !setupEl.hidden || !wpBox.hidden || !document.getElementById('msgbox').hidden || !document.getElementById('welcome').hidden || !homebarEl.hidden
+    || !document.getElementById('vehask').hidden || routePick || (window.SledTour && SledTour.active()) || document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName);
+}
+function sleepWatch() {
+  if (!sleepMins() || sleepLeft || document.visibilityState !== 'visible' || watchOnly || demoMode || !welcomed) return;
+  if (Date.now() - lastActive < sleepMins() * 60000 || sleepBusy()) return;
+  sleepLeft = 15; const card = document.getElementById('sleepcard'); card.hidden = false;
+  const paint = () => { document.getElementById('sltext').textContent = 'The screen goes to sleep in ' + sleepLeft + ' s to save battery. ' + (rideWatchSynced === '1' ? 'It wakes up with the map as soon as you ride off.' : 'Tap it to wake it up again.'); };
+  paint(); sleepTick = setInterval(() => { if (--sleepLeft <= 0) { sleepCancel(true); sleepNow(); } else paint(); }, 1000);
+}
+function sleepCancel(quiet) { clearInterval(sleepTick); sleepLeft = 0; document.getElementById('sleepcard').hidden = true; if (!quiet) lastActive = Date.now(); }
+async function sleepNow() {
+  sleptAt = Date.now(); saveCrumbs();
+  if (wakeLockNow) { try { wakeLockNow.release(); } catch (e) {} wakeLockNow = null; }      // stop holding the screen on
+  try { const r = await (await fetch('http://127.0.0.1:8765/sleep?mins=' + sleepMins(), { cache: 'no-store' })).json(); if (r && r.ok) return; } catch (e) {}
+  // no Sled Helper: the screen goes off at Android's own screen timeout
+}
+document.getElementById('slstay').addEventListener('click', () => sleepCancel());
+var rideWatchSynced = '';
+async function rideWatchSync() {        // tell Sled Helper (if it is on this tablet) whether to wake the screen when the sled moves
+  const want = sleepMins() ? '1' : '0'; if (rideWatchSynced === want) return;
+  try { const r = await (await fetch('http://127.0.0.1:8765/ridewatch?on=' + want, { cache: 'no-store' })).json(); if (r && r.ok) { rideWatchSynced = want; if (!PERF.helper) { PERF.helper = true; perfDecide(); } } } catch (e) {}
+}
+setTimeout(rideWatchSync, 3000); setInterval(rideWatchSync, 120000);
+setInterval(sleepWatch, 10000);
 
 // ---------- Which vehicle is this screen on today? Asked when the map opens; the answer is remembered ----------
 // The same screen can ride on a sled one day and in the truck the next. The answer sets the icon your buddies see

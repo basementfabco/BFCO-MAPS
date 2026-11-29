@@ -8,8 +8,8 @@ android {
         applicationId 'co.basementfab.sledhelper'
         minSdk 26
         targetSdk 34
-        versionCode 10
-        versionName '1.9'
+        versionCode 11
+        versionName '2.0'
     }
     // The signing key is NOT kept with the project. The build gets it from the private
     // SIGNING_KEY secret (see .github/workflows/build.yml). Only builds signed with that key

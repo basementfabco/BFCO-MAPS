@@ -111,7 +111,7 @@ public class MainActivity extends Activity {
         }));
 
         // ----- One tap to Cardo's Quick Access -----
-        col.addView(label("Step 5 (optional): One tap to Cardo's Quick Access", 22, white));
+        col.addView(label("Step 5 (optional): Cardo's Quick Access, and switching the screen off when parked", 22, white));
         col.addView(label("Lets the Intercom controls button in Sled Home open Cardo Connect and press Quick Access for you. Tap the button, find \"Sled Helper: Cardo quick access\" in the list (it may be under Installed apps or Downloaded apps), and switch it on. It only works inside Cardo Connect.", 16, grey));
         assistStatus = label("", 18, grey);
         col.addView(assistStatus);
@@ -121,6 +121,12 @@ public class MainActivity extends Activity {
                 catch (Exception e) { startActivity(new Intent(Settings.ACTION_SETTINGS)); }
             }
         }));
+
+        // ----- Sleep when parked, wake when moving -----
+        col.addView(label("Step 6 (optional): Sleep when parked, wake when moving", 22, white));
+        col.addView(label("Saves battery on a tablet. When you have been parked a while (set in the map's Setup, under Home), the screen goes to sleep. As soon as the sled moves off, Sled Helper switches it back on with the map showing. It uses the tablet's own low-power motion sensor, not the GPS, while parked. For the screen to switch off straight away, also switch on \"Sled Helper: Cardo button and screen sleep\" in accessibility settings (Step 5); without it the screen goes off at Android's own screen timeout. If the tablet has a PIN, the map shows over the lock screen; a tablet kept on the sled is simplest with no PIN.", 16, grey));
+        wakeStatus = label("", 18, grey);
+        col.addView(wakeStatus);
 
         // ----- This screen's GPS -----
         col.addView(label("Step 3: Share this screen's GPS with Sled Home", 22, white));
@@ -158,6 +164,7 @@ public class MainActivity extends Activity {
     private LinearLayout overlayList;
     private TextView gpsStatus;
     private TextView assistStatus;
+    private TextView wakeStatus;
 
     /** Lists the apps that may draw over other apps, most likely culprits first. */
     private void showOverlayApps() {
@@ -214,6 +221,9 @@ public class MainActivity extends Activity {
         else { assistStatus.setText("Cardo quick access: OFF."); assistStatus.setTextColor(0xFFA9B4C0); }
         boolean on = accessOn();
         NowPlayingService svc = NowPlayingService.live;
+        if (svc == null || svc.rideWatch == null) { wakeStatus.setText("Sleep and wake: waiting for Step 1."); wakeStatus.setTextColor(0xFFA9B4C0); }
+        else if (!svc.rideWatch.enabled()) { wakeStatus.setText("Sleep and wake: OFF. Switch it on in the map: Setup, Home, Sleep when parked."); wakeStatus.setTextColor(0xFFA9B4C0); }
+        else { wakeStatus.setText("Sleep and wake: ON" + (svc.rideWatch.hasMotionSensor() ? "" : " (this tablet has no motion sensor, so it uses the shake sensor)") + (CardoAssist.live != null ? ". Screen switches off straight away." : ". Screen goes off at Android's screen timeout.") + (RideWatch.lastEvent.length() > 0 ? " Last: " + RideWatch.lastEvent + "." : "")); wakeStatus.setTextColor(0xFF5BE49B); }
         if (!on) {
             status.setText("Status: OFF. Do Step 1.");
             status.setTextColor(0xFFFF8E7A);
