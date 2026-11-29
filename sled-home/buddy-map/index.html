@@ -526,6 +526,8 @@
   .iconhead { grid-column: 1 / -1; font-size: 15px; font-weight: 600; color: var(--frost); padding: 6px 2px 0; }
   .iconpick button.veh { grid-column: span 2; height: 96px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; font-size: 13px; font-weight: 600; padding: 2px; } .iconpick button.veh span { line-height: 1.1; }
   .badge.veh { background: none !important; border: 0 !important; box-shadow: none !important; overflow: visible; }
+  .groupin { flex-wrap: nowrap; align-items: stretch; } .groupin .ridein { flex: 1 1 0; min-width: 0; text-transform: uppercase; } .groupin .ridein::placeholder { text-transform: none; } .groupin .gnum { flex: 0 0 132px; text-align: center; letter-spacing: 0.08em; font-variant-numeric: tabular-nums; } .groupin .btn { flex: 0 0 auto; }
+  @media (max-width: 700px), (orientation: portrait) { .groupin { flex-wrap: wrap; } .groupin .gnum { flex: 0 0 110px; } .groupin .btn { flex: 1 1 100%; } }
   /* the look picker */
   #lookpick { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
   .lookcard { display: flex; align-items: center; gap: 14px; min-height: 92px; padding: 10px 14px 10px 10px; text-align: left; border-radius: min(var(--rad), 18px); background: var(--surface); border: 1px solid var(--line); color: var(--snow); }
@@ -738,9 +740,9 @@
       <div id="regionpick"></div>
       <div class="stitle2">Your name, as riders will see it</div>
       <input class="ridein" id="radioname" type="text" maxlength="30" placeholder="Your name" autocomplete="off" aria-label="Your name">
-      <div class="stitle2">Group code (optional)</div>
-      <input class="ridein" id="radiogroup" type="text" maxlength="24" placeholder="Leave empty to keep the radio's channel" autocomplete="off" autocapitalize="characters" aria-label="Group code">
-      <div class="small">Everyone in your group types the same group code into their own radio's setup. It replaces the radio's main channel, so only radios with that code see each other.</div>
+      <div class="stitle2">Group name and number (optional)</div>
+      <div class="row groupin"><input class="ridein" id="radiogroup" type="text" maxlength="16" placeholder="Group name (empty keeps the radio's channel)" autocomplete="off" autocapitalize="characters" aria-label="Group name"><input class="ridein gnum" id="radiogroupnum" type="text" inputmode="numeric" maxlength="5" placeholder="Number" autocomplete="off" aria-label="Group number, 5 digits"><button id="radiogroupnew" class="btn">New number</button></div>
+      <div class="small">Starting a group: type a name and tap New number. Joining one: type its name and its 5-digit number. Every rider enters the same name and number in their own radio's setup. It replaces the radio's main channel, so only radios with both see each other.</div>
       <div class="row"><button id="radiosave" class="btn go">Save to radio</button><button id="radiocancel" class="btn">Cancel</button></div>
     </div>
   </div>
@@ -782,12 +784,12 @@
           <div class="row"><button id="usegps" class="btn">Use this screen's GPS</button><button id="sharegps" class="btn"></button></div>
           <p>Riders appear by themselves once their radios are on the same channel. No cell signal needed.</p>
           <h2>Phone group</h2>
-          <p>For riders with a phone but no radio. Everyone with the same ride code sees each other. Needs cell signal or Wi-Fi.</p>
-          <div class="card"><div class="cardbig" id="ridehead">Not in a phone group</div><div class="small" id="ridesub">Enter your name and a ride code, then Join.</div></div>
+          <p>For riders with a phone but no radio. Pick a group name and tap Start a new group: the app adds a 5-digit number to it. Riders need both the name and the number to join, so nobody lands in your group by guessing the name. Needs cell signal or Wi-Fi.</p>
+          <div class="card"><div class="cardbig" id="ridehead">Not in a phone group</div><div class="small" id="ridesub">Type your name and a group name, then Start a new group.</div></div>
           <input class="ridein" id="ridename" type="text" maxlength="24" placeholder="Your name" autocomplete="off" aria-label="Your name">
-          <input class="ridein" id="ridecode" type="text" maxlength="24" placeholder="Ride code, 6 or more letters" autocomplete="off" autocapitalize="characters" aria-label="Ride code">
-          <div class="row"><button id="ridejoin" class="btn go">Join</button><button id="ridenew" class="btn">Make a new code</button><button id="rideinvite" class="btn" hidden>Invite a rider</button><button id="rideleave" class="btn warn" hidden>Leave the phone group</button></div>
-          <p class="small">Keep the app open with the screen on. Your name, position, messages and pins pass through the BFCO ride service, and are deleted within a day. Share the code only with your group.</p>
+          <div class="row groupin"><input class="ridein" id="ridecode" type="text" maxlength="16" placeholder="Group name" autocomplete="off" autocapitalize="characters" aria-label="Group name"><input class="ridein gnum" id="ridenum" type="text" inputmode="numeric" maxlength="5" placeholder="Number" autocomplete="off" aria-label="Group number, 5 digits"></div>
+          <div class="row"><button id="ridenew" class="btn go">Start a new group</button><button id="ridejoin" class="btn">Join a group</button><button id="rideinvite" class="btn" hidden>Invite a rider</button><button id="rideleave" class="btn warn" hidden>Leave the phone group</button></div>
+          <p class="small">Keep the app open with the screen on. Your name, position, messages and pins pass through the BFCO ride service, and are deleted within a day. Share the name and number only with your group.</p>
         </section>
         <section class="pane" data-pane="group" hidden>
           <h2>Riders: names and colors</h2>
@@ -882,7 +884,7 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '8.7';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '8.8';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 28, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -1734,7 +1736,7 @@ function renderList() {
     const w = document.createElement('span'); w.className = 'who';
     const n = document.createElement('div'); n.className = 'name';
     n.textContent = linkState === 'live' || demoMode ? 'Listening for riders. They appear here as their radios report in.'
-      : (rideOn() ? 'In phone group ' + rideCfg.code + '. Waiting for the others to join.' : 'No radio connected. Tap here to set up your radio and group.');
+      : (rideOn() ? 'In phone group ' + groupLabel(rideCfg.code) + '. Waiting for the others to join.' : 'No radio connected. Tap here to set up your radio and group.');
     w.appendChild(n); e.appendChild(w);
     e.addEventListener('click', () => openSetup(linkState === 'live' ? 'group' : 'radio'));
     listEl.appendChild(e);
@@ -3364,12 +3366,12 @@ function rideNum(id) { let h = 0; for (let i = 0; i < id.length; i++) h = (h * 3
 function rideSend(ev) { if (!rideOn()) return; rideQueue.push(ev); if (rideQueue.length > 40) rideQueue.shift(); setTimeout(rideTick, 250); }
 function ridePaint() {
   const on = rideOn(), el = (id) => document.getElementById(id);
-  el('ridehead').textContent = on ? 'Phone group ' + rideCfg.code : 'Not in a phone group'; el('rideinvite').hidden = !on;
-  el('ridesub').textContent = !on ? 'Enter your name and a ride code, then Join.'
-    : rideState === 'ok' ? (rideNums.size ? rideNums.size + ' other rider' + (rideNums.size === 1 ? '' : 's') + ' in the group by phone.' : 'Connected. Nobody else has joined by phone yet. Give them the code ' + rideCfg.code + '.')
+  el('ridehead').textContent = on ? 'Phone group ' + groupLabel(rideCfg.code) : 'Not in a phone group'; el('rideinvite').hidden = !on;
+  el('ridesub').textContent = !on ? 'Starting one: your name and a group name, then Start a new group. Joining one: also type its number, then Join a group.'
+    : rideState === 'ok' ? (rideNums.size ? rideNums.size + ' other rider' + (rideNums.size === 1 ? '' : 's') + ' in the group by phone.' : 'Connected. Nobody else has joined by phone yet. Give them the name and number, or tap Invite a rider.')
     : rideState === 'bad' ? 'No signal right now. It keeps trying by itself.' : 'Connecting...';
   el('rideleave').hidden = !on; el('ridejoin').textContent = on ? 'Change' : 'Join';
-  if (document.activeElement !== el('ridecode')) el('ridecode').value = rideCfg.code;
+  if (on && document.activeElement !== el('ridecode') && document.activeElement !== el('ridenum')) { const gp = groupParts(rideCfg.code); el('ridecode').value = gp.name; el('ridenum').value = gp.num; }
   if (document.activeElement !== el('ridename')) el('ridename').value = rideCfg.name;
 }
 async function rideTick(extra) {
@@ -3427,18 +3429,30 @@ function rideLeave(tell) {
   clearInterval(rideTimer); rideNums.forEach((n) => riders.delete(n)); rideNums.clear();
   rideCfg.code = ''; rideCfg.since = ''; rideState = 'off'; rideQueue = []; rideCfgSave(); ridePaint(); dataChanged();
 }
-document.getElementById('ridejoin').addEventListener('click', () => {
-  const code = document.getElementById('ridecode').value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 24), name = document.getElementById('ridename').value.trim().slice(0, 24);
-  if (!name) { setStatus('Type your name first, so the others know who you are.', 'bad'); return; }
-  if (code.length < 6) { setStatus('The ride code needs at least 6 letters or numbers.', 'bad'); return; }
+// A group is a name you choose plus a 5-digit number the app adds, like "SMOKESTREET #48213". Both are needed to join.
+function groupParts(code) { const m = /^(.*[A-Z].*?)(\d{5})$/.exec(code || ''); return m ? { name: m[1], num: m[2] } : { name: code || '', num: '' }; }
+function groupLabel(code) { const gp = groupParts(code); return gp.num ? gp.name + ' #' + gp.num : gp.name; }
+function groupName(v) { return ('' + v).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16); }
+function groupNumber() { const a = crypto.getRandomValues(new Uint32Array(1))[0]; return '' + (10000 + a % 90000); }
+function groupFrom(nameId, numId, fresh) {       // reads the two boxes; returns the full code or '' after telling the rider what is missing
+  const gname = groupName(document.getElementById(nameId).value); let num = document.getElementById(numId).value.replace(/\D/g, '').slice(0, 5);
+  if (gname.length < 3 || !/[A-Z]/.test(gname)) { setStatus('Type a group name first: 3 or more letters.', 'bad'); document.getElementById(nameId).focus(); return ''; }
+  if (fresh) { num = groupNumber(); document.getElementById(numId).value = num; }
+  else if (num.length !== 5) { setStatus('Type the group\'s 5-digit number too. Ask whoever started the group, or tap Start a new group to make your own.', 'bad'); document.getElementById(numId).focus(); return ''; }
+  document.getElementById(nameId).value = gname;
+  return gname + num;
+}
+function rideJoinNow(fresh) {
+  const name = document.getElementById('ridename').value.trim().slice(0, 24);
+  if (!name) { setStatus('Type your name first, so the others know who you are.', 'bad'); document.getElementById('ridename').focus(); return; }
+  const code = groupFrom('ridecode', 'ridenum', fresh); if (!code) return;
   if (rideOn() && code !== rideCfg.code) rideLeave(true);
   rideCfg.code = code; rideCfg.name = name; rideCfg.since = rideCfg.since || ''; rideCfgSave(); ridePaint(); rideStart();
-  setStatus('Joined phone group ' + code + '. Share that code with your riders.', 'ok');
-});
-document.getElementById('ridenew').addEventListener('click', () => {
-  const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';      // no look-alikes (0/O, 1/I)
-  document.getElementById('ridecode').value = Array.from(crypto.getRandomValues(new Uint8Array(7)), (b) => abc[b % abc.length]).join('');
-});
+  setStatus(fresh ? 'Group ' + groupLabel(code) + ' started. Riders need the name and the number ' + groupParts(code).num + ', or tap Invite a rider.' : 'Joined phone group ' + groupLabel(code) + '.', 'ok');
+}
+document.getElementById('ridejoin').addEventListener('click', () => rideJoinNow(false));
+document.getElementById('ridenew').addEventListener('click', () => rideJoinNow(true));
+document.getElementById('radiogroupnew').addEventListener('click', () => { if (groupFrom('radiogroup', 'radiogroupnum', true)) setStatus('Number added. Give riders the name and this number, then tap Save to radio.', 'ok'); });
 document.getElementById('rideleave').addEventListener('click', () => { rideLeave(true); setStatus('Left the phone group.', ''); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && rideOn()) rideTick(); });
 // ---------- A square code (QR) a phone camera can read, drawn here with no outside help so it works with no signal ----------
@@ -3521,7 +3535,7 @@ function openInvite() {
   if (!rideOn()) { openSetup('phone'); setStatus('Join or make a phone group first, then invite riders to it.', ''); return; }
   closeSetup(); closeMenu();
   const box = document.getElementById('invbox'); box.hidden = false;
-  document.getElementById('invcode').textContent = 'Ride code ' + rideCfg.code + '. They need cell signal or Wi-Fi.';
+  document.getElementById('invcode').textContent = 'Group ' + groupLabel(rideCfg.code) + '. They need cell signal or Wi-Fi.';
   const side = Math.min(box.clientWidth - 40, box.clientHeight - 40, 460);
   if (!qrDraw(document.getElementById('invqr'), joinLink(), side * (window.devicePixelRatio > 1 ? 2 : 1))) setStatus('That ride code is too long for a square code. Send the link instead.', 'bad');
   try { keepAwake(); } catch (e) {}
@@ -3541,8 +3555,8 @@ function joinFromLink() {
   let code = ''; try { code = (params.get('join') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 24); } catch (e) {}
   if (code.length < 6) return;
   try { history.replaceState(null, '', location.pathname); } catch (e) {}       // so a refresh does not ask again
-  if (rideOn() && rideCfg.code === code) { setStatus('You are already in ride group ' + code + '.', 'ok'); return; }
-  document.getElementById('joininfo').textContent = 'You were invited to ride group ' + code + '. Everyone in it shows on the map, with messages and pins. It needs cell signal or Wi-Fi, and this page has to stay open with the screen on.' + (rideOn() ? ' You will leave group ' + rideCfg.code + '.' : '');
+  if (rideOn() && rideCfg.code === code) { setStatus('You are already in ride group ' + groupLabel(code) + '.', 'ok'); return; }
+  document.getElementById('joininfo').textContent = 'You were invited to ride group ' + groupLabel(code) + '. Everyone in it shows on the map, with messages and pins. It needs cell signal or Wi-Fi, and this page has to stay open with the screen on.' + (rideOn() ? ' You will leave group ' + groupLabel(rideCfg.code) + '.' : '');
   document.getElementById('joinname').value = rideCfg.name || '';
   const box = document.getElementById('joinbox'); box.hidden = false; box.dataset.code = code;
 }
@@ -3557,7 +3571,7 @@ document.getElementById('joingo').addEventListener('click', () => {
   if (rideOn() && code !== rideCfg.code) rideLeave(true);
   rideCfg.code = code; rideCfg.name = name; rideCfg.since = ''; rideCfgSave(); ridePaint(); rideStart();
   wantMe = true; setFollow(true); schedule();
-  setStatus('You are in ride group ' + code + '. Keep this page open so the others can see you.', 'ok');
+  setStatus('You are in ride group ' + groupLabel(code) + '. Keep this page open so the others can see you.', 'ok');
 });
 document.getElementById('mnleave').addEventListener('click', () => { closeMenu(); if (!confirm('Leave the ride? The others will stop seeing you.')) return; rideLeave(true); setStatus('You left the ride. Open the invite link again to rejoin.', ''); });
 document.getElementById('mnfull').addEventListener('click', () => { closeMenu(); setGuest(false); setStatus('Full app is on. Setup is under Menu.', 'ok'); });
@@ -3719,7 +3733,7 @@ function openRadioSetup(auto) {
   REGIONS.forEach(([code, name]) => { const b = document.createElement('button'); b.textContent = name; b.classList.toggle('on', code === regionPicked); b.addEventListener('click', () => { regionPicked = code; [...box.children].forEach((c) => c.classList.toggle('on', c === b)); }); box.appendChild(b); });
   if (regionPicked && !REGIONS.some((r) => r[0] === regionPicked)) { const b = document.createElement('button'); b.textContent = 'Keep: ' + regionName(regionPicked); b.className = 'on'; box.prepend(b); }
   el('radioname').value = (mine && mine.name && !/^Meshtastic /i.test(mine.name) ? mine.name : '') || rideCfg.name || '';
-  el('radiogroup').value = '';
+  el('radiogroup').value = ''; el('radiogroupnum').value = '';
   closeSetup(); el('radiobox').hidden = false;
 }
 function pbWithout(bytes, fieldNo) {    // a copy of a settings page with one field taken out, everything else untouched
@@ -3747,9 +3761,10 @@ async function saveRadioSetup() {
   const el = (id) => document.getElementById(id);
   if (linkState !== 'live' || !chTo || myNum === null || radioCfg.lora === null) { setStatus('The radio is not connected. Connect it, then try again.', 'bad'); return; }
   if (!regionPicked) { setStatus('Pick where you are riding first.', 'bad'); return; }
-  const name = el('radioname').value.trim().slice(0, 30), code = el('radiogroup').value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 24);
-  if (code && code.length < 6) { setStatus('The group code needs at least 6 letters or numbers, or leave it empty.', 'bad'); return; }
-  if (code && !confirm('Set this radio to group code ' + code + '? It replaces the radio\'s main channel. Every rider in your group must enter the same code on their own radio.')) return;
+  const name = el('radioname').value.trim().slice(0, 30);
+  let code = '';
+  if (el('radiogroup').value.trim()) { code = groupFrom('radiogroup', 'radiogroupnum', false); if (!code) return; }
+  if (code && !confirm('Set this radio to group ' + groupLabel(code) + '? It replaces the radio\'s main channel. Every rider in your group must enter the same name and number on their own radio.')) return;
   const steps = [pbw.v(64, 1)];                                                        // begin: apply everything together
   if (name) steps.push(pbw.bytes(32, [...pbw.bytes(2, [...new TextEncoder().encode(name)]), ...pbw.bytes(3, [...new TextEncoder().encode(shortNameOf(name))])]));     // set_owner
   if (code) steps.push(pbw.bytes(33, await groupChannel(code)));                       // set_channel
@@ -3941,7 +3956,7 @@ function dashPaint() {
   const mine = myNum !== null ? riders.get(myNum) : null, altM = mine && mine.alt ? mine.alt : (phonePos && typeof phonePos.alt === 'number' ? phonePos.alt : null);
   el('dalt').textContent = altM === null ? '--' : Math.round(altM * 3.28084).toLocaleString() + ' ft';
   el('dclock').textContent = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-  el('dlink').textContent = linkState === 'live' ? 'radio connected' : (rideOn() && rideState === 'ok' ? 'phone group ' + rideCfg.code : (linkState === 'wait' ? 'radio connecting' : 'no radio'));
+  el('dlink').textContent = linkState === 'live' ? 'radio connected' : (rideOn() && rideState === 'ok' ? 'phone group ' + groupLabel(rideCfg.code) : (linkState === 'wait' ? 'radio connecting' : 'no radio'));
   el('dlink').style.color = linkState === 'live' || (rideOn() && rideState === 'ok') ? 'var(--ok)' : 'var(--warn)';
   const g = guide ? guideTarget() : null;
   el('dguide').hidden = !g;
