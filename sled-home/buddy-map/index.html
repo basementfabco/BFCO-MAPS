@@ -1171,7 +1171,7 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '13.2';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '13.3';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 28, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -1878,7 +1878,7 @@ function schedule() { if (!pending) { pending = true; requestAnimationFrame(() =
 const GL_SRC = ['https://cdn.jsdelivr.net/npm/maplibre-gl@5/dist/maplibre-gl', 'https://unpkg.com/maplibre-gl@5/dist/maplibre-gl'];
 function glStop(why) {
   if (GL.map) { try { GL.map.remove(); } catch (e) {} }
-  GL.on = false; GL.map = null; GL.layer = null; GL.last = null; GL.trailsKey = ''; GL.ids = null; GL.hills = null; GL.cut = 0; GL.healthy = undefined; GL.bad = 0;
+  GL.on = false; GL.map = null; GL.layer = null; GL.last = null; GL.trailsKey = ''; GL.ids = null; GL.hills = null; GL.cut = 0; GL.healthy = undefined; GL.bad = 0; glRouteKey = glCrumbKey = ''; glRouteAt = glCrumbAt = 0;
   document.getElementById('glmap').hidden = true; canvas.style.background = ''; canvas.style.pointerEvents = '';
   if (why) setStatus(why, 'bad'); schedule();
 }
@@ -1937,6 +1937,7 @@ function glWatch(map) {
     if (++slowRuns < 2) return; slowRuns = 0;
     if ((GL.pr || 2) > 1.01) { GL.cut = Math.max(1, (GL.pr || 2) - 0.5); glDetail(); }                                        // first: draw less finely
     else if (GL.hills) { setDef('gl3d', false); setStatus('3D hills were too slow on this screen, so they are switched off. The map itself stays on the new engine.', ''); if (!glassEl.hidden) paintGlass(); schedule(); }      // still slow: the hills go
+    else if (map.getPitch() > 46 && (GL.pitchCap || 62) > 45) { GL.pitchCap = 45; schedule(); }      // still slow and leaned: a lower lean shows far less map toward the horizon
   });
 }
 function glBigger(v, k) {               // a style's lettering size, a notch up
@@ -2019,6 +2020,52 @@ function glBase() {                     // show the map type picked in the app i
   glLook(mode !== 'vector');
   try { map.setMaxZoom(Math.max(15, maxZof(layer))); } catch (e) {}
 }
+// The route you are being guided along, and everyone's breadcrumbs, handed to the engine as lines it draws itself.
+// They are refreshed only when they change (the route about once a second while moving), not worked out again every frame.
+let glRouteAt = 0, glRouteKey = '', glCrumbAt = 0, glCrumbKey = '';
+function glLineLayers() {
+  const map = GL.map; if (map.getSource('bf-route')) return;
+  const empty = { type: 'FeatureCollection', features: [] }, w = (a, b, c) => ['interpolate', ['linear'], ['zoom'], 8, a, 13, b, 17, c];
+  map.addSource('bf-crumbs', { type: 'geojson', data: empty, tolerance: 0.6 }); map.addSource('bf-route', { type: 'geojson', data: empty, tolerance: 0.4 });
+  map.addLayer({ id: 'bf-crumb-edge', type: 'line', source: 'bf-crumbs', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': 'rgba(7,10,15,0.5)', 'line-width': w(4, 6, 8) } });
+  map.addLayer({ id: 'bf-crumb-live', type: 'line', source: 'bf-crumbs', filter: ['==', ['get', 'shared'], 0], layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': ['get', 'col'], 'line-width': w(3, 4.5, 6), 'line-dasharray': [0.2, 2] } });
+  map.addLayer({ id: 'bf-crumb-sent', type: 'line', source: 'bf-crumbs', filter: ['==', ['get', 'shared'], 1], layout: { 'line-join': 'round' }, paint: { 'line-color': ['get', 'col'], 'line-width': w(3, 4.5, 6), 'line-dasharray': [2, 1.8] } });
+  map.addLayer({ id: 'bf-route-edge', type: 'line', source: 'bf-route', filter: ['==', ['get', 'part'], 'all'], layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': 'rgba(7,10,15,0.75)', 'line-width': w(7, 10, 14) } });
+  map.addLayer({ id: 'bf-route-line', type: 'line', source: 'bf-route', filter: ['==', ['get', 'part'], 'all'], layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': ['get', 'col'], 'line-width': w(4, 5.5, 8) } });
+  map.addLayer({ id: 'bf-route-dirt', type: 'line', source: 'bf-route', filter: ['==', ['get', 'part'], 'dirt'], layout: { 'line-join': 'round' }, paint: { 'line-color': '#FFE08A', 'line-width': w(4, 5.5, 8) } });
+  map.addLayer({ id: 'bf-route-paved', type: 'line', source: 'bf-route', filter: ['==', ['get', 'part'], 'paved'], layout: { 'line-join': 'round' }, paint: { 'line-color': '#FF4D4D', 'line-width': w(4, 5.5, 8), 'line-dasharray': [0.8, 1.8] } });
+}
+function glLines() {
+  const map = GL.map; try { glLineLayers(); } catch (e) { return; }
+  const now = Date.now(), here = me(), due = now - glRouteAt > 900 || !!guide !== !!glRouteKey, t = guide && due ? guideTarget() : null;      // the route is looked at about once a second, not every frame
+  const rkey = !due ? glRouteKey : t && here ? (guide.kind + ':' + (t.path ? t.path.length : 0) + ':' + here.lat.toFixed(5) + ',' + here.lon.toFixed(5) + ':' + (t.lat || 0).toFixed(5)) : '';
+  if (rkey !== glRouteKey && (now - glRouteAt > 900 || !rkey || !glRouteKey)) {
+    glRouteKey = rkey; glRouteAt = now; const feats = [];
+    if (rkey) {
+      const all = [[here.lon, here.lat]]; if (t.path) for (let i = t.path.length - 1; i >= 0; i--) all.push([t.path[i][1], t.path[i][0]]); else all.push([t.lon, t.lat]);
+      feats.push({ type: 'Feature', properties: { part: 'all', col: ACC }, geometry: { type: 'LineString', coordinates: all } });
+      if (t.path) for (const [kind, part] of [[1, 'dirt'], [2, 'paved']]) {
+        let run = null; const flush = () => { if (run && run.length > 1) feats.push({ type: 'Feature', properties: { part }, geometry: { type: 'LineString', coordinates: run } }); run = null; };
+        for (let i = t.path.length - 1; i > 0; i--) { if (t.path[i - 1][2] === kind) { if (!run) run = [[t.path[i][1], t.path[i][0]]]; run.push([t.path[i - 1][1], t.path[i - 1][0]]); } else flush(); }
+        flush();
+      }
+    }
+    try { map.getSource('bf-route').setData({ type: 'FeatureCollection', features: feats }); } catch (e) {}
+  }
+  let n = 0; crumbs.forEach((pts) => { n += pts.length; });
+  const ckey = layersOn.crumbs ? n + ':' + crumbHidden.size + ':' + crumbs.size : 'off';
+  if (ckey !== glCrumbKey && now - glCrumbAt > 2500) {
+    glCrumbKey = ckey; glCrumbAt = now; const feats = [];
+    if (layersOn.crumbs) crumbs.forEach((pts, key) => {
+      if (pts.length < 2 || crumbHidden.has(key)) return;
+      const who = crumbOwner(key); if (who && !crumbShared(key) && !inGroup(who)) return;
+      const props = { col: who ? colorOf(who) : ACC, shared: crumbShared(key) ? 1 : 0 }; let run = [];
+      for (let i = 0; i < pts.length; i++) { if (i && pts[i][2] - pts[i - 1][2] > 900) { if (run.length > 1) feats.push({ type: 'Feature', properties: props, geometry: { type: 'LineString', coordinates: run } }); run = []; } run.push([pts[i][1], pts[i][0]]); }
+      if (run.length > 1) feats.push({ type: 'Feature', properties: props, geometry: { type: 'LineString', coordinates: run } });
+    });
+    try { map.getSource('bf-crumbs').setData({ type: 'FeatureCollection', features: feats }); } catch (e) {}
+  }
+}
 let glTrailTimer = null;
 function glTrails() {                   // hand the saved trails to the engine: drawn sharp at every zoom, names running along them
   const map = GL.map, key = trails.length + ':' + (layersOn.trails ? 1 : 0); if (key === GL.trailsKey) return;
@@ -2041,9 +2088,9 @@ function glTick(w, h) {                 // once a frame: is the engine on, and d
     setStatus(healthy ? 'New map engine is back.' : 'No map data coming in, so the classic map is showing (it has your saved riding area). The new engine comes back when signal does.', healthy ? 'ok' : '');
   }
   if (GL.layer !== layer) { try { glBase(); } catch (e) {} }
-  glTrails();
+  glTrails(); glLines();
   const hills = !!DEF.gl3d; if (GL.hills !== hills) { GL.hills = hills; try { map.setTerrain(hills ? { source: 'bf-dem', exaggeration: 1.4 } : null); } catch (e) {} glDetail(); }
-  const pitch = Math.round(62 * tiltAmt), L = GL.last;
+  const pitch = Math.round(Math.min(GL.pitchCap || 62, 62 * tiltAmt)), L = GL.last;
   if (!L || Math.abs(L.lat - view.lat) > 1e-7 || Math.abs(L.lon - view.lon) > 1e-7 || Math.abs(L.z - view.z) > 1e-4 || Math.abs(L.rot - mapRot) > 1e-4 || Math.abs(L.pitch - pitch) > 0.5) {
     GL.pushing = true; try { map.jumpTo({ center: [view.lon, view.lat], zoom: Math.max(0, view.z - 1), bearing: mapRot / RAD, pitch }); } catch (e) {} GL.pushing = false;
     GL.last = { lat: view.lat, lon: view.lon, z: view.z, rot: mapRot, pitch };
@@ -2215,7 +2262,7 @@ function renderMapNow() {
   const night = nightDim(); document.getElementById('nightshade').hidden = !(gl && night);
   if (!gl && night) { ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = 'rgba(4,8,16,0.5)'; ctx.fillRect(0, 0, w, h); ctx.restore(); }      // the map underneath, darkened; everything drawn after this stays full brightness
   const c0 = project(view.lat, view.lon, view.z);
-  const toScreen = (lat, lon) => { const p = project(lat, lon, view.z); return scr(toScreenOffset(p.x - c0.x, p.y - c0.y), w, h); };
+  const toScreen = gl ? (lat, lon) => { const q = GL.map.project([lon, lat]); return { x: q.x, y: q.y }; } : (lat, lon) => { const p = project(lat, lon, view.z); return scr(toScreenOffset(p.x - c0.x, p.y - c0.y), w, h); };
 
   // trails: drawn once onto a spare sheet a bit bigger than the screen, then that sheet is simply slid around
   // while you drag. It is redrawn only when the zoom changes, you slide past its edge, or the trails change.
@@ -2228,8 +2275,8 @@ function renderMapNow() {
     ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 2; ctx.stroke();
   }
   if (areaShown) drawArea(toScreen);
-  if (layersOn.crumbs) drawCrumbs(toScreen);
-  drawGuide(toScreen); drawFinding(toScreen, w, h);
+  if (layersOn.crumbs && !gl) drawCrumbs(toScreen);
+  if (!gl) drawGuide(toScreen); drawFinding(toScreen, w, h);
   drawRouting(toScreen);
   if (sharpRoads) drawRoadNames(toScreen, w, h);
   if (layersOn.places) drawPlaces(toScreen, w, h, !gl && (plainPhoto || !BAKED_NAMES[layer]));
