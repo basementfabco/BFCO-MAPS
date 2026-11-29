@@ -992,7 +992,7 @@
           <div class="card">
             <div class="small"><b>Help and support</b><br><span id="supportline"></span></div>
             <div class="small" style="margin-top: 10px"><b>Your privacy</b><br>Your position, your group, your trails and your waypoints stay on this screen and on your radios. Nothing is sent to us, with one exception you switch on yourself: if you join a Phone group, your name, position, messages and pins pass through the BFCO ride service so that group can see them, and are deleted within a day. The lettering for some looks is fetched once from Google Fonts and then kept on this screen. Map pictures and trails are fetched from the public map services below, which see the area being asked for, as any map website does.</div>
-            <div class="small" style="margin-top: 10px"><b>Map and trail credits</b><br>Topo, satellite, terrain and lidar: U.S. Geological Survey, The National Map and 3D Elevation Program. New Hampshire aerial: NH GRANIT (not for legal use). Maine snowmobile trails: Maine Bureau of Parks and Lands. Places, place names, roads and other trails: &copy; OpenStreetMap contributors, openstreetmap.org/copyright. Public land: Bureau of Land Management. Forest trails: USDA Forest Service.</div>
+            <div class="small" style="margin-top: 10px"><b>Map and trail credits</b><br>Topo, satellite, terrain and lidar: U.S. Geological Survey, The National Map and 3D Elevation Program. New Hampshire aerial: NH GRANIT (not for legal use). Maine aerial: Maine GeoLibrary. Maine snowmobile trails: Maine Bureau of Parks and Lands. Places, place names, roads and other trails: &copy; OpenStreetMap contributors, openstreetmap.org/copyright. Public land: Bureau of Land Management. Forest trails: USDA Forest Service.</div>
             <div class="small" style="margin-top: 10px"><b>Names</b><br>Cardo, Spotify, YouTube Music and Carpuride are trademarks of their owners. This product works with them and is not made, sponsored or endorsed by them.</div>
             <div class="small" style="margin-top: 10px"><b>Use at your own risk</b><br>Provided as is, with no warranty. Not a safety or emergency device. Maps, trails, closures and rider positions may be wrong or out of date.</div>
           </div>
@@ -1022,7 +1022,7 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '9.8';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '9.9';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 28, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -1038,7 +1038,7 @@ const MAPS = [
     url: US + 'USGSTopo' + TILE },
   { id: 'sat',     name: 'Satellite',             detail: 'Whole US. Aerial photos, standard detail. Fast.',          maxZ: 16, credit: 'USDA, USGS The National Map',
     url: US + 'USGSImageryOnly' + TILE },
-  { id: 'hybrid',  name: 'Hybrid',                detail: 'Whole US. Satellite with white roads and names.',    parts: ['sat', 'topo'] },
+  { id: 'hybrid',  name: 'Hybrid',                detail: 'Whole US. Satellite with roads and names. Sharpest inside your saved riding area.',    parts: ['sat', 'topo'] },
   { id: 'relief',  name: 'Terrain',               detail: 'Whole US. Shaded hills and valleys, no clutter.',          maxZ: 16, credit: 'USGS 3D Elevation Program',
     url: US + 'USGSShadedReliefOnly' + TILE },
   { id: 'lidar',   name: 'Lidar terrain',         detail: 'Whole US. Bare ground from laser surveys: every bump, ditch and old road. No trees.', maxZ: 17, credit: 'USGS 3D Elevation Program',
@@ -1046,7 +1046,10 @@ const MAPS = [
   // ----- New Hampshire only -----
   { id: 'nh6',     name: 'NH aerial 6 inch',      detail: 'All of New Hampshire, spring 2021-22. The sharpest photos here, about 8 times the detail of Satellite.', maxZ: 20, credit: 'NH GRANIT',
     url: 'https://nhgeodata.unh.edu/image/rest/services/ImageServices/NH_2021_2022_6in_RGB/ImageServer/exportImage?bbox={bbox}&bboxSR=3857&imageSR=3857&size=256,256&format=jpg&bandIds=0,1,2&f=image' },
-  { id: 'nhhyb',   name: 'NH hybrid',             detail: 'NH aerial 6 inch with white roads and names.',             parts: ['nh6', 'topo'] }
+  { id: 'nhhyb',   name: 'NH hybrid',             detail: 'NH aerial 6 inch with roads and names. Sharpest inside your saved riding area.', parts: ['nh6', 'topo'] },
+  { id: 'me',      name: 'Maine aerial',          detail: 'All of Maine. The state\'s sharpest photos for each area, so detail varies: best near towns, less in the deep woods.', maxZ: 19, credit: 'Maine GeoLibrary',
+    url: 'https://gis.maine.gov/image/rest/services/Regional/orthoRegional/ImageServer/exportImage?bbox={bbox}&bboxSR=3857&imageSR=3857&size=256,256&format=jpg&bandIds=0,1,2&f=image' },
+  { id: 'mehyb',   name: 'Maine hybrid',          detail: 'Maine aerial with roads and names. Sharpest inside your saved riding area.', parts: ['me', 'topo'] }
 ];
 // EXTRA LAYERS drawn on top of whichever map is chosen. Each has its own on/off switch in Setup > Maps.
 //   blend 'multiply' = tints the map underneath;  alpha = how strong (0 to 1);  minZ = only drawn when zoomed in this far
@@ -1067,10 +1070,11 @@ const OVERLAYS = [
     url: 'https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_TrailNFSPublish_01/MapServer/export?bbox={bbox}&bboxSR=3857&imageSR=3857&size=256,256&format=png32&transparent=true&f=image' }
 ];
 const MAP_BY_ID = {}; MAPS.forEach((m) => { MAP_BY_ID[m.id] = m; });
+const PHOTO_MAPS = { sat: 1, nh6: 1, me: 1 };
 OVERLAYS.forEach((o) => { if (o.url) { o.over = true; MAP_BY_ID[o.id] = o; } });
 // Hybrid view is built in the app: the satellite photo, dimmed, with the topo map's
 // roads, names and contour lines drawn over it in white.
-const HYBRID_DIM = 0.5;             // 0 = photo at full brightness, 1 = photo fully black
+const HYBRID_DIM = 0.22;            // 0 = photo at full brightness, 1 = photo fully black
 const HYBRID_BOLD = 1;              // how much to thicken the white lines and names, in pixels (0 = off)
 const HYBRID_OUTLINE = 3;           // width of the dark edge around lines and names, in pixels (0 = off)
 // If a satellite picture will not load from the first source, the app tries this second one.
@@ -1453,7 +1457,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 let follow = false;         // keep the map centred on me (turns on when the radio connects)
 let layer = 'topo';          // id of the map being shown, from the MAPS list
 const trails = [];          // each trail is an array of [lat, lon]
-const roads = [], roadKeys = new Set();      // roads saved alongside the trails, for routing: arrays of [lat, lon] with .k = 1 (unpaved) or 2 (probably paved)
+const roads = [], roadKeys = new Set(), roadMap = new Map();      // roads saved alongside the trails, for routing: arrays of [lat, lon] with .k = 1 (unpaved) or 2 (probably paved)
 // Trails are kept on this screen as one compact file, so they are there with no signal and load fast.
 // The same piece of trail is only ever kept once, however many times an area is searched.
 const trailKeys = new Set(), trailByKey = new Map();
@@ -1726,11 +1730,17 @@ function renderMap() {
   }
   };
   const shown = MAP_BY_ID[layer];
-  const plainPhoto = shown.parts && turned && uprightNames();     // lettering in the map picture would be sideways: leave it off
-  if (plainPhoto) drawTiles(shown.parts[0]);
+  const isPhoto = !!shown.parts || PHOTO_MAPS[layer];
+  const lift = () => {              // aerial photos of woods come out dark: lighten the whole photo by the amount picked in Setup
+    const b = DEF.photoBright === undefined ? 1 : DEF.photoBright; if (!b) return;
+    ctx.globalCompositeOperation = 'color-dodge'; ctx.fillStyle = b >= 2 ? '#6E6E6E' : '#484848'; ctx.fillRect(0, 0, vw, vh); ctx.globalCompositeOperation = 'source-over';
+  };
+  const sharpRoads = !!shown.parts && view.z >= 11 && roadsInView(vw, vh);     // saved roads here: draw them sharp ourselves instead of the fuzzy road picture
+  const plainPhoto = shown.parts && (sharpRoads || (turned && uprightNames()));     // lettering in the map picture would be sideways: leave it off
+  if (plainPhoto) { drawTiles(shown.parts[0]); lift(); }
   else if (shown.parts) {
     const photo = shown.parts[0], lines = shown.parts[1];
-    drawTiles(photo);
+    drawTiles(photo); lift();
     ctx.fillStyle = 'rgba(0,0,0,' + HYBRID_DIM + ')'; ctx.fillRect(0, 0, vw, vh);      // dim the photo so white lettering stands out
     if ('filter' in ctx) {
       if (HYBRID_OUTLINE) { ctx.globalCompositeOperation = 'multiply'; drawTiles(lines, 0, 0, 'dark'); }   // dark soft edge behind every line and name
@@ -1741,7 +1751,7 @@ function renderMap() {
       drawTiles(lines);
     }
     ctx.globalCompositeOperation = 'source-over';
-  } else drawTiles(layer);
+  } else { drawTiles(layer); if (isPhoto) lift(); }
   for (const o of activeOverlays()) {       // extra layers that are switched on
     if (o.minZ && view.z < o.minZ) continue;
     ctx.globalAlpha = o.alpha === undefined ? 1 : o.alpha;
@@ -1754,6 +1764,7 @@ function renderMap() {
 
   // trails: drawn once onto a spare sheet a bit bigger than the screen, then that sheet is simply slid around
   // while you drag. It is redrawn only when the zoom changes, you slide past its edge, or the trails change.
+  if (sharpRoads) { ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); drawRoadLines(toScreen, w, h); ctx.restore(); }
   if (trails.length && layersOn.trails) drawTrailSheet(vw, vh, turned ? Math.min(dpr, 2) : dpr, c0, turned ? 1.12 : 1.5);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);          // back to an upright screen for everything drawn on top
 
@@ -1765,6 +1776,7 @@ function renderMap() {
   if (layersOn.crumbs) drawCrumbs(toScreen);
   drawGuide(toScreen);
   drawRouting(toScreen);
+  if (sharpRoads) drawRoadNames(toScreen, w, h);
   if (layersOn.places) drawPlaces(toScreen, w, h, plainPhoto || !BAKED_NAMES[layer]);
   if (layersOn.marks) drawWaypoints(toScreen, w, h);
 
@@ -2179,6 +2191,7 @@ const DEFAULT_ROWS = [
   { g: 'map', action: 'home',    name: 'Home area',                     detail: () => DEF.home ? 'Set to a spot you chose.' : 'Rangeley, Maine (built in).', label: 'Choose on the map' },
   { g: 'map', key: 'sharp',      name: 'Map sharpness',                 detail: 'Extra sharp uses finer map pictures: crisper, but lettering is smaller and it loads more.', start: 'auto', opts: () => [['auto', 'Automatic'], ['on', 'Extra sharp'], ['off', 'Standard']] },
   { g: 'map', key: 'headUp',     name: 'Turn the map to face the way I am going', detail: 'While following you. Off keeps north at the top. Tapping the crosshair button twice also switches this.', start: true, opts: () => YESNO },
+  { g: 'map', key: 'photoBright', name: 'Brighten the photo maps', detail: 'Aerial photos of woods come out dark. This lightens Satellite, Hybrid and the NH photo maps so they are easier to see.', start: 1, opts: () => [[0, 'Off'], [1, 'Brighter'], [2, 'Brightest']] },
   { g: 'map', key: 'upNames',    name: 'Keep names upright when the map turns', detail: 'Photo maps with white roads and names (the hybrids) show the plain photo while turned, and town, lake and place names are drawn upright from your saved Places. Lettering that is part of the Topo map picture cannot be turned.', start: true, opts: () => YESNO },
   { g: 'map', key: 'recenter',   name: 'Go back to me after I touch the map', detail: 'How long the map waits after you slide or zoom it before it returns to you and follows again.', start: 10, opts: () => [[10, 'After 10 seconds'], [20, 'After 20 seconds'], [5, 'After 5 seconds'], [0, 'Never']] },
   { g: 'map', key: 'follow',     name: 'Follow me when the radio connects', detail: 'Keeps the map centred on your sled.',          start: true,   opts: () => YESNO },
@@ -2735,7 +2748,7 @@ document.getElementById('cleartrails').addEventListener('click', async () => {
   trails.length = 0; trailSheet = null; trailKeys.clear(); trailByKey.clear(); clearTimeout(trailSaveTimer); stateTrails = false; osmTrails = false;
   try { const store = await dataStore; if (store) for (const req of await store.keys()) if (req.url.indexOf('/__trails/') >= 0) await store.delete(req); } catch (e) {}
   try { localStorage.removeItem('buddy-trails-' + PRELOAD.name); } catch (e) {}
-  roads.length = 0; roadKeys.clear(); try { const store2 = await dataStore; if (store2) await store2.delete('/__roads/all.json'); } catch (e) {}
+  roads.length = 0; roadKeys.clear(); roadMap.clear(); roadSeenKey = ''; try { const store2 = await dataStore; if (store2) await store2.delete('/__roads/all.json'); } catch (e) {}
   showMapHealth(); refreshChrome(); schedule(); setStatus('Trails and roads removed.', '');
 });
 
@@ -4297,19 +4310,113 @@ function roadsFromOverpass(data) {
   for (const el of (data.elements || [])) {
     if (el.type !== 'way' || !el.geometry || el.geometry.length < 2) continue; const t = el.tags || {};
     if (t.access === 'private' || t.access === 'no') continue;
-    const r = el.geometry.map((p) => [p.lat, p.lon]); r.k = t.highway === 'track' || soft.test(t.surface || '') ? 1 : 2; out.push(r);
+    const r = el.geometry.map((p) => [p.lat, p.lon]); r.k = t.highway === 'track' || soft.test(t.surface || '') ? 1 : 2; r.c = /^(primary|secondary)$/.test(t.highway) ? 0 : (t.highway === 'tertiary' ? 1 : 2); r.nm = String(t.name || '').slice(0, 40); r.rf = String(t.ref || '').split(';')[0].trim().slice(0, 12); out.push(r);
   }
   return out;
 }
-function addRoads(list) { let added = 0; for (const r of list) { const k = trailKey(r); if (roadKeys.has(k)) continue; roadKeys.add(k); roads.push(r); added++; } return added; }
+function roadBox(r) { let n = -90, s = 90, e = -180, w = 180; for (const p of r) { if (p[0] > n) n = p[0]; if (p[0] < s) s = p[0]; if (p[1] > e) e = p[1]; if (p[1] < w) w = p[1]; } r.b = [s, w, n, e]; }
+function addRoads(list) {
+  let added = 0;
+  for (const r of list) {
+    const k = trailKey(r), old = roadMap.get(k);
+    if (old) { if ((r.nm && !old.nm) || (r.rf && !old.rf)) { old.nm = old.nm || r.nm; old.rf = old.rf || r.rf; added++; } if (r.c !== undefined && old.c === undefined) old.c = r.c; continue; }      // saved before names were kept: fill them in
+    roadKeys.add(k); roadMap.set(k, r); roadBox(r); roads.push(r); added++;
+  }
+  return added;
+}
+// ---------- Sharp roads and road names on the photo maps, drawn from the roads saved with the riding area ----------
+function viewEdges(w, h) { const a = latLonAt(0, 0), b = latLonAt(w, 0), c = latLonAt(w, h), d = latLonAt(0, h); return [Math.min(a.lat, b.lat, c.lat, d.lat), Math.min(a.lon, b.lon, c.lon, d.lon), Math.max(a.lat, b.lat, c.lat, d.lat), Math.max(a.lon, b.lon, c.lon, d.lon)]; }
+let roadSeen = [], roadSeenKey = '';
+function roadsInView(w, h) {              // the saved roads on screen right now (worked out again only when the view moves)
+  if (!roads.length) return false;
+  const key = view.lat.toFixed(4) + ',' + view.lon.toFixed(4) + ',' + view.z.toFixed(2) + ',' + mapRot.toFixed(2) + ',' + roads.length + ',' + w + 'x' + h;
+  if (key !== roadSeenKey) {
+    roadSeenKey = key; const v = viewEdges(canvas.clientWidth, canvas.clientHeight), minC = view.z < 12 ? 0 : (view.z < 13.5 ? 1 : 2);
+    roadSeen = roads.filter((r) => (r.c === undefined ? 2 : r.c) <= minC && r.b && r.b[2] >= v[0] && r.b[0] <= v[2] && r.b[3] >= v[1] && r.b[1] <= v[3]);
+    roadSeenAny = roadSeen.length > 0;
+  }
+  return roadSeenAny;
+}
+let roadSeenAny = false;
+function drawRoadLines(toScreen, w, h) {
+  const wide = view.z >= 15 ? 1.5 : 1;
+  for (const pass of [0, 1]) {            // dark edge first, then the light road on top
+    for (const cls of [2, 1, 0]) {
+      ctx.beginPath(); let any = false;
+      for (const r of roadSeen) {
+        if ((r.c === undefined ? 2 : r.c) !== cls) continue; any = true;
+        let p = toScreen(r[0][0], r[0][1]); ctx.moveTo(p.x, p.y);
+        for (let i = 1; i < r.length; i++) { p = toScreen(r[i][0], r[i][1]); ctx.lineTo(p.x, p.y); }
+      }
+      if (!any) continue;
+      const base = (cls === 0 ? 4 : (cls === 1 ? 3 : 2)) * wide;
+      ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      if (pass === 0) { ctx.strokeStyle = 'rgba(7,10,15,0.75)'; ctx.lineWidth = base + 3; } else { ctx.strokeStyle = cls === 0 ? '#FFE9A8' : '#FFFFFF'; ctx.lineWidth = base; }
+      ctx.stroke();
+    }
+  }
+}
+function drawRoadNames(toScreen, w, h) {      // lettering runs along the road and repeats on long roads; numbered routes get a badge
+  if (view.z < 12.5) return;
+  const names = [], badges = [];          // what is already on screen: [x, y, half-width, words]
+  const clash = (list, x, y, half, words, again) => list.some((t) => (Math.abs(t[0] - x) < t[2] + half + 16 && Math.abs(t[1] - y) < 24) || (t[3] === words && Math.hypot(t[0] - x, t[1] - y) < again));
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  for (const cls of [0, 1, 2]) for (const r of roadSeen) {
+    if ((r.c === undefined ? 2 : r.c) !== cls) continue;
+    const wantName = r.nm && !(cls === 2 && view.z < 14.3) && !(cls === 1 && view.z < 13.3), wantBadge = r.rf && cls < 2;
+    if (!wantName && !wantBadge) continue;
+    const pts = []; let total = 0;        // the road as a line on the screen, with how far along each point is
+    for (let i = 0; i < r.length; i++) { const p = toScreen(r[i][0], r[i][1]); if (i) total += Math.hypot(p.x - pts[i - 1].x, p.y - pts[i - 1].y); p.d = total; pts.push(p); }
+    if (total < 30) continue;
+    const at = (d) => {                   // the spot and direction a given distance along the road
+      let i = 1; while (i < pts.length - 1 && pts[i].d < d) i++;
+      const a = pts[i - 1], b = pts[i], f = (d - a.d) / Math.max(0.001, b.d - a.d);
+      return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, ang: Math.atan2(b.y - a.y, b.x - a.x) };
+    };
+    const onScreen = (p, m) => p.x > m && p.y > m && p.x < w - m && p.y < h - m;
+    if (wantBadge) {
+      const words = r.rf.replace(/^[A-Za-z]+[\s-]*/, '') || r.rf, m = at(total / 2);
+      ctx.font = '800 13px system-ui, sans-serif'; const bw = Math.max(26, ctx.measureText(words).width + 12);
+      if (onScreen(m, 30) && !clash(badges, m.x, m.y, bw / 2, words, 260) && !clash(names, m.x, m.y, bw / 2, '', 0)) {
+        const x = m.x - bw / 2, y = m.y - 10;
+        ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, bw, 20, 5); else ctx.rect(x, y, bw, 20);
+        ctx.fillStyle = '#FFFFFF'; ctx.fill(); ctx.strokeStyle = '#10151B'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = '#10151B'; ctx.fillText(words, m.x, m.y + 1); badges.push([m.x, m.y, bw / 2, words]);
+      }
+    }
+    if (!wantName) continue;
+    ctx.font = (cls === 0 ? '700 15px' : '600 13px') + ' system-ui, sans-serif';
+    const tw = ctx.measureText(r.nm).width + r.nm.length * 0.6; if (total < tw + 16) continue;
+    const spots = total > tw * 3.2 ? [total * 0.28, total * 0.72] : [total / 2];      // long road on screen: the name twice
+    for (const mid of spots) {
+      const m = at(mid); if (!onScreen(m, 36)) continue;
+      if (clash(names, m.x, m.y, tw / 2, r.nm, 300) || clash(badges, m.x, m.y, tw / 2, '', 0)) continue;
+      const first = at(mid - tw / 2), last = at(mid + tw / 2), flip = first.x > last.x;      // always read left to right
+      const glyphs = []; let d = mid - tw / 2, ok = true, prev = null;
+      for (const ch of (flip ? [...r.nm].reverse() : [...r.nm])) {
+        const cw = ctx.measureText(ch).width + 0.6, g = at(d + cw / 2); let ang = g.ang + (flip ? Math.PI : 0);
+        if (prev !== null) { let turn = Math.abs(ang - prev); if (turn > Math.PI) turn = 2 * Math.PI - turn; if (turn > 0.6) { ok = false; break; } }      // too sharp a bend to read: skip this spot
+        prev = ang; glyphs.push([ch, g.x, g.y, ang]); d += cw;
+      }
+      if (!ok) continue;
+      for (const pass of [0, 1]) for (const g of glyphs) {
+        ctx.save(); ctx.translate(g[1], g[2]); ctx.rotate(g[3]);
+        if (pass === 0) { ctx.strokeStyle = 'rgba(7,10,15,0.92)'; ctx.lineWidth = 4; if (g[0] === ' ') { ctx.fillStyle = 'rgba(7,10,15,0.92)'; ctx.fillRect(-4, -5, 8, 10); } else ctx.strokeText(g[0], 0, 0); } else { ctx.fillStyle = '#FFFFFF'; ctx.fillText(g[0], 0, 0); }
+        ctx.restore();
+      }
+      names.push([m.x, m.y, tw / 2, r.nm]);
+    }
+  }
+  ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
+}
 async function saveRoads() {
   try { const store = await dataStore; if (!store) return false;
-    await store.put('/__roads/all.json', new Response(JSON.stringify({ v: 1, r: roads.map((r) => { const p = new Array(r.length * 2); for (let i = 0; i < r.length; i++) { p[i * 2] = Math.round(r[i][0] * 1e5); p[i * 2 + 1] = Math.round(r[i][1] * 1e5); } return { k: r.k, p }; }) }))); return true;
+    await store.put('/__roads/all.json', new Response(JSON.stringify({ v: 1, r: roads.map((r) => { const p = new Array(r.length * 2); for (let i = 0; i < r.length; i++) { p[i * 2] = Math.round(r[i][0] * 1e5); p[i * 2 + 1] = Math.round(r[i][1] * 1e5); } return { k: r.k, c: r.c, n: r.nm || undefined, f: r.rf || undefined, p }; }) }))); return true;
   } catch (e) { return false; }
 }
 (async function loadRoads() {
   try { const store = await dataStore; if (!store) return; const res = await store.match('/__roads/all.json'); if (!res) return; const body = JSON.parse(await res.text());
-    addRoads((body.r || []).map((o) => { const r = new Array(o.p.length / 2); for (let i = 0; i < r.length; i++) r[i] = [o.p[i * 2] / 1e5, o.p[i * 2 + 1] / 1e5]; r.k = o.k === 1 ? 1 : 2; return r; })); refreshChrome();
+    addRoads((body.r || []).map((o) => { const r = new Array(o.p.length / 2); for (let i = 0; i < r.length; i++) r[i] = [o.p[i * 2] / 1e5, o.p[i * 2 + 1] / 1e5]; r.k = o.k === 1 ? 1 : 2; if (o.c !== undefined) r.c = o.c; if (o.n) r.nm = o.n; if (o.f) r.rf = o.f; return r; })); refreshChrome(); schedule();
   } catch (e) {}
 })();
 let roadFinding = false;
