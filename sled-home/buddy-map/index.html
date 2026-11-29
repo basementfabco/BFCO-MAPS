@@ -485,7 +485,7 @@
   #guidebar { position: absolute; left: 14px; top: 92px; z-index: 12; display: flex; align-items: center; gap: 12px; padding: 10px 10px 10px 14px; border-radius: 14px; background: #101214; border: 2px solid var(--blaze); box-shadow: 0 8px 22px rgba(0,0,0,0.5); max-width: calc(100% - 110px); }
   #guidebar[hidden] { display: none; }
   #guidearrow { width: 52px; height: 52px; color: var(--blaze); flex-shrink: 0; transition: transform 0.25s; }
-  #guidewords { display: flex; flex-direction: column; min-width: 0; } #guidedist { font-family: var(--display); font-size: 34px; font-weight: 700; line-height: 1; } #guidename { font-size: 15px; color: var(--frost); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #guidewords { display: flex; flex-direction: column; min-width: 0; } #guidedist small { font-size: 0.5em; font-weight: 600; opacity: 0.85; letter-spacing: 0; } #guidedist { font-family: var(--display); font-size: 34px; font-weight: 700; line-height: 1; } #guidename { font-size: 15px; color: var(--frost); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #guidestop { min-height: 56px; padding: 0 16px; border-radius: 10px; background: var(--raised); border: 1px solid var(--line); color: var(--snow); font-size: 17px; font-weight: 700; }
   #app:has(#guidebar:not([hidden])) #status { top: 176px; }
   #alertbanner { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 33; width: min(700px, calc(100% - 28px)); padding: 20px 22px; border-radius: 16px; background: #1A0D0B; border: 3px solid var(--bad); box-shadow: 0 16px 50px rgba(0,0,0,0.7); cursor: pointer; display: flex; flex-direction: column; gap: 6px; text-align: center; }
@@ -920,6 +920,22 @@ html[data-perf="light"] #glass { background: rgba(18,22,28,0.93) !important; }
 html[data-perf="light"] #findhud, html[data-perf="light"] #menutab { background: rgba(18,22,28,0.92) !important; }
 html[data-perf="light"] #okflash { background: rgba(14,70,40,0.96) !important; }
 html[data-perf="light"] #setup { background: rgba(4,6,9,0.9) !important; }
+
+/* Route choices (the sheet shown before guidance starts) */
+.rtlist { display: flex; flex-direction: column; gap: 8px; }
+.rtcard { display: flex; flex-direction: column; align-items: stretch; gap: 3px; text-align: left; padding: 12px 14px; min-height: 64px; border-radius: 14px;
+  background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.18); color: #F2F5F7; font: inherit; cursor: pointer; }
+.rtcard.on { background: rgba(255,255,255,0.14); border-color: var(--blaze); box-shadow: inset 0 0 0 2px var(--blaze); }
+.rttop { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rttop b { font-family: var(--display); font-size: 26px; font-weight: 700; line-height: 1.1; }
+.rttag { font-size: 13px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: rgba(255,255,255,0.16); }
+.rtcard.on .rttag { background: var(--blaze); color: var(--onacc); }
+.rtline { font-size: 16px; font-weight: 600; } .rtvia { font-size: 15px; opacity: 0.85; } .rtground { font-size: 14px; opacity: 0.75; }
+.rtwarn { font-size: 14px; font-weight: 700; color: #FF8A80; } .rtwarn.soft { color: #FFD27A; font-weight: 600; }
+.rtgo { display: flex; gap: 10px; margin: 12px 0 4px; } .rtgo .btn { min-height: 58px; } .rtgo .btn.go { flex: 2; } .rtgo .btn:not(.go) { flex: 1; }
+.rtnote { margin-top: 10px; opacity: 0.75; line-height: 1.4; }
+.rttag.slow { background: none; border: 1px solid rgba(255,255,255,0.3); font-weight: 600; } .rtcard.on .rttag.slow { background: none; color: inherit; }
+@media (max-width: 700px) { #glass[data-mode="routes"] { max-height: 50%; } }
   /* LOOKS-END */
 </style>
 </head>
@@ -1348,7 +1364,7 @@ html[data-perf="light"] #setup { background: rgba(4,6,9,0.9) !important; }
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '13.7';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '13.8';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 28, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -2245,6 +2261,8 @@ function glLineLayers() {
   map.addLayer({ id: 'bf-crumb-edge', type: 'line', source: 'bf-crumbs', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': 'rgba(7,10,15,0.5)', 'line-width': w(4, 6, 8) } });
   map.addLayer({ id: 'bf-crumb-live', type: 'line', source: 'bf-crumbs', filter: ['==', ['get', 'shared'], 0], layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': ['get', 'col'], 'line-width': w(3, 4.5, 6), 'line-dasharray': [0.2, 2] } });
   map.addLayer({ id: 'bf-crumb-sent', type: 'line', source: 'bf-crumbs', filter: ['==', ['get', 'shared'], 1], layout: { 'line-join': 'round' }, paint: { 'line-color': ['get', 'col'], 'line-width': w(3, 4.5, 6), 'line-dasharray': [2, 1.8] } });
+  map.addLayer({ id: 'bf-route-alt-edge', type: 'line', source: 'bf-route', filter: ['==', ['get', 'part'], 'alt'], layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': 'rgba(7,10,15,0.6)', 'line-width': w(6, 9, 12) } });
+  map.addLayer({ id: 'bf-route-alt', type: 'line', source: 'bf-route', filter: ['==', ['get', 'part'], 'alt'], layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#9DB0C2', 'line-width': w(3.5, 5, 7) } });
   map.addLayer({ id: 'bf-route-edge', type: 'line', source: 'bf-route', filter: ['==', ['get', 'part'], 'all'], layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': 'rgba(7,10,15,0.75)', 'line-width': w(7, 10, 14) } });
   map.addLayer({ id: 'bf-route-line', type: 'line', source: 'bf-route', filter: ['==', ['get', 'part'], 'all'], layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': ['get', 'col'], 'line-width': w(4, 5.5, 8) } });
   map.addLayer({ id: 'bf-route-dirt', type: 'line', source: 'bf-route', filter: ['==', ['get', 'part'], 'dirt'], layout: { 'line-join': 'round' }, paint: { 'line-color': '#FFE08A', 'line-width': w(4, 5.5, 8) } });
@@ -2252,7 +2270,15 @@ function glLineLayers() {
 }
 function glLines() {
   const map = GL.map; try { glLineLayers(); } catch (e) { return; }
-  const now = Date.now(), here = me(), due = now - glRouteAt > 900 || !!guide !== !!glRouteKey, t = guide && due ? guideTarget() : null;      // the route is looked at about once a second, not every frame
+  const now = Date.now();
+  if (routePick) {                       // comparing ways to go: every option, the chosen one on top
+    const key = 'pick:' + routePick.sel + ':' + routePick.list.map((r) => r.ids.length).join(',');
+    if (key !== glRouteKey) { glRouteKey = key; glRouteAt = Date.now();
+      const feats = routePick.list.map((r, i) => ({ type: 'Feature', properties: { part: i === routePick.sel ? 'all' : 'alt', col: ACC }, geometry: { type: 'LineString', coordinates: r.pts.map((q) => [q[1], q[0]]) } }));
+      feats.sort((a, b) => (a.properties.part === 'all') - (b.properties.part === 'all'));
+      try { map.getSource('bf-route').setData({ type: 'FeatureCollection', features: feats }); } catch (e) {} }
+  } else {
+  const here = me(), due = now - glRouteAt > 900 || !!guide !== !!glRouteKey || glRouteKey.indexOf('pick:') === 0, t = guide && due ? guideTarget() : null;      // the route is looked at about once a second, not every frame
   const rkey = !due ? glRouteKey : t && here ? (guide.kind + ':' + (t.path ? t.path.length : 0) + ':' + here.lat.toFixed(5) + ',' + here.lon.toFixed(5) + ':' + (t.lat || 0).toFixed(5)) : '';
   if (rkey !== glRouteKey && (now - glRouteAt > 900 || !rkey || !glRouteKey)) {
     glRouteKey = rkey; glRouteAt = now; const feats = [];
@@ -2266,6 +2292,7 @@ function glLines() {
       }
     }
     try { map.getSource('bf-route').setData({ type: 'FeatureCollection', features: feats }); } catch (e) {}
+  }
   }
   let n = 0; crumbs.forEach((pts) => { n += pts.length; });
   const ckey = layersOn.crumbs ? n + ':' + crumbHidden.size + ':' + crumbs.size : 'off';
@@ -2504,7 +2531,7 @@ function renderMapNow() {
   }
   if (areaShown) drawArea(toScreen);
   if (layersOn.crumbs && !gl) drawCrumbs(toScreen);
-  if (!gl) drawGuide(toScreen); drawFinding(toScreen, w, h);
+  if (!gl) drawGuide(toScreen); drawRoutePick(toScreen, gl); drawFinding(toScreen, w, h);
   drawRouting(toScreen);
   if (sharpRoads) drawRoadNames(toScreen, w, h);
   if (layersOn.places) drawPlaces(toScreen, w, h, !gl && (plainPhoto || !BAKED_NAMES[layer]));
@@ -2728,7 +2755,7 @@ let recenterTimer = null;
 function recenterSecs() { const v = DEF.recenter === undefined ? 10 : +DEF.recenter; return isFinite(v) ? v : 10; }
 function armRecenter() {                // after a touch stops the map following, go back to me once it has been left alone
   clearTimeout(recenterTimer);
-  if (follow || !recenterSecs()) return;
+  if (follow || !recenterSecs() || routePick) return;      // not while comparing routes: you are looking around on purpose
   recenterTimer = setTimeout(() => {
     if (follow) return;
     const busy = fingers.size || !setupEl.hidden || !wpBox.hidden || !document.getElementById('mebox').hidden || !document.getElementById('radiobox').hidden || !document.getElementById('rbox').hidden || !document.getElementById('msgbox').hidden || !document.getElementById('welcome').hidden || !document.getElementById('homebar').hidden || picking || routing;
@@ -3160,12 +3187,53 @@ function paintBack() {
   for (const id of ['glassx', 'mnclose']) { const b = document.getElementById(id); const t = b && b.querySelector('.backword'); if (t && t.textContent !== where) { t.textContent = where; b.setAttribute('aria-label', where); } }
 }
 new MutationObserver(() => { if (!backQueued) { backQueued = true; requestAnimationFrame(paintBack); } }).observe(document.getElementById('app'), { attributes: true, attributeFilter: ['hidden'], subtree: true });
-function closeGlass() { if (glassEl.hidden) return; glassEl.classList.remove('open'); document.getElementById('glasscatch').hidden = true; setTimeout(() => { glassEl.hidden = true; }, 180); }
+function closeGlass() { if (glassMode === 'routes' && routePick) { routePick = null; armRecenter(); schedule(); } if (glassEl.hidden) return; glassEl.classList.remove('open'); document.getElementById('glasscatch').hidden = true; setTimeout(() => { glassEl.hidden = true; }, 180); }
 let glassMode = 'map';
-function openGlass(mode) { glassMode = mode || 'map'; closeMenu(); paintGlass(); glassEl.hidden = false; document.getElementById('glasscatch').hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => glassEl.classList.add('open'))); }
+function openGlass(mode) { if (glassMode === 'routes' && mode !== 'routes' && routePick) routePick = null; glassMode = mode || 'map'; glassEl.dataset.mode = glassMode; closeMenu(); paintGlass(); glassEl.hidden = false; document.getElementById('glasscatch').hidden = glassMode === 'routes'; requestAnimationFrame(() => requestAnimationFrame(() => glassEl.classList.add('open'))); }
+function paintRoutes(body) {          // the ways to get there, side by side, with the choices that shape them
+  const rp = routePick; document.getElementById('glasstitle').textContent = rp ? 'To ' + rp.name : 'Routes'; if (!rp) return;
+  const title = (words) => { const t = document.createElement('div'); t.className = 'gtitle'; t.textContent = words; body.appendChild(t); };
+  const wrap = (cls) => { const d = document.createElement('div'); d.className = cls; body.appendChild(d); return d; };
+  const chip = (box, words, on, tap, sub) => { const b = document.createElement('button'); b.className = 'gchip' + (on ? ' on' : ''); b.setAttribute('aria-pressed', on ? 'true' : 'false'); const w = document.createElement('span'); w.textContent = words; b.appendChild(w); if (sub) { const u = document.createElement('small'); u.textContent = sub; b.appendChild(u); } b.addEventListener('click', () => { tap(); routePickAgain(); paintGlass(); }); box.appendChild(b); return b; };
+  const list = wrap('rtlist');
+  rp.list.forEach((r, i) => {
+    const b = document.createElement('button'); b.className = 'rtcard' + (i === rp.sel ? ' on' : ''); b.setAttribute('aria-pressed', i === rp.sel ? 'true' : 'false');
+    const top = document.createElement('div'); top.className = 'rttop';
+    const t = document.createElement('b'); t.textContent = fmtMins(r.mins); top.appendChild(t);
+    r.tags.forEach((tag) => { const g = document.createElement('span'); g.className = 'rttag'; g.textContent = tag; top.appendChild(g); });
+    { const best = Math.min(...rp.list.map((o) => o.mins)), more = Math.round(r.mins - best); if (more >= 1) { const g = document.createElement('span'); g.className = 'rttag slow'; g.textContent = more + ' min slower'; top.appendChild(g); } }
+    b.appendChild(top);
+    const l2 = document.createElement('div'); l2.className = 'rtline'; l2.textContent = fmtDist(r.miles) + ' \u00b7 arrive ' + fmtClock(r.mins); b.appendChild(l2);
+    if (r.via.length) { const l3 = document.createElement('div'); l3.className = 'rtvia'; l3.textContent = 'via ' + r.via.join(' and '); b.appendChild(l3); }
+    const bits = []; if (r.by[0] > 0.05) bits.push(fmtDist(r.by[0]) + ' trail'); if (r.by[1] > 0.05) bits.push(fmtDist(r.by[1]) + ' woods road');
+    const l4 = document.createElement('div'); l4.className = 'rtground'; l4.textContent = bits.join(' \u00b7 '); b.appendChild(l4);
+    if (r.by[2] > 0.05) { const wn = document.createElement('div'); wn.className = 'rtwarn'; wn.textContent = fmtDist(r.by[2]) + ' on plowed road'; b.appendChild(wn); }
+    if (r.off > 0.15) { const wn = document.createElement('div'); wn.className = 'rtwarn soft'; wn.textContent = fmtDist(r.off) + ' at the ends is off any saved trail'; b.appendChild(wn); }
+    b.addEventListener('click', () => { if (rp.sel === i) return; rp.sel = i; paintGlass(); schedule(); });
+    list.appendChild(b);
+  });
+  const go = document.createElement('div'); go.className = 'rtgo';
+  const start = document.createElement('button'); start.className = 'btn go'; start.textContent = 'Start'; start.addEventListener('click', routeGo); go.appendChild(start);
+  const cancel = document.createElement('button'); cancel.className = 'btn'; cancel.textContent = 'Cancel'; cancel.addEventListener('click', routeCancel); go.appendChild(cancel);
+  body.appendChild(go);
+  title('Route by');
+  const by = wrap('gflow'), p = navPrefs();
+  chip(by, 'Fastest', p.mode === 'fastest', () => setDef('navMode', 'fastest'), 'Least time');
+  chip(by, 'Most trail', p.mode === 'trails', () => setDef('navMode', 'trails'), 'Stay on trails');
+  chip(by, 'Shortest', p.mode === 'shortest', () => setDef('navMode', 'shortest'), 'Fewest miles');
+  title('Avoid');
+  const av = wrap('gflow');
+  chip(av, 'Plowed roads', p.avoidPlowed || p.trailsOnly, () => setDef('navAvoidPlowed', !p.avoidPlowed), 'Only if there is no other way');
+  chip(av, 'All roads', p.trailsOnly, () => setDef('navTrailsOnly', !p.trailsOnly), 'Trails only');
+  title('My usual trail speed');
+  const sp = wrap('gflow');
+  [25, 30, 35, 40, 45].forEach((v) => chip(sp, v + ' mph', p.speed === v, () => setDef('navSpeed', v)));
+  const note = document.createElement('div'); note.className = 'small rtnote'; note.textContent = 'Times use this speed on trails, a little less on woods roads, and adjust to how fast you actually ride once you are moving. Routes use the trails and roads saved on this screen.'; body.appendChild(note);
+}
 function paintGlass() {
   const body = document.getElementById('glassbody'), top = body.scrollTop; body.textContent = '';
   document.getElementById('glassback').hidden = !/^buddy:/.test(glassMode);
+  if (glassMode === 'routes') { paintRoutes(body); return; }
   document.getElementById('glasstitle').textContent = glassMode === 'map' ? 'Map options' : (glassMode === 'buddies' ? 'Buddies' : (riders.get(+glassMode.slice(6)) ? nameOf(riders.get(+glassMode.slice(6))) : 'Buddy'));
   if (glassMode !== 'map') { paintBuddies(body); body.scrollTop = top; return; }
   const title = (words) => { const t = document.createElement('div'); t.className = 'gtitle'; t.textContent = words; body.appendChild(t); };
@@ -3302,7 +3370,7 @@ setInterval(paint3d, 1000);
 document.getElementById('rpinme').addEventListener('click', () => { closeGlass(); dropPinHere(); });
 let glassTouch = 0, glassHeld = false; glassEl.addEventListener('pointerdown', () => { glassTouch = Date.now(); glassHeld = true; }, true);
 ['pointerup', 'pointercancel'].forEach((n) => window.addEventListener(n, () => { if (glassHeld) { glassHeld = false; glassTouch = Date.now(); } }, true));      // a finger still down, however long: never refresh under it glassEl.addEventListener('scroll', () => { glassTouch = Date.now(); }, true);
-setInterval(() => { findPaint(); if (!glassEl.hidden && glassMode !== 'map' && !glassHeld && Date.now() - glassTouch > 3000) paintGlass(); }, 4000);
+setInterval(() => { findPaint(); if (!glassEl.hidden && glassMode !== 'map' && glassMode !== 'routes' && !glassHeld && Date.now() - glassTouch > 3000) paintGlass(); }, 4000);
 function drawFinding(toScreen, w, h) {  // a dashed line from you to the rider you are looking for; if they are off the screen, a tag on the edge pointing at them
   const r = seeking ? riders.get(seeking) : null, here = me(); if (!r || r.lat === null) return;
   const b = toScreen(r.lat, r.lon), col = colorOf(r);
@@ -3430,6 +3498,7 @@ canvas.addEventListener('pointermove', (e) => {
 });
 function tapAt(tx, ty) {               // a quick tap on the map: whatever is under the finger opens
   const downAt = { x: tx, y: ty };
+  if (routePickTap(tx, ty)) return;      // comparing routes: a time tag picks that way
   if (Math.abs(mapRot) > 0.0005 && Math.hypot(tx - 44, ty - (canvas.clientHeight - (bottomH() + 96))) < 34) { lastTap = 0; northUp(); return; }      // the compass
   const who = routing ? null : riderAt(downAt.x, downAt.y), onMe = routing ? null : meAt(downAt.x, downAt.y);       // whichever is closer to the tap wins
   const hit = routing || who || onMe ? null : (layersOn.marks ? waypointAt(downAt.x, downAt.y) : null);
@@ -5310,13 +5379,51 @@ document.getElementById('meend').addEventListener('click', () => {
 });
 
 // ---------- Guide me to a rider, a pin, home, or back the way I came ----------
-function startGuide(g) {
-  guide = g; guide.told = false; setFollow(true); const here = me(); if (here) { view.lat = here.lat; view.lon = here.lon; if (DEF.tilt3d !== false && view.z < 15.5) view.z = 15.5; }
+// Where to go is picked: show the ways to get there first, then start. Following a leader or going back the way you came need no choice.
+var routePick = null;                   // var so it exists from the start; { g, list, sel, prefs } while the routes are being compared
+function startGuide(g, chosen) {
+  if (!chosen && (g.kind === 'pin' || g.kind === 'spot' || g.kind === 'home' || g.kind === 'rider') && (trails.length || roads.length)) { if (openRoutePick(g)) return; }
+  guide = g; guide.told = false; guide.prefs = chosen ? chosen.prefs : navPrefs(); setFollow(true); const here = me(); if (here) { view.lat = here.lat; view.lon = here.lon; if (DEF.tilt3d !== false && view.z < 15.5) view.z = 15.5; }
   if (g.kind === 'back') setStatus('Guiding you to ' + guideName() + '. The arrow shows which way to go.', 'ok');
   else if (g.kind === 'lead') { planRoute(false); setStatus('Following ' + guideName() + '. The line is the trail they left, and the arrow points along it.', 'ok'); if (DEF.speak !== false) speak('Following ' + guideName()); }
+  else if (chosen) {
+    const end = guideEnd(), r = chosen.route; guide.planned = Date.now();
+    guide.route = { path: [[end.lat, end.lon, 0]].concat(r.pts), end: { lat: end.lat, lon: end.lon }, off: r.off, by: r.by };
+    const words = 'Going to ' + guideName() + ': ' + fmtMins(r.mins) + ', ' + fmtDist(r.miles) + (r.by[2] > 0.05 ? '. Part of it is on plowed road: sleds are not allowed on most of them, so check before you ride it.' : '.');
+    setStatus(words, r.by[2] > 0.05 ? 'bad' : 'ok');
+    if (DEF.speak !== false) speak('Starting route to ' + guideName() + '. ' + fmtMins(r.mins).replace('min', 'minutes').replace('hr', 'hours') + '.');
+  }
   else planRoute(true);
   guidePaint(); schedule();
 }
+function openRoutePick(g) {             // false when there is nothing to compare (no position yet, nothing joins): guidance starts straight away
+  const here = me(); if (!here) return false;
+  const was = guide; guide = g; const end = guideEnd(); guide = was; if (!end) return false;
+  const prefs = navPrefs(), list = navRoutes(here, end, prefs); if (!list.length) return false;
+  routePick = { g, list, sel: 0, prefs, end: { lat: end.lat, lon: end.lon }, name: (() => { const w = guide; guide = g; const n = guideName(); guide = w; return n; })() };
+  routeFit(); openGlass('routes'); schedule(); return true;
+}
+function routePickAgain() {             // a route choice changed: work the ways out again
+  const here = me(); if (!routePick || !here) return;
+  routePick.prefs = navPrefs(); routePick.list = navRoutes(here, routePick.end, routePick.prefs); routePick.sel = 0; routeFit(); schedule();
+}
+function routeFit() {                   // show all the ways at once, beside the sheet
+  const here = me(); if (!routePick || !here) return;
+  const lats = [here.lat, routePick.end.lat], lons = [here.lon, routePick.end.lon];
+  routePick.list.forEach((r) => r.pts.forEach((q, i) => { if (i % 4 === 0) { lats.push(q[0]); lons.push(q[1]); } }));
+  setFollow(false); clearTimeout(recenterTimer);
+  const wide = canvas.clientWidth > 700, w = canvas.clientWidth - (wide ? 560 : 80), h = wide ? canvas.clientHeight - 160 : canvas.clientHeight * 0.5 - 200;
+  let z = 17; for (; z > 4; z -= 0.25) { const a = project(Math.max(...lats), Math.min(...lons), z), b = project(Math.min(...lats), Math.max(...lons), z); if (b.x - a.x <= w && b.y - a.y <= h) break; }
+  mapRot = 0; rotTarget = 0; manualTilt = 0; view.z = z;
+  // centre so the routes sit in the open part of the screen (left of the sheet, or above it on a phone)
+  const c = project((Math.max(...lats) + Math.min(...lats)) / 2, (Math.max(...lons) + Math.min(...lons)) / 2, z), shiftX = wide ? 230 : 0, shiftY = wide ? 0 : canvas.clientHeight * 0.25 - 10;
+  const ll = unproject(c.x + shiftX, c.y + shiftY, z); view.lat = ll.lat; view.lon = ll.lon;
+}
+function routeGo() {
+  if (!routePick) return; const rp = routePick, r = rp.list[rp.sel]; routePick = null; closeGlass();
+  startGuide(rp.g, { route: r, prefs: rp.prefs });
+}
+function routeCancel() { routePick = null; closeGlass(); armRecenter(); schedule(); }
 function stopGuide() { guide = null; document.getElementById('guidebar').hidden = true; schedule(); }
 function guideName() { if (!guide) return ''; if (guide.kind === 'rider' || guide.kind === 'lead') { const r = riders.get(guide.num); return r ? nameOf(r) : 'rider'; } if (guide.kind === 'pin') { const w = waypoints.find((x) => x.id === guide.id); return w ? w.name : 'pin'; } if (guide.kind === 'spot') return guide.name || 'that place'; return guide.kind === 'home' ? 'home area' : 'where you started'; }
 function backPath() {                   // my own track, from where I am now back to where the ride began
@@ -5338,7 +5445,7 @@ function guideTarget() {                // { lat, lon, miles, path? } or null wh
   if (!guide.route && since > 45000) planRoute(false);                                             // no trail route yet: look again now and then
   if (guide.route) {
     const pr = routeProgress();
-    if (pr.off > 0.2 && since > 15000) planRoute(false);                                          // wandered off the route: plan again from here
+    if (pr.off > 0.2 && since > 15000) { guide.rerouting = true; planRoute(false); }              // wandered off the route: plan again from here, and say so
     else return { lat: pr.aim.lat, lon: pr.aim.lon, miles: pr.left, path: pr.path, end: t };
     if (guide.route) { const p2 = routeProgress(); return { lat: p2.aim.lat, lon: p2.aim.lon, miles: p2.left, path: p2.path, end: t }; }
   }
@@ -5348,13 +5455,53 @@ function guidePaint() {
   const bar = document.getElementById('guidebar'); if (!guide) { if (!bar.hidden) bar.hidden = true; return; }
   const t = guideTarget(), here = me();
   if (!t || !here) { document.getElementById('guidedist').textContent = '--'; document.getElementById('guidename').textContent = 'Waiting for a position'; bar.hidden = false; return; }
-  document.getElementById('guidedist').textContent = fmtDist(t.miles);
-  document.getElementById('guidename').textContent = guide.kind === 'lead' ? 'Following ' + guideName() : (guide.kind === 'back' ? 'Back to ' : 'To ') + guideName() + (guide.kind === 'back' ? '' : (guide.route ? (guide.route.by[2] > 0.05 ? ' \u00b7 trails + paved road' : (guide.route.by[1] > 0.05 ? ' \u00b7 trails + woods road' : ' \u00b7 on trails')) : ' \u00b7 straight line'));
+  const mins = guideMinutes(t, here), gd = document.getElementById('guidedist');
+  gd.textContent = mins !== null ? fmtMins(mins) : fmtDist(t.miles);
+  if (mins !== null) { const sm = document.createElement('small'); sm.textContent = ' ' + fmtDist(t.miles); gd.appendChild(sm); }
+  document.getElementById('guidename').textContent = (mins !== null ? 'Arrive ' + fmtClock(mins) + ' \u00b7 ' : '') + (guide.kind === 'lead' ? 'Following ' + guideName() : (guide.kind === 'back' ? 'Back to ' : 'To ') + guideName() + (guide.kind === 'back' ? '' : (guide.route ? (guide.route.by[2] > 0.05 ? ' \u00b7 trails + paved road' : (guide.route.by[1] > 0.05 ? ' \u00b7 trails + woods road' : ' \u00b7 on trails')) : ' \u00b7 straight line')));
   document.getElementById('guidearrow').style.transform = 'rotate(' + Math.round(bearing(here, t) - mapRot / RAD) + 'deg)';
   bar.hidden = false; turnPaint(t, here);
   if (guide.kind === 'lead') return;
   if (distMi(here, t.end) * 1609 < 40 && !guide.told) { guide.told = true; setStatus('You have arrived at ' + guideName() + '.', 'ok'); if (DEF.speak !== false) speak('You have arrived at ' + guideName()); if (guide.kind !== 'rider') stopGuide(); }
   else if (distMi(here, t.end) * 1609 > 120) guide.told = false;
+}
+const kindOf = (k) => (k === 1 || k === 2 ? k : 0);      // the third number on a route point is its kind of ground (a breadcrumb has a time there instead)
+function guideMinutes(t, here) {        // time left, from the kind of ground still ahead and how fast this rider is actually going
+  if (!guide || !t || guide.kind === 'lead') return null;
+  const p = guide.prefs || navPrefs(), sp = navSpeeds(p); let m = 0;
+  if (t.path && t.path.length > 1) { for (let i = 0; i < t.path.length - 1; i++) m += distMi({ lat: t.path[i][0], lon: t.path[i][1] }, { lat: t.path[i + 1][0], lon: t.path[i + 1][1] }) / sp[kindOf(t.path[i][2])] * 60; m += distMi(here, { lat: t.path[t.path.length - 1][0], lon: t.path[t.path.length - 1][1] }) / sp[0] * 60; }
+  else m = t.miles / (sp[0] * 0.6) * 60;
+  // your pace: riding faster or slower than the usual speed for this ground, learned as you go
+  if (speedMph !== null && speedMph > 5 && Date.now() / 1000 - speedAt < 15) { const want = sp[t.path && t.path.length ? kindOf(t.path[t.path.length - 1][2]) : 0]; guide.pace = Math.max(0.5, Math.min(1.6, (guide.pace || 1) * 0.97 + (speedMph / want) * 0.03)); }
+  return m / (guide.pace || 1);
+}
+function drawRoutePick(toScreen, gl) {
+  const rp = routePick; if (!rp) return; const here = me();
+  const lineOf = (r) => { const pth = new Path2D(); r.pts.forEach((q, i) => { const p = toScreen(q[0], q[1]); if (i) pth.lineTo(p.x, p.y); else pth.moveTo(p.x, p.y); }); return pth; };
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.setLineDash([]);
+  if (!gl) {                              // the new engine draws the lines itself
+    rp.list.forEach((r, i) => { if (i === rp.sel) return; const pth = lineOf(r); ctx.strokeStyle = 'rgba(7,10,15,0.6)'; ctx.lineWidth = 10; ctx.stroke(pth); ctx.strokeStyle = '#9DB0C2'; ctx.lineWidth = 6; ctx.stroke(pth); });
+    const r = rp.list[rp.sel]; if (r) { const pth = lineOf(r); ctx.strokeStyle = 'rgba(7,10,15,0.75)'; ctx.lineWidth = 12; ctx.stroke(pth); ctx.strokeStyle = ACC; ctx.lineWidth = 7; ctx.stroke(pth); }
+  }
+  // a time tag on each way, placed where it runs apart from the others
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  rp.list.forEach((r, i) => {
+    const others = new Set(); rp.list.forEach((o, j) => { if (j !== i) o.ids.forEach((x) => others.add(x)); });
+    const own = r.ids.map((x, k) => (others.has(x) ? -1 : k)).filter((k) => k >= 0), k = own.length ? own[Math.floor(own.length / 2)] : Math.floor(r.pts.length / 2), q = r.pts[k]; if (!q) return;
+    const p = toScreen(q[0], q[1]), on = i === rp.sel, words = fmtMins(r.mins);
+    ctx.font = '800 16px system-ui, sans-serif'; const tw = ctx.measureText(words).width + 22;
+    ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(p.x - tw / 2, p.y - 17, tw, 34, 9); else ctx.rect(p.x - tw / 2, p.y - 17, tw, 34);
+    ctx.fillStyle = on ? ACC : '#FFFFFF'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(7,10,15,0.8)'; ctx.stroke();
+    ctx.fillStyle = on ? '#10151B' : '#10151B'; ctx.fillText(words, p.x, p.y + 1);
+    r._tag = { x: p.x, y: p.y, w: tw };
+  });
+  ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
+  const e = toScreen(rp.end.lat, rp.end.lon); ctx.beginPath(); ctx.arc(e.x, e.y, 10, 0, Math.PI * 2); ctx.fillStyle = '#FFFFFF'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = ACC; ctx.stroke();
+}
+function routePickTap(px, py) {         // tapping a time tag on the map picks that way
+  if (!routePick) return false;
+  const i = routePick.list.findIndex((r) => r._tag && Math.abs(px - r._tag.x) < r._tag.w / 2 + 8 && Math.abs(py - r._tag.y) < 24);
+  if (i < 0) return false; routePick.sel = i; paintGlass(); schedule(); return true;
 }
 function drawGuide(toScreen) {
   if (!guide) return; const t = guideTarget(), here = me(); if (!t || !here) return;
@@ -5481,8 +5628,10 @@ function nearNode(G, pt, maxMi, skip, trailOnly) {
   }
   return best;
 }
-function trailRoute(from, to) {          // the best way along saved trails and roads, trails first; null when nothing joins the two places
-  if (!trails.length && !roads.length) return null;
+function trailRoute(from, to, w, pen) {  // the best way along saved trails and roads; null when nothing joins the two places
+  // w: cost of one mile on [trail, unpaved road, plowed road] (navWeights gives them from the rider's choices)
+  // pen: points to steer away from (used to find other ways to go), each costing PEN_ALT times more to ride through
+  if (!trails.length && !roads.length) return null; w = w || navWeights(navPrefs());
   const G = trailNet(), pick = (pt) => { const t = nearNode(G, pt, 0.3, undefined, true); return t >= 0 ? t : nearNode(G, pt, 0.75); };      // start and end on a trail when one is close
   const a = pick(from), b = pick(to); if (a < 0 || b < 0) return null;
   const n = G.lat.length, cost = new Float64Array(n).fill(Infinity), prev = new Int32Array(n).fill(-1), prevKind = new Uint8Array(n), prevLen = new Float32Array(n), heap = [a], hd = [0]; cost[a] = 0; let seen = 0;
@@ -5490,13 +5639,57 @@ function trailRoute(from, to) {          // the best way along saved trails and 
   const pop = () => { const top = heap[0], li = heap.pop(), ld = hd.pop(); const m = heap.length; if (m) { let k = 0; for (;;) { let c = k * 2 + 1; if (c >= m) break; if (c + 1 < m && hd[c + 1] < hd[c]) c++; if (hd[c] >= ld) break; heap[k] = heap[c]; hd[k] = hd[c]; k = c; } heap[k] = li; hd[k] = ld; } return top; };
   while (heap.length) {
     const d0 = hd[0], u = pop(); if (d0 > cost[u]) continue; if (u === b) break; if (++seen > 900000) return null;
-    const e = G.adj[u]; for (let k = 0; k < e.length; k += 3) { const v = e[k], nd = d0 + e[k + 1] * ROAD_COST[e[k + 2]]; if (nd < cost[v]) { cost[v] = nd; prev[v] = u; prevKind[v] = e[k + 2]; prevLen[v] = e[k + 1]; push(v, nd); } }
+    const e = G.adj[u]; for (let k = 0; k < e.length; k += 3) { const v = e[k], nd = d0 + e[k + 1] * w[e[k + 2]] * (pen && pen[u] && pen[v] ? PEN_ALT : 1); if (nd < cost[v]) { cost[v] = nd; prev[v] = u; prevKind[v] = e[k + 2]; prevLen[v] = e[k + 1]; push(v, nd); } }
   }
   if (cost[b] === Infinity) return null;
-  const pts = [], by = [0, 0, 0];        // listed from the far end back to the start; each point carries the kind of ground toward the start
-  for (let i = b; i >= 0; i = prev[i]) { const kind = i === a ? 0 : prevKind[i]; pts.push([G.lat[i], G.lon[i], kind]); if (i === a) break; by[kind] += prevLen[i]; }
-  return { pts, miles: by[0] + by[1] + by[2], by, lead: distMi(from, { lat: G.lat[a], lon: G.lon[a] }), tail: distMi({ lat: G.lat[b], lon: G.lon[b] }, to) };
+  const pts = [], by = [0, 0, 0], ids = [];      // listed from the far end back to the start; each point carries the kind of ground toward the start
+  for (let i = b; i >= 0; i = prev[i]) { const kind = i === a ? 0 : prevKind[i]; pts.push([G.lat[i], G.lon[i], kind]); ids.push(i); if (i === a) break; by[kind] += prevLen[i]; }
+  return { pts, ids, miles: by[0] + by[1] + by[2], by, lead: distMi(from, { lat: G.lat[a], lon: G.lon[a] }), tail: distMi({ lat: G.lat[b], lon: G.lon[b] }, to) };
 }
+// ---------- How to get there: the rider's route choices, travel times, and other ways to go ----------
+// Like the big map apps: Fastest, Shortest or Most trail, with "avoid plowed roads" and "trails only", and two or three
+// different ways shown side by side with their time, distance and arrival time before you start.
+const PEN_ALT = 2.2;
+function navPrefs() { return { mode: DEF.navMode || 'fastest', avoidPlowed: DEF.navAvoidPlowed !== false, trailsOnly: !!DEF.navTrailsOnly, speed: +DEF.navSpeed || 35 }; }
+function navSpeeds(p) { return [p.speed, Math.round(p.speed * 0.8), 20]; }      // mph on [trail, unpaved road, plowed road]
+function navWeights(p) {
+  const sp = navSpeeds(p), w = p.mode === 'shortest' ? [1, 1, 1] : (p.mode === 'trails' ? [1, 1.6, 3] : sp.map((v) => 60 / v));
+  if (p.trailsOnly) { w[1] *= 30; w[2] *= 30; } else if (p.avoidPlowed) w[2] *= 30;      // "avoid" means only when there is no other way, as in the big apps
+  return w;
+}
+function navMinutes(by, p, offMiles) { const sp = navSpeeds(p); return by[0] / sp[0] * 60 + by[1] / sp[1] * 60 + by[2] / sp[2] * 60 + (offMiles || 0) / 12 * 60; }
+function routeVia(pts) {                  // the one or two named trails or roads most of the route is on
+  const tally = new Map(); let step = 0;
+  for (let i = 1; i < pts.length; i++) {
+    step += distMi({ lat: pts[i - 1][0], lon: pts[i - 1][1] }, { lat: pts[i][0], lon: pts[i][1] }); if (step < 0.35 && i < pts.length - 1) continue; step = 0;
+    const nm = wayNameAt(pts[i][0], pts[i][1], 25); if (nm) tally.set(nm, (tally.get(nm) || 0) + 1);
+  }
+  return [...tally.entries()].sort((a, b) => b[1] - a[1]).slice(0, 2).map((x) => x[0]);
+}
+function navRoutes(from, to, p) {         // up to three different ways, best first, each with miles, minutes and what ground it covers
+  const G = trailNet(), w = navWeights(p), out = [], pen = new Uint8Array(G.lat.length);
+  const make = (r) => { const off = r.lead + r.tail; return Object.assign(r, { off, mins: navMinutes(r.by, p, off), via: routeVia(r.pts) }); };
+  const first = trailRoute(from, to, w); if (!first || first.miles < 0.05) return [];
+  out.push(make(first));
+  for (let tries = 0; tries < 3 && out.length < 3; tries++) {
+    out.forEach((r) => r.ids.forEach((i) => { pen[i] = 1; }));
+    const r = trailRoute(from, to, w, pen); if (!r) break;
+    const mine = new Set(r.ids), shared = (o) => o.ids.filter((i) => mine.has(i)).length / Math.max(1, Math.min(o.ids.length, r.ids.length));
+    if (out.some((o) => shared(o) > 0.72)) continue;                   // nearly the same way as one already shown
+    make(r); if (r.mins > out[0].mins * 1.6 + 5) break;               // far longer: not worth offering
+    out.push(r);
+  }
+  // say what makes each one worth a look
+  const fastest = Math.min(...out.map((r) => r.mins)), shortest = Math.min(...out.map((r) => r.miles)), trailiest = Math.max(...out.map((r) => r.by[0] / Math.max(0.01, r.miles)));
+  const tf = (r) => r.by[0] / Math.max(0.01, r.miles), firstOf = (f) => out.find(f);       // each tag goes on one way only, and only when the ways differ in it
+  out.forEach((r) => { r.tags = []; });
+  firstOf((r) => r.mins === fastest).tags.push('Fastest');
+  if (out.length > 1 && Math.max(...out.map((r) => r.miles)) - shortest > 0.1) firstOf((r) => r.miles === shortest).tags.push('Shortest');
+  if (out.length > 1 && trailiest - Math.min(...out.map(tf)) > 0.03) firstOf((r) => tf(r) === trailiest).tags.push('Most trail');
+  return out;
+}
+function fmtMins(m) { m = Math.max(1, Math.round(m)); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' hr' + (m % 60 ? ' ' + (m % 60) + ' min' : ''); }
+function fmtClock(minsFromNow) { return new Date(Date.now() + minsFromNow * 60000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); }
 function roadWords(by) {                 // "5.1 mi on trails, 0.8 mi on unpaved roads, 0.3 mi on paved roads"
   const bits = []; if (by[0] > 0.05) bits.push(fmtDist(by[0]) + ' on trails'); if (by[1] > 0.05) bits.push(fmtDist(by[1]) + ' on unpaved or woods roads'); if (by[2] > 0.05) bits.push(fmtDist(by[2]) + ' on roads that are probably paved');
   return bits.join(', ');
@@ -5649,10 +5842,11 @@ function planRoute(tell) {
   if (!guide || guide.kind === 'back') return;
   const here = me(), end = guideEnd(); guide.planned = Date.now();
   if (!here || !end) { guide.route = null; return; }
-  const r = trailRoute(here, end), who = guideName();
+  const r = trailRoute(here, end, navWeights(guide.prefs || navPrefs())), who = guideName();
   if (r && r.miles > 0.05) {
     const path = [[end.lat, end.lon, 0]].concat(r.pts), off = r.lead + r.tail;
     guide.route = { path, end: { lat: end.lat, lon: end.lon }, off, by: r.by };
+    if (guide.rerouting) { guide.rerouting = false; setStatus('New route: ' + fmtDist(r.miles) + ', about ' + fmtMins(navMinutes(r.by, guide.prefs || navPrefs(), off)) + '.', 'ok'); if (DEF.speak !== false) speak('Rerouting'); }
     if (tell) {
       const paved = r.by[2] > 0.05, anyRoad = paved || r.by[1] > 0.05;
       const words = 'Route to ' + who + ', ' + fmtDist(r.miles) + ': ' + roadWords(r.by) + '.' + (off > 0.15 ? ' About ' + fmtDist(off) + ' at the start or end is on no saved trail or road.' : '') + (paved ? ' Sleds are not allowed on most plowed public roads: check before you ride that part.' : '');
@@ -5661,6 +5855,7 @@ function planRoute(tell) {
     }
   } else {
     guide.route = null;
+    if (guide.rerouting) { guide.rerouting = false; setStatus('You are off the route and no saved trail is close. The arrow points straight to ' + who + '.', 'bad'); if (DEF.speak !== false) speak('Off route'); }
     if (tell) { const words = (trails.length || roads.length ? 'No saved trail or road joins you to ' + who : 'No trails or roads are saved on this screen') + ', so this is a straight line. It may cross paved roads, water or closed land. Save trails and roads for this area under Menu, Setup, Map, Trails.'; setStatus(words, 'bad'); if (DEF.speak !== false) speak('No route to ' + who + '. Showing a straight line.'); }
   }
 }
