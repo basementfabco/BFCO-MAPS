@@ -997,6 +997,9 @@
           <div class="row"><button id="markhere" class="btn go">Mark where I am now</button><button id="markshare" class="btn">Share waypoints and breadcrumbs as a file</button></div>
           <div id="marklist" style="display: flex; flex-direction: column; gap: 10px"></div>
           <div class="row"><button id="markhidemine" class="btn"></button><button id="markclearmine" class="btn warn">Remove my pins</button><button id="markclear" class="btn warn">Remove all waypoints</button></div>
+          <h2>My quick pins</h2>
+          <p>Your own one-tap pin names, shown when you drop a pin. They stay on this screen. Up to 12.</p>
+          <div id="mypinlist" style="display: flex; flex-direction: column; gap: 10px"></div>
           <h2>Tracks (breadcrumbs)</h2>
           <div class="card"><div class="cardbig" id="crumbinfo">No breadcrumbs yet</div><div class="small">A dotted line is drawn behind you and behind each buddy as their radios report in, so you can see where everyone has been and find your way back.</div></div>
           <div id="crumblist" style="display: flex; flex-direction: column; gap: 10px"></div>
@@ -1068,7 +1071,7 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '10.3';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '10.4';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 28, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -2199,7 +2202,7 @@ function showTab(name) {
   if (target && target !== heads[0]) jumpTo(target);
   refreshChrome();
 }
-function openSetup(tab) { setupEl.hidden = false; showTab(tab || currentTab); try { areaAgainPaint(); statePaint(); } catch (e) {} }
+function openSetup(tab) { setupEl.hidden = false; showTab(tab || currentTab); try { areaAgainPaint(); statePaint(); paintMyPins(); } catch (e) {} }
 function closeSetup() { setupEl.hidden = true; statusEl.classList.remove('low'); renderList(); schedule(); }
 document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => showTab(t.dataset.tab)));
 document.getElementById('menu').addEventListener('click', () => openSetup());
@@ -3246,6 +3249,30 @@ function dropPinHere() {                // the pin button: no aiming needed
   else { openNewWaypoint(view.lat, view.lon, 'centre'); setStatus('My position is not known yet, so the pin will go in the middle of the map.', ''); }
 }
 document.getElementById('pin').addEventListener('click', dropPinHere);
+// Quick pins the rider adds for themselves: kept on this screen, shown as one-tap buttons when dropping a pin.
+let myPins = []; try { const q = JSON.parse(localStorage.getItem('buddy-quickpins') || '[]'); if (Array.isArray(q)) myPins = q.filter((x) => x && typeof x.n === 'string' && x.n).slice(0, 12); } catch (e) {}
+function myPinsSave() { try { localStorage.setItem('buddy-quickpins', JSON.stringify(myPins)); } catch (e) {} }
+function paintQuickPins() {            // the hazard buttons, then the rider's own, then the button that adds one
+  const q = document.getElementById('wpquick'); q.querySelectorAll('.qextra').forEach((x) => x.remove());
+  const title = (words) => { const t = document.createElement('div'); t.className = 'stitle2 qextra'; t.style.flexBasis = '100%'; t.textContent = words; q.appendChild(t); };
+  const add = (name, cp) => { const b = document.createElement('button'); b.className = 'btn qextra'; b.textContent = emoji(cp) + ' ' + name; b.addEventListener('click', () => { document.getElementById('wpname').value = name; wpIcon = cp; paintIcons(); }); q.appendChild(b); };
+  title('Trail hazards'); for (const [name, cp] of QUICK_HAZARDS) add(name, cp);
+  title('My quick pins'); for (const m of myPins) add(m.n, m.i);
+  const plus = document.createElement('button'); plus.className = 'btn qextra'; plus.textContent = '+ Keep this name as a quick pin';
+  plus.addEventListener('click', () => {
+    const name = document.getElementById('wpname').value.trim().slice(0, 28);
+    if (!name) { setStatus('Type a name in the box below first, pick its picture, then tap this.', 'bad'); return; }
+    if (myPins.length >= 12) { setStatus('That is the most quick pins this screen keeps (12). Remove one under Setup, Pins + tracks.', 'bad'); return; }
+    if (!myPins.some((m) => m.n.toLowerCase() === name.toLowerCase())) { myPins.push({ n: name, i: wpIcon }); myPinsSave(); }
+    paintQuickPins(); paintMyPins(); setStatus('"' + name + '" is now one of your quick pins.', 'ok');
+  });
+  q.appendChild(plus);
+}
+function paintMyPins() {               // the list under Setup, with a Remove button each
+  const box = document.getElementById('mypinlist'); if (!box) return; box.textContent = '';
+  if (!myPins.length) { const p0 = document.createElement('p'); p0.textContent = 'None yet. Drop a pin, type a name, pick a picture, then tap "Keep this name as a quick pin".'; box.appendChild(p0); return; }
+  myPins.forEach((m, k) => box.appendChild(actionRow(emoji(m.i) + ' ' + m.n, '', 'Remove', () => { myPins.splice(k, 1); myPinsSave(); paintMyPins(); })));
+}
 function openNewWaypoint(lat, lon, at) {
   wpDraft = { lat, lon, at: at || 'press' }; wpShown = null; wpIcon = ICONS[0];
   paintWhere();
@@ -3258,12 +3285,7 @@ function openNewWaypoint(lat, lon, at) {
     b.addEventListener('click', () => { document.getElementById('wpname').value = name; wpIcon = cp; paintIcons(); });
     q.appendChild(b);
   }
-  const hz = document.createElement('div'); hz.className = 'stitle2'; hz.style.flexBasis = '100%'; hz.textContent = 'Trail hazards'; q.appendChild(hz);
-  for (const [name, cp] of QUICK_HAZARDS) {
-    const b = document.createElement('button'); b.className = 'btn'; b.textContent = emoji(cp) + ' ' + name;
-    b.addEventListener('click', () => { document.getElementById('wpname').value = name; wpIcon = cp; paintIcons(); });
-    q.appendChild(b);
-  }
+  paintQuickPins();
   paintIcons();
   document.getElementById('wpnew').hidden = false; document.getElementById('wpold').hidden = true;
   document.getElementById('wpsend').hidden = linkState !== 'live';
