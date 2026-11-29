@@ -80,7 +80,7 @@
   button, a { cursor: pointer; border: 0; text-decoration: none; }
   [hidden] { display: none !important; }
   #app { position: fixed; left: 0; top: 0; width: 100%; height: var(--app-h, 100%); }
-  #glmap { position: absolute; inset: 0; background: #D5D9C6; } #glmap[hidden] { display: none; } #glmap .maplibregl-ctrl { display: none; }
+  #glmap { position: absolute; inset: 0; background: #D5D9C6; } #glmap[hidden] { display: none; } #glmap .maplibregl-ctrl { display: none; } #nightshade { position: absolute; inset: 0; background: rgba(4,8,16,0.5); pointer-events: none; } #nightshade[hidden] { display: none; }
   #map { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; background: #0D131A; }
   #vignette { position: absolute; inset: 0; pointer-events: none;
     background: linear-gradient(180deg, rgba(7,10,15,0.55) 0, rgba(7,10,15,0) 90px), linear-gradient(0deg, rgba(7,10,15,0.7) 0, rgba(7,10,15,0) 150px); }
@@ -759,6 +759,7 @@
 <body>
 <div id="app">
   <div id="glmap" hidden></div>
+  <div id="nightshade" hidden></div>
   <canvas id="map" role="img" aria-label="Map of riders around you"></canvas>
   <div id="vignette"></div>
   <div id="topbar">
@@ -1139,7 +1140,7 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '12.7';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '12.8';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 28, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -1304,7 +1305,7 @@ function applyPosition(r, bytes, live) {
   const lat = i32(la.v) * 1e-7, lon = i32(lo.v) * 1e-7;
   if (lat === 0 && lon === 0) return;
   noteRiderHeading(r, lat, lon);
-  r.lat = lat; r.lon = lon;
+  r.lat = lat; r.lon = lon; if (live) r.posAt = Date.now();
   if (p[3]) { const a = num(p, 3); if (a !== undefined && a > 0 && a < 9000) r.alt = a; }     // meters
   if (live && r.num !== myNum) addCrumb(r.num, lat, lon);     // breadcrumb for a buddy, from fresh reports only
 }
@@ -1451,7 +1452,11 @@ function startGps(asked) {
   if (gpsOn || !navigator.geolocation) return;
   gpsOn = true;
   navigator.geolocation.watchPosition(
-    (p) => { phonePos = { lat: p.coords.latitude, lon: p.coords.longitude, src: 'chrome', at: Date.now(), alt: p.coords.altitude, mps: p.coords.speed }; dataChanged(); },
+    (p) => {
+      const acc = p.coords.accuracy || 0, good = phonePos && phonePos.src === 'chrome' && (phonePos.acc || 0) <= 120 && Date.now() - phonePos.at < 60000;
+      if (acc > 150 && good) return;       // a rough fix after good ones: keep the good one
+      phonePos = { lat: p.coords.latitude, lon: p.coords.longitude, src: 'chrome', at: Date.now(), alt: p.coords.altitude, mps: p.coords.speed, acc }; dataChanged();
+    },
     (err) => {
       if (err && err.code === 1) { gpsOn = false; if (asked && helperGpsState !== 'ok') setStatus(helperGpsState === 'none' ? 'Chrome is not allowed to use location on this screen. The Sled Helper app can supply it instead (its Step 3), or use a radio with GPS.' : gpsHelp(), 'bad'); }
     }, { enableHighAccuracy: true, maximumAge: 5000 });
@@ -1538,8 +1543,11 @@ function label(r) {
   return r.short || (r.name ? shortNameOf(r.name) : ('' + r.num).slice(-4));
 }
 function me() {
-  const mine = myNum !== null ? riders.get(myNum) : null;
-  if (mine && mine.lat !== null) return { lat: mine.lat, lon: mine.lon };
+  const mine = myNum !== null ? riders.get(myNum) : null, now = Date.now();
+  if (mine && mine.lat !== null) {      // the radio's GPS first, unless it has gone quiet while the phone or screen still has a live fix (radio in a bag, or a fixed position typed into it)
+    const radioFresh = mine.posAt && now - mine.posAt < 120000, phoneFresh = phonePos && phonePos.at && now - phonePos.at < 20000;
+    if (radioFresh || !phoneFresh) return { lat: mine.lat, lon: mine.lon, at: mine.posAt || 0 };
+  }
   return phonePos;
 }
 
@@ -1833,7 +1841,7 @@ function schedule() { if (!pending) { pending = true; requestAnimationFrame(() =
 const GL_SRC = ['https://cdn.jsdelivr.net/npm/maplibre-gl@5/dist/maplibre-gl', 'https://unpkg.com/maplibre-gl@5/dist/maplibre-gl'];
 function glStop(why) {
   if (GL.map) { try { GL.map.remove(); } catch (e) {} }
-  GL.on = false; GL.map = null; GL.layer = null; GL.last = null; GL.trailsKey = ''; GL.ids = null; GL.hills = null; GL.cut = 0;
+  GL.on = false; GL.map = null; GL.layer = null; GL.last = null; GL.trailsKey = ''; GL.ids = null; GL.hills = null; GL.cut = 0; GL.healthy = undefined; GL.bad = 0;
   document.getElementById('glmap').hidden = true; canvas.style.background = ''; canvas.style.pointerEvents = '';
   if (why) setStatus(why, 'bad'); schedule();
 }
@@ -1852,7 +1860,7 @@ function glMake() {
       attributionControl: false, pixelRatio: Math.min(3, Math.max(2, window.devicePixelRatio || 1)), fadeDuration: 120 });
   } catch (err) { glStop('This screen cannot run the new map engine (it needs a graphics feature called WebGL), so the classic map is showing.'); return; }
   GL.map = map;
-  map.on('load', () => { try { glDress(); } catch (e) {} glWatch(map); GL.on = true; canvas.style.background = 'transparent'; canvas.style.pointerEvents = 'none'; schedule(); });
+  map.on('load', () => { try { glDress(); } catch (e) {} glWatch(map); GL.on = true; GL.healthy = undefined; GL.okAt = Date.now(); schedule(); });
   const take = () => {                  // the rider moved the map: the app's own idea of the view follows
     if (GL.pushing || !GL.on) return;
     const c = map.getCenter(); view.lat = c.lat; view.lon = c.lng; view.z = map.getZoom() + 1; mapRot = map.getBearing() * RAD; if (!follow) rotTarget = mapRot;
@@ -1870,8 +1878,9 @@ function glMake() {
     hold = { x, y, t: setTimeout(() => { if (!hold) return; hold = null; GL.held = Date.now(); const spot = latLonAt(x, y); try { map.stop(); } catch (er) {} openNewWaypoint(spot.lat, spot.lon); }, 650) }; }, true);
   box.addEventListener('pointermove', (e) => { if (hold) { const r = box.getBoundingClientRect(); if (Math.hypot(e.clientX - r.left - hold.x, e.clientY - r.top - hold.y) > 8) drop(); } }, true);
   box.addEventListener('pointerup', drop, true); box.addEventListener('pointercancel', drop, true);
-  map.on('error', (e) => { try { console.warn('map engine:', e && e.error && e.error.message); } catch (x) {} });
-  map.on('webglcontextlost', () => glStop('The graphics chip stopped the new map engine, so the classic map is showing.'));
+  map.on('error', (e) => { if (e && (e.sourceId || e.tile)) { GL.bad = (GL.bad || 0) + 1; schedule(); } try { console.warn('map engine:', e && e.error && e.error.message); } catch (x) {} });
+  map.on('sourcedata', (e) => { if (e && e.tile) { GL.okAt = Date.now(); if (GL.bad) { GL.bad = 0; schedule(); } } });
+  map.on('webglcontextlost', () => { glStop('The graphics chip stopped the new map engine, so the classic map is showing. It will try again shortly.'); if ((GL.lost = (GL.lost || 0) + 1) <= 2) setTimeout(() => { GL.tried = false; schedule(); }, 20000); });
 }
 // How finely the engine draws. Full detail looks best but costs graphics power; 3D hills cost far more. The app watches how smoothly the map
 // is moving and steps the detail down by itself, and switches 3D hills off if even that is not enough, instead of leaving a choppy map.
@@ -1989,7 +1998,11 @@ function glTick(w, h) {                 // once a frame: is the engine on, and d
   if (!want) { if (GL.map) glStop(); GL.tried = false; return false; }
   if (!GL.tried) { if (navigator.onLine) glLoad(); return false; }
   if (!GL.on) return false;
-  const map = GL.map;
+  const map = GL.map, healthy = glHealthy();
+  if (healthy !== GL.healthy) {
+    GL.healthy = healthy; canvas.style.background = healthy ? 'transparent' : ''; canvas.style.pointerEvents = healthy ? 'none' : '';
+    setStatus(healthy ? 'New map engine is back.' : 'No map data coming in, so the classic map is showing (it has your saved riding area). The new engine comes back when signal does.', healthy ? 'ok' : '');
+  }
   if (GL.layer !== layer) { try { glBase(); } catch (e) {} }
   glTrails();
   const hills = !!DEF.gl3d; if (GL.hills !== hills) { GL.hills = hills; try { map.setTerrain(hills ? { source: 'bf-dem', exaggeration: 1.4 } : null); } catch (e) {} glDetail(); }
@@ -1998,8 +2011,18 @@ function glTick(w, h) {                 // once a frame: is the engine on, and d
     GL.pushing = true; try { map.jumpTo({ center: [view.lon, view.lat], zoom: Math.max(0, view.z - 1), bearing: mapRot / RAD, pitch }); } catch (e) {} GL.pushing = false;
     GL.last = { lat: view.lat, lon: view.lon, z: view.z, rot: mapRot, pitch };
   }
-  return true;
+  return healthy;
 }
+function sunUp(lat, lon) {            // is the sun more than a couple of degrees below the horizon here right now
+  const d = new Date(), day = (Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - Date.UTC(d.getUTCFullYear(), 0, 0)) / 864e5, hr = d.getUTCHours() + d.getUTCMinutes() / 60;
+  const g = 2 * Math.PI / 365 * (day - 1 + (hr - 12) / 24), dec = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g) - 0.006758 * Math.cos(2 * g) + 0.000907 * Math.sin(2 * g) - 0.002697 * Math.cos(3 * g) + 0.00148 * Math.sin(3 * g);
+  const eq = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g) - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g)), ha = ((hr * 60 + eq + 4 * lon) / 4 - 180) * RAD, la = lat * RAD;
+  return Math.asin(Math.sin(la) * Math.sin(dec) + Math.cos(la) * Math.cos(dec) * Math.cos(ha)) / RAD > -2;
+}
+function nightDim() { const v = DEF.nightMap || 'auto'; if (v === 'off') return 0; if (v === 'on') return 1; return sunUp(view.lat, view.lon) ? 0 : 1; }
+function glHealthy() { return navigator.onLine && !(GL.bad >= 3 && Date.now() - (GL.okAt || 0) > 8000); }
+window.addEventListener('online', () => { GL.bad = 0; schedule(); });
+window.addEventListener('offline', () => schedule());
 let drawFails = 0;
 function renderMap() {                  // if one frame trips over something, put the drawing tools back and try again instead of leaving a frozen or half-drawn map
   try { renderMapNow(); drawFails = 0; }
@@ -2146,6 +2169,8 @@ function renderMapNow() {
     const haze = ctx.createLinearGradient(0, 0, 0, h * 0.34); haze.addColorStop(0, 'rgba(170,192,210,' + (0.75 * tiltAmt).toFixed(2) + ')'); haze.addColorStop(1, 'rgba(170,192,210,0)');
     ctx.fillStyle = haze; ctx.fillRect(0, 0, w, h * 0.34);         // distance fades toward the horizon
   }
+  const night = nightDim(); document.getElementById('nightshade').hidden = !(gl && night);
+  if (!gl && night) { ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = 'rgba(4,8,16,0.5)'; ctx.fillRect(0, 0, w, h); ctx.restore(); }      // the map underneath, darkened; everything drawn after this stays full brightness
   const c0 = project(view.lat, view.lon, view.z);
   const toScreen = (lat, lon) => { const p = project(lat, lon, view.z); return scr(toScreenOffset(p.x - c0.x, p.y - c0.y), w, h); };
 
@@ -2222,7 +2247,9 @@ function renderMapNow() {
   });
   const here = me();
   if (heading !== null) lastHeading = heading;
-  if (here) marker(toScreen(here.lat, here.lon), ACC, 'Me', myIcon, heading, false, true, lastHeading);
+  const meOld = here && here.at ? Date.now() - here.at > 180000 : false;      // no fresh fix for a while: shown faded, and the top line says so
+  if (here) marker(toScreen(here.lat, here.lon), ACC, 'Me', myIcon, meOld ? null : heading, meOld, true, lastHeading);
+  gpsOldPaint(here, meOld);
   drawBubbles(toScreen, w, h);
 
   if (Math.abs(mapRot) > 0.0005) {       // small compass: the red tip points north; tap it to put north back at the top
@@ -2355,6 +2382,11 @@ function noteHeading() {
   if (m < 12) return;                                   // standing still or GPS wobble: keep the last direction
   if (m < 3000) heading = bearing(headFrom, here);      // a huge jump is a fresh fix, not travel
   headFrom = { lat: here.lat, lon: here.lon };
+}
+let gpsOldShown = false;
+function gpsOldPaint(here, old) {      // say it once when the position stops updating, and once when it comes back
+  if (old && !gpsOldShown) { gpsOldShown = true; setStatus('No GPS update for ' + Math.round((Date.now() - here.at) / 60000) + ' min. Your marker is faded and shows the last known spot.', 'bad'); }
+  else if (!old && gpsOldShown) { gpsOldShown = false; setStatus('GPS is back.', 'ok'); }
 }
 let glide = null;
 function glideTo(here) {               // ease the map centre to a new position over about a second; big jumps just go there
@@ -2740,7 +2772,7 @@ function buildLooks() {
   }
   buildMix();
 }
-const ON_MAP_KEYS = { engine: 1, gl3d: 1, tilt3d: 1, wayName: 1, upNames: 1, photoBright: 1 };
+const ON_MAP_KEYS = { nightMap: 1, engine: 1, gl3d: 1, tilt3d: 1, wayName: 1, upNames: 1, photoBright: 1 };
 function buildDefaults() {
   const boxes = {}; document.querySelectorAll('.defrows').forEach((b) => { b.textContent = ''; boxes[b.dataset.rows] = b; });
   for (const d of DEFAULT_ROWS) {
@@ -2824,6 +2856,7 @@ function paintGlass() {
   chip(vw, 'Lean the map while guiding', flag('tilt3d', true) !== false, () => setDef('tilt3d', flag('tilt3d', true) === false));
   chip(vw, 'Name of the trail or road I am on', flag('wayName', true) !== false, () => setDef('wayName', flag('wayName', true) === false));
   chip(vw, 'Keep names upright when the map turns', uprightNames(), () => setDef('upNames', !uprightNames()));
+  const nm = DEF.nightMap || 'auto'; chip(vw, 'Dim the map at night', nm !== 'off', () => setDef('nightMap', nm === 'auto' ? 'on' : (nm === 'on' ? 'off' : 'auto')), nm === 'auto' ? 'Sunset to sunrise' : (nm === 'on' ? 'Always' : 'Off'));
   const br = flag('photoBright', 1); chip(vw, 'Brighten photo maps', br > 0, () => setDef('photoBright', (br + 1) % 3), br === 2 ? 'Brightest' : (br === 1 ? 'Brighter' : 'Off'));
   const more = document.createElement('button'); more.className = 'gmore'; more.textContent = 'All map settings'; more.addEventListener('click', () => { closeGlass(); openSetup('mapset'); }); body.appendChild(more);
   body.scrollTop = top;
@@ -2845,12 +2878,14 @@ function arrowTo(r, size) {             // an arrow that points across the scree
   if (here && r.lat !== null) el.style.transform = 'rotate(' + Math.round(bearing(here, r) - mapRot / RAD) + 'deg)'; else el.style.opacity = '0.25';
   return el;
 }
+let GLASS_ALL = false;
 function paintBuddies(body) {
   const act = (box, words, tap, cls) => { const b = document.createElement('button'); b.className = 'gchip' + (cls ? ' ' + cls : ''); const w = document.createElement('span'); w.textContent = words; b.appendChild(w); b.addEventListener('click', tap); box.appendChild(b); return b; };
   const wrap = (cls) => { const d = document.createElement('div'); d.className = cls; body.appendChild(d); return d; };
   const title = (words) => { const t = document.createElement('div'); t.className = 'gtitle'; t.textContent = words; body.appendChild(t); };
   if (glassMode === 'buddies') {
-    const list = []; riders.forEach((r) => { if (r.num !== myNum && inGroup(r)) list.push(r); });
+    const list = [], cutoff = Math.floor(Date.now() / 1000) - 86400; let old = 0;
+    riders.forEach((r) => { if (r.num === myNum || !inGroup(r)) return; if (!pref(r).in && seeking !== r.num && !GLASS_ALL && (!r.heard || r.heard < cutoff)) { old++; return; } list.push(r); });
     const here = me(); list.sort((a, b) => (a.lat === null) - (b.lat === null) || (here && a.lat !== null && b.lat !== null ? distMi(here, a) - distMi(here, b) : 0));
     if (!list.length) { const p0 = document.createElement('p'); p0.className = 'gnote'; p0.textContent = 'No buddies on the map yet. Invite one with the square code, or connect your radio.'; body.appendChild(p0); }
     for (const r of list) {
@@ -2860,6 +2895,8 @@ function paintBuddies(body) {
       row.append(dot, words, arrowTo(r, 30)); row.addEventListener('click', () => { glassMode = 'buddy:' + r.num; paintGlass(); }); body.appendChild(row);
     }
     const foot = wrap('gflow'); foot.style.marginTop = '14px';
+    if (old) act(foot, 'Show ' + old + ' not heard today', () => { GLASS_ALL = true; paintGlass(); });
+    else if (GLASS_ALL) act(foot, 'Hide riders not heard today', () => { GLASS_ALL = false; paintGlass(); });
     if (list.some((r) => r.lat !== null)) act(foot, 'Show everyone on the map', () => { closeGlass(); document.getElementById('fit').click(); });
     act(foot, 'Invite a rider', () => { closeGlass(); openInvite(); });
     if (seeking) act(foot, 'Stop seeking', () => { setFinding(null); paintGlass(); });
@@ -2898,7 +2935,8 @@ document.getElementById('rmsgs').addEventListener('click', () => { closeGlass();
 document.getElementById('rmenu').addEventListener('click', () => { closeGlass(); openMenu(); });
 document.getElementById('rdash').addEventListener('click', () => { closeGlass(); openDash(); });
 document.getElementById('rpin').addEventListener('click', () => { closeGlass(); dropPinHere(); });
-setInterval(() => { findPaint(); if (!glassEl.hidden && glassMode !== 'map') paintGlass(); }, 4000);
+let glassTouch = 0; glassEl.addEventListener('pointerdown', () => { glassTouch = Date.now(); }, true); glassEl.addEventListener('scroll', () => { glassTouch = Date.now(); }, true);
+setInterval(() => { findPaint(); if (!glassEl.hidden && glassMode !== 'map' && Date.now() - glassTouch > 3000) paintGlass(); }, 4000);
 function drawFinding(toScreen, w, h) {  // a dashed line from you to the rider you are looking for; if they are off the screen, a tag on the edge pointing at them
   const r = seeking ? riders.get(seeking) : null, here = me(); if (!r || r.lat === null) return;
   const b = toScreen(r.lat, r.lon), col = colorOf(r);
@@ -3606,8 +3644,10 @@ function drawPlaces(toScreen, w, h, withNames) {
   // Which ones are shown when they crowd is decided on a grid fixed to the ground, not to the screen: sliding the map never makes one blink off and its neighbour on.
   const taken = new Set(), gz = Math.round(view.z), ground = (o, sx, sy) => { const q = project(o.lat, o.lon, gz); return Math.floor(q.x / sx) + ':' + Math.floor(q.y / sy); };
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  const vb = viewEdges(w, h), padY = (vb[2] - vb[0]) * 0.1, padX = (vb[3] - vb[1]) * 0.1, out = (o) => o.lat < vb[0] - padY || o.lat > vb[2] + padY || o.lon < vb[1] - padX || o.lon > vb[3] + padX;      // a whole state of places: skip the ones nowhere near the screen before doing any sums
   if (withNames && view.z >= 8) {       // town, lake and peak names: always upright, whichever way the map is turned
     for (const o of placeNames) {
+      if (out(o)) continue;
       if (o.r === 2 && view.z < 10) continue; if (o.r >= 3 && view.z < 12) continue;
       const p = toScreen(o.lat, o.lon); if (p.x < -80 || p.y < -20 || p.x > w + 80 || p.y > h + 20) continue;
       const key2 = ground(o, 110, 34); if (taken.has('n' + key2)) continue; taken.add('n' + key2);
@@ -3619,7 +3659,7 @@ function drawPlaces(toScreen, w, h, withNames) {
   if (view.z < 11) return;
   const named = view.z >= 14, photo = onPhotoMap(), labels = [];
   for (const o of places) {
-    if (!placesOn[o.k]) continue;
+    if (!placesOn[o.k] || out(o)) continue;
     const p = toScreen(o.lat, o.lon); if (p.x < -30 || p.y < -30 || p.x > w + 30 || p.y > h + 30) continue;
     const key = ground(o, named ? 64 : 40, named ? 64 : 40); if (taken.has(key)) continue; taken.add(key);
     softShadow(p.x, p.y + 2, 15, 15, 0.22);              // a white disc with the kind's picture, like the places on a phone map
@@ -3932,7 +3972,7 @@ async function saveState(name) {        // every snowmobile trail the public map
   const bb = STATE_BOX[name]; if (!bb) { setStatus('Whole-state download is not set up for ' + name + ' yet.', 'bad'); return; }
   if (stateBusy) { setStatus('Already downloading a state. It keeps going while you use the map.', ''); return; }
   if (!navigator.onLine) { setStatus('Downloading a state needs internet. Do this at home on Wi-Fi.', 'bad'); return; }
-  stateBusy = true; stateStop = false; setDef('state', name); statePaint();
+  stateBusy = true; stateStop = false; setDef('state', name); statePaint(); keepAwake();
   const rows = Math.ceil((bb[2] - bb[0]) / 0.9), cols = Math.ceil((bb[3] - bb[1]) / 1.3), cells = [];
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) cells.push({ s: bb[0] + (bb[2] - bb[0]) * r / rows, n: bb[0] + (bb[2] - bb[0]) * (r + 1) / rows, w: bb[1] + (bb[3] - bb[1]) * c / cols, e: bb[1] + (bb[3] - bb[1]) * (c + 1) / cols });
   const withPlaces = (bb[2] - bb[0]) * (bb[3] - bb[1]) <= 20, t0 = trails.length, p0 = places.length; let missed = [];
@@ -3950,7 +3990,7 @@ async function saveState(name) {        // every snowmobile trail the public map
     return again;
   };
   missed = await run(cells, 0); if (missed.length && !stateStop) missed = await run(missed, 1);
-  stateBusy = false; statePaint();
+  stateBusy = false; statePaint(); awakeApply();
   const got = (trails.length - t0).toLocaleString() + ' new trail pieces' + (withPlaces ? ' and ' + (places.length - p0).toLocaleString() + ' new places' : '');
   if (stateStop) setStatus('Stopped the ' + name + ' download. Kept what was already fetched: ' + got + '.', '');
   else if (missed.length) setStatus(name + ': ' + got + ' saved, but ' + missed.length + ' of ' + cells.length + ' parts did not load (the map server was busy). Tap the button again later to fill them in.', 'bad');
@@ -4006,6 +4046,7 @@ function drawArea(toScreen) {
 }
 async function saveArea(box) {          // one square, chosen once: its map pictures, trails, roads and places all saved for riding with no signal
   if (!navigator.onLine) { setStatus('Saving an area needs internet. Do this at home on Wi-Fi.', 'bad'); return; }
+  keepAwake();       // a sleeping screen stops the download part way
   showArea(box, true);
   const said = () => statusEl.textContent, bad = () => /\bbad\b/.test(statusEl.className), out = [];
   const urls = tilesForView(SAVE_EXTRA_LEVELS, box);
@@ -4018,7 +4059,7 @@ async function saveArea(box) {          // one square, chosen once: its map pict
   const missed = out.filter((o) => !o[1]);
   setStatus(missed.length ? 'Saved: ' + (out.filter((o) => o[1]).map((o) => o[0].toLowerCase()).join(', ') || 'nothing') + '. Not saved: ' + missed.map((o) => o[0].toLowerCase() + ' (' + String(o[2]).replace(/\.$/, '') + ')').join('; ') + '. Tap "Download my riding area again" in Setup to fill in what is missing.'
     : 'Riding area saved for no signal: maps, trails, roads and places. Now on this screen: ' + trails.length.toLocaleString() + ' trail pieces, ' + roads.length.toLocaleString() + ' road pieces, ' + places.length.toLocaleString() + ' places.' + (noTrails ? ' No snowmobile trails are mapped inside this square.' : ''), missed.length ? 'bad' : 'ok');
-  showArea(box, false); areaAgainPaint();
+  showArea(box, false); areaAgainPaint(); awakeApply();
 }
 function areaAgainPaint() { document.querySelectorAll('.areaagain').forEach((b) => { b.hidden = !(DEF.area && typeof DEF.area.n === 'number'); }); }
 function areaAgain() { const a = DEF.area; if (!a) return; closeSetup(); view.lat = (a.n + a.s) / 2; view.lon = (a.e + a.w) / 2; setFollow(false); schedule(); saveArea(a); }
@@ -4934,7 +4975,8 @@ document.getElementById('rguide').addEventListener('click', () => { const r = ri
 document.getElementById('wpguide').addEventListener('click', () => { const wp = wpShown; closeWaypointBox(); if (wp) startGuide({ kind: 'pin', id: wp.id }); });
 document.getElementById('meback').addEventListener('click', () => { closeMe(); startGuide({ kind: 'back' }); });
 document.getElementById('mehome').addEventListener('click', () => { closeMe(); startGuide({ kind: 'home' }); });
-setInterval(() => { if (guide) guidePaint(); onWayPaint(); }, 3000);
+let lastNight = -1;
+setInterval(() => { if (guide) guidePaint(); onWayPaint(); const n = nightDim(), here = me(), old = here && here.at ? Date.now() - here.at > 180000 : false; if (n !== lastNight || old !== gpsOldShown) { lastNight = n; schedule(); } }, 3000);      // night dimming and the faded-position check stay right while nothing moves, without redrawing for nothing
 // ---------- Turn-by-turn: the name of the trail or road you are on, and the next turn with the name of what you turn onto ----------
 function segMeters(lat, lon, a, b) {      // how far a spot is from one straight piece of a line, in metres
   const kx = 111320 * Math.cos(lat * RAD), ky = 110540, px = (lon - a[1]) * kx, py = (lat - a[0]) * ky, vx = (b[1] - a[1]) * kx, vy = (b[0] - a[0]) * ky;
