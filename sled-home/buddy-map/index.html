@@ -1171,7 +1171,7 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '13.3';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '13.4';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 28, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -2080,12 +2080,12 @@ function glTrails() {                   // hand the saved trails to the engine: 
 function glTick(w, h) {                 // once a frame: is the engine on, and does it match what the app wants to show
   const want = DEF.engine === 'gl';
   if (!want) { if (GL.map) glStop(); GL.tried = false; return false; }
-  if (!GL.tried) { if (navigator.onLine) glLoad(); return false; }
+  if (!GL.tried) { if (navigator.onLine) { GL.startAt = Date.now(); glLoad(); } return false; }
   if (!GL.on) return false;
   const map = GL.map, healthy = glHealthy();
   if (healthy !== GL.healthy) {
     GL.healthy = healthy; canvas.style.background = healthy ? 'transparent' : ''; canvas.style.pointerEvents = healthy ? 'none' : '';
-    setStatus(healthy ? 'New map engine is back.' : 'No map data coming in, so the classic map is showing (it has your saved riding area). The new engine comes back when signal does.', healthy ? 'ok' : '');
+    const was = GL.healthy; if (healthy ? was === false : was !== undefined || Date.now() - GL.startAt > 15000) setStatus(healthy ? 'New map engine is back.' : 'No map data coming in, so the classic map is showing (it has your saved riding area). The new engine comes back when signal does.', healthy ? 'ok' : '');
   }
   if (GL.layer !== layer) { try { glBase(); } catch (e) {} }
   glTrails(); glLines();
@@ -2473,9 +2473,9 @@ function noteHeading() {
   if (m < 3000) heading = bearing(headFrom, here);      // a huge jump is a fresh fix, not travel
   headFrom = { lat: here.lat, lon: here.lon };
 }
-let gpsOldShown = false;
+let gpsOldShown = false; const appOpenedAt = Date.now();
 function gpsOldPaint(here, old) {      // say it once when the position stops updating, and once when it comes back
-  if (old && !gpsOldShown) { gpsOldShown = true; setStatus('No GPS update for ' + Math.round((Date.now() - here.at) / 60000) + ' min. Your marker is faded and shows the last known spot.', 'bad'); }
+  if (old && !gpsOldShown && here.at > appOpenedAt) { gpsOldShown = true; setStatus('No GPS update for ' + Math.round((Date.now() - here.at) / 60000) + ' min. Your marker is faded and shows the last known spot.', 'bad'); }
   else if (!old && gpsOldShown) { gpsOldShown = false; setStatus('GPS is back.', 'ok'); }
 }
 let glide = null;
