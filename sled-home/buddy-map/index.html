@@ -882,7 +882,7 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '8.6';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '8.7';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 28, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -1644,10 +1644,12 @@ function renderMap() {
     if (isVehicle(icon)) {                              // a vehicle seen from above, turned to face its travel; it keeps its last heading when stopped
       const turn = hdg !== null && hdg !== undefined ? hdg : (lastHdg !== null && lastHdg !== undefined ? lastHdg : mapRot / RAD);
       if (mine) { ctx.globalAlpha = 0.22; ctx.fillStyle = ACC; ctx.beginPath(); ctx.arc(p.x, p.y, 50, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1; }
-      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(turn * RAD - mapRot); ctx.shadowColor = 'rgba(255,255,255,0.7)'; ctx.shadowBlur = 6;
-      drawVehicle(ctx, icon, colour); ctx.restore();
+      if (!drawVehicle3D(ctx, icon, colour, turn - mapRot / RAD, p.x, p.y)) {       // the 3D picture; the flat drawing stands in until it has loaded
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(turn * RAD - mapRot); ctx.shadowColor = 'rgba(255,255,255,0.7)'; ctx.shadowBlur = 6;
+        drawVehicle(ctx, icon, colour); ctx.restore();
+      }
       if (!mine) {
-        ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '700 13px system-ui, sans-serif'; const tw = ctx.measureText(words).width + 14, ly = p.y + (VEH_BY[icon] ? VEH_BY[icon].len : 60) / 2 + 6;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '700 13px system-ui, sans-serif'; const tw = ctx.measureText(words).width + 14, ly = p.y + (VEH3D.show[icon] ? VEH3D.show[icon] * 0.36 : (VEH_BY[icon] ? VEH_BY[icon].len : 60) / 2) + 6;
         ctx.fillStyle = 'rgba(7,10,15,0.82)'; ctx.fillRect(p.x - tw / 2, ly, tw, 20); ctx.fillStyle = colour; ctx.fillRect(p.x - tw / 2, ly, 4, 20); ctx.fillStyle = '#FFFFFF'; ctx.fillText(words, p.x + 2, ly + 10);
       }
       ctx.globalAlpha = 1; return;
@@ -4065,11 +4067,36 @@ function drawVehicle(c, id, colour) {      // drawn nose-up around 0,0; the call
     c.lineJoin = 'round'; c.lineWidth = 7; c.strokeStyle = INK; c.stroke(); c.lineWidth = 3.5; c.strokeStyle = WHITE; c.stroke(); c.fillStyle = colour; c.fill();
   }
 }
+// The 3D look: each vehicle was modelled and rendered ahead of time at 48 headings. The app shows the picture that matches the
+// rider's heading, and colours the rider-colour parts on the spot. Top half of each sheet: fixed colours and shadow. Bottom half: the parts to colour.
+const VEH3D = { n: 48, px: 160, cols: 8, rows: 6, show: { 1: 88, 2: 122, 3: 114, 4: 104, 5: 88, 6: 78 } };
+const vehSheets = {}, vehScratch = document.createElement('canvas'); vehScratch.width = vehScratch.height = VEH3D.px;
+function vehSheet(id) {
+  let s = vehSheets[id];
+  if (!s) { s = vehSheets[id] = { img: new Image(), ok: false, wait: [] }; s.img.onload = () => { s.ok = true; schedule(); s.wait.forEach((f) => f()); s.wait = []; }; s.img.src = 'veh/v' + id + '.webp'; }
+  return s;
+}
+function drawVehicle3D(c, id, colour, screenHdg, x, y, size) {
+  if (!VEH3D.show[id]) return false;
+  const s = vehSheet(id); if (!s.ok) return false;
+  const P = VEH3D.px, f = ((Math.round(screenHdg / (360 / VEH3D.n)) % VEH3D.n) + VEH3D.n) % VEH3D.n, sx = (f % VEH3D.cols) * P, sy = Math.floor(f / VEH3D.cols) * P, d = size || VEH3D.show[id];
+  c.drawImage(s.img, sx, sy, P, P, x - d / 2, y - d / 2, d, d);
+  const t = vehScratch.getContext('2d'); t.globalCompositeOperation = 'source-over'; t.clearRect(0, 0, P, P);
+  t.drawImage(s.img, sx, sy + VEH3D.rows * P, P, P, 0, 0, P, P); t.globalCompositeOperation = 'multiply'; t.fillStyle = colour; t.fillRect(0, 0, P, P);
+  t.globalCompositeOperation = 'destination-in'; t.drawImage(s.img, sx, sy + VEH3D.rows * P, P, P, 0, 0, P, P); t.globalCompositeOperation = 'source-over';
+  c.drawImage(vehScratch, 0, 0, P, P, x - d / 2, y - d / 2, d, d);
+  return true;
+}
 function vehicleCanvas(id, colour, px) {   // a small still picture of a vehicle, for buttons and the rider list
   const cv = document.createElement('canvas'), dpr = Math.min(3, window.devicePixelRatio || 1), v = VEH_BY[id] || VEHICLES[0];
   cv.width = cv.height = Math.round(px * dpr); cv.style.width = cv.style.height = px + 'px';
   const c = cv.getContext('2d'); c.scale(dpr, dpr); c.translate(px / 2, px / 2); const k = (px - 6) / (v.len + 6); c.scale(k, k); if (id === 2) c.translate(0, -1);
-  drawVehicle(c, id, colour); return cv;
+  drawVehicle(c, id, colour);
+  if (VEH3D.show[id]) {                  // swap in the 3D picture, now or as soon as it has loaded
+    const swap = () => { c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, px, px); drawVehicle3D(c, id, colour, 45, px / 2, px / 2, px * 1.12); };
+    const s = vehSheet(id); if (s.ok) swap(); else s.wait.push(swap);
+  }
+  return cv;
 }
 function buildIconPick(box, current, choose, colour) {
   box.textContent = '';

@@ -2,9 +2,9 @@
 // Map pictures and trails are saved separately by the app, not here.
 // The saved copy is shown at once and a fresh copy is fetched quietly for next time,
 // so a weak signal never holds up opening the app. An update shows the second time the app is opened.
-const CACHE = 'buddy-map-v56';
+const CACHE = 'buddy-map-v57';
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png'])).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'veh/v1.webp', 'veh/v2.webp', 'veh/v3.webp', 'veh/v4.webp', 'veh/v5.webp', 'veh/v6.webp'])).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys()
