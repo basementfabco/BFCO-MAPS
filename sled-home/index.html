@@ -206,7 +206,7 @@
 <div id="app">
   <div id="top">
     <div id="clock"><div id="time">--:--</div><div id="date"></div></div>
-    <div id="chips"><a class="chip" id="gethelper" hidden></a><button class="chip" id="inst">Install app</button><div class="chip" id="gps">GPS</div><div class="chip" id="net">Internet: checking</div></div>
+    <div id="chips"><button class="chip" id="inst">Install app</button><div class="chip" id="gps">GPS</div><div class="chip" id="net">Internet: checking</div></div>
   </div>
   <div id="tiles"></div>
   <div id="bar">
@@ -514,25 +514,7 @@ document.addEventListener('click', (e) => {
 }, true);
 
 if ((Math.min(screen.width, screen.height) < 550 || !/Android/i.test(navigator.userAgent))) document.getElementById('allapps').hidden = true;     // a phone has its own app list
-// ---------- Sled Helper: one tap to get it or update it ----------
-// helper.json (next to this page) says which helper version is current and where to download it.
-(async function helperChip() {
-  const chip = document.getElementById('gethelper');
-  let want = null;
-  try { want = await (await fetch('helper.json', { cache: 'no-store' })).json(); } catch (e) { return; }      // no signal: nothing to offer
-  if (!want || !want.url) return;
-  chip.href = want.url;
-  const newer = (a, b) => { const x = ('' + a).split('.').map(Number), y = ('' + b).split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
-  let have = null;
-  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 1500);
-  try { have = (await (await fetch('http://127.0.0.1:8765/ping', { signal: stop.signal, cache: 'no-store' })).json()).v || null; } catch (e) {} finally { clearTimeout(timer); }
-  if (!onAndroid) return;                                   // the helper only installs on the sled screen
-  // A phone runs the map fine without the helper (and phones block installing it), so do not nag there.
-  // Phones are narrow on their short side; the sled screen is 600 or more.
-  if (!have && (Math.min(screen.width, screen.height) < 550 || !/Android/i.test(navigator.userAgent))) return;
-  if (!have) { chip.textContent = 'Get Sled Helper'; chip.hidden = false; }
-  else if (newer(want.version, have)) { chip.textContent = 'Update Sled Helper'; chip.hidden = false; }
-})();
+// Getting or updating Sled Helper lives in Setup > Settings > Sled screen and helper, not on the home screen.
 
 // ---------- Install as a standalone app ----------
 let installEvent = null;
