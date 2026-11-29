@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0B0D10">
+<title>BFCO Maps: new map engine test</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5/dist/maplibre-gl.css">
+<style>
+  html, body { margin: 0; height: 100%; background: #0B0D10; color: #F2F5F7; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overscroll-behavior: none; }
+  #map { position: absolute; inset: 0; }
+  #bar { position: absolute; left: 0; right: 0; bottom: 0; display: flex; gap: 8px; padding: 8px; padding-bottom: max(8px, env(safe-area-inset-bottom)); background: rgba(11,13,16,0.92); z-index: 5; flex-wrap: wrap; }
+  #bar button { flex: 1 1 130px; min-height: 64px; font-size: 19px; font-weight: 700; color: #F2F5F7; background: #1B2026; border: 2px solid #39424C; border-radius: 12px; padding: 4px 8px; }
+  #bar button:active { background: #2C343D; }
+  #bar button small { display: block; font-size: 14px; font-weight: 600; color: #A9B4BF; margin-top: 2px; }
+  #top { position: absolute; left: 8px; top: 8px; right: 64px; z-index: 5; display: flex; gap: 8px; align-items: flex-start; pointer-events: none; }
+  #top > * { pointer-events: auto; }
+  #back { min-height: 56px; padding: 0 16px; font-size: 18px; font-weight: 700; color: #F2F5F7; background: rgba(11,13,16,0.92); border: 2px solid #39424C; border-radius: 12px; text-decoration: none; display: inline-flex; align-items: center; }
+  #meter { background: rgba(11,13,16,0.92); border: 2px solid #39424C; border-radius: 12px; padding: 8px 12px; font-size: 15px; line-height: 1.35; max-width: 520px; }
+  #meter b { font-size: 17px; }
+  #meter .dim { color: #A9B4BF; }
+  #note { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 9; background: #1B2026; border: 2px solid #39424C; border-radius: 14px; padding: 20px 22px; max-width: min(520px, 86vw); font-size: 18px; line-height: 1.45; }
+  #note[hidden] { display: none; }
+  .maplibregl-ctrl-group button { width: 52px; height: 52px; }
+  .maplibregl-ctrl-top-right { top: 4px; right: 4px; }
+  .maplibregl-ctrl-bottom-right, .maplibregl-ctrl-bottom-left { bottom: 84px; }
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="top">
+  <a id="back" href="index.html">&larr; Back to the map</a>
+  <div id="meter"><b>New map engine test</b><br><span class="dim">Drag, pinch, twist with two fingers, and slide two fingers up to lean.</span><div id="fps"></div></div>
+</div>
+<div id="bar">
+  <button id="bstyle">Map type<small id="sstyle">Trail map</small></button>
+  <button id="b3d">3D hills<small id="s3d">Off</small></button>
+  <button id="bfollow">Follow me<small id="sfollow">Off</small></button>
+  <button id="btrails">My saved trails<small id="strails">Checking...</small></button>
+</div>
+<div id="note" hidden></div>
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5/dist/maplibre-gl.js"></script>
+<script>
+'use strict';
+// A trial of the kind of map engine the big map apps use: the map is drawn live on the graphics chip from compact map data,
+// so zooming, turning and leaning stay sharp. Nothing here changes the real app; it only reads the trails the app has saved.
+const note = (html) => { const n = document.getElementById('note'); n.innerHTML = html; n.hidden = false; };
+const $ = (id) => document.getElementById(id);
+
+function start() {
+  if (!window.maplibregl) { note('<b>The new map engine did not download.</b><br>This test page needs internet the first time. Check the connection and open the page again.'); return; }
+  let last = null; try { last = JSON.parse(localStorage.getItem('buddy-last-view') || 'null'); } catch (e) {}
+  const begin = last && isFinite(last.lat) ? { center: [last.lon, last.lat], zoom: Math.max(3, (last.z || 12) - 1) } : { center: [-70.6435, 44.9665], zoom: 11 };
+
+  let map;
+  try {
+    map = new maplibregl.Map({ container: 'map', style: 'https://tiles.openfreemap.org/styles/liberty', center: begin.center, zoom: begin.zoom, maxPitch: 75, attributionControl: { compact: true }, hash: false });
+  } catch (err) {
+    note('<b>This screen cannot run the new map engine.</b><br>It needs a graphics feature called WebGL, which this browser has switched off or does not have.<br><span style="color:#A9B4BF">Tell Claude: ' + String(err && err.message || err).slice(0, 140) + '</span>');
+    return;
+  }
+  window.bfmap = map;
+  map.addControl(new maplibregl.NavigationControl({ visualizePitch: true, showZoom: true, showCompass: true }), 'top-right');
+  map.addControl(new maplibregl.ScaleControl({ unit: 'imperial', maxWidth: 140 }), 'bottom-left');
+  const geo = new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true }, trackUserLocation: true, showUserHeading: true, showAccuracyCircle: false });
+  map.addControl(geo, 'top-right');
+  map.touchPitch.enable(); map.touchZoomRotate.enableRotation();
+
+  // ---- how smooth is it: frames drawn each second while the map is moving ----
+  const frames = []; let chip = '';
+  try { const gl = map.painter.context.gl, ext = gl.getExtension('WEBGL_debug_renderer_info'); chip = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER); } catch (e) {}
+  let lastT = 0, worst = 0, sum = 0, n = 0;
+  map.on('render', () => { const t = performance.now(); if (lastT && t - lastT < 400) { const d = t - lastT; frames.push(d); if (frames.length > 120) frames.shift(); sum += d; n++; if (d > worst && n > 30) worst = d; } lastT = t; });
+  setInterval(() => {
+    if (frames.length < 10) return;
+    const avg = frames.reduce((a, b) => a + b, 0) / frames.length, fps = Math.round(1000 / avg), slow = Math.round(1000 / Math.max.apply(null, frames));
+    const word = fps >= 45 ? 'Smooth' : (fps >= 25 ? 'OK' : 'Choppy');
+    $('fps').innerHTML = '<b>' + word + ': ' + fps + ' frames a second</b> <span class="dim">(slowest moment ' + slow + ')</span><br><span class="dim">Graphics chip: ' + (chip || 'not reported').replace(/</g, '') .slice(0, 90) + '</span>';
+  }, 700);
+
+  map.on('error', (e) => { try { console.warn('map', e && e.error && e.error.message); } catch (x) {} });
+
+  map.on('load', () => {
+    const firstSymbol = (map.getStyle().layers.find((l) => l.type === 'symbol') || {}).id;
+    const firstLine = (map.getStyle().layers.find((l) => l.type === 'line') || {}).id;
+    const vector = map.getStyle().layers.map((l) => ({ id: l.id, type: l.type }));
+
+    // ground heights: shaded hills on the flat map, and real 3D hills when switched on
+    map.addSource('heights', { type: 'raster-dem', tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], encoding: 'terrarium', tileSize: 256, maxzoom: 14, attribution: 'Terrain: Mapzen, USGS' });
+    map.addSource('heights2', { type: 'raster-dem', tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], encoding: 'terrarium', tileSize: 256, maxzoom: 14 });
+    map.addLayer({ id: 'hills', type: 'hillshade', source: 'heights2', paint: { 'hillshade-exaggeration': 0.45, 'hillshade-shadow-color': '#3B4A3F', 'hillshade-highlight-color': '#FFFFFF', 'hillshade-accent-color': '#5C6B58' } }, firstLine);
+
+    // the picture maps the app already uses, shown inside the new engine
+    const US = 'https://basemap.nationalmap.gov/arcgis/rest/services/';
+    const pics = {
+      sat:  { tiles: [US + 'USGSImageryOnly/MapServer/tile/{z}/{y}/{x}'], maxzoom: 16, attribution: 'USDA, USGS The National Map' },
+      topo: { tiles: [US + 'USGSTopo/MapServer/tile/{z}/{y}/{x}'], maxzoom: 16, attribution: 'USGS The National Map' },
+      nh6:  { tiles: ['https://nhgeodata.unh.edu/image/rest/services/ImageServices/NH_2021_2022_6in_RGB/ImageServer/exportImage?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256,256&format=jpg&bandIds=0,1,2&f=image'], maxzoom: 20, attribution: 'NH GRANIT' }
+    };
+    for (const k of Object.keys(pics)) {
+      map.addSource(k, Object.assign({ type: 'raster', tileSize: 256 }, pics[k]));
+      map.addLayer({ id: k, type: 'raster', source: k, layout: { visibility: 'none' }, paint: { 'raster-brightness-min': k === 'topo' ? 0 : 0.08, 'raster-fade-duration': 150 } }, k === 'topo' ? undefined : firstLine);
+    }
+
+    // ---- map type ----
+    const TYPES = [['trail', 'Trail map'], ['sat', 'Satellite + roads'], ['nh6', 'NH 6-inch photos + roads'], ['topo', 'USGS topo']];
+    let type = 0;
+    const paintType = () => {
+      const t = TYPES[type][0];
+      for (const k of Object.keys(pics)) map.setLayoutProperty(k, 'visibility', k === t ? 'visible' : 'none');
+      for (const l of vector) {
+        let show = true;
+        if (t === 'topo') show = false;                                    // the topo sheet has its own roads and names
+        else if (t !== 'trail' && (l.type === 'fill' || l.type === 'background' || l.type === 'fill-extrusion')) show = l.type === 'background';      // photos: keep roads and names, drop the coloured land
+        try { map.setLayoutProperty(l.id, 'visibility', show ? 'visible' : 'none'); } catch (e) {}
+      }
+      map.setLayoutProperty('hills', 'visibility', t === 'trail' ? 'visible' : 'none');
+      $('sstyle').textContent = TYPES[type][1];
+    };
+    $('bstyle').addEventListener('click', () => { type = (type + 1) % TYPES.length; paintType(); });
+
+    // ---- 3D hills ----
+    let hills3d = false;
+    $('b3d').addEventListener('click', () => {
+      hills3d = !hills3d;
+      try { map.setTerrain(hills3d ? { source: 'heights', exaggeration: 1.4 } : null); } catch (e) { hills3d = false; }
+      if (hills3d && map.getPitch() < 40) map.easeTo({ pitch: 60, duration: 700 });
+      $('s3d').textContent = hills3d ? 'On' : 'Off';
+    });
+
+    // ---- follow me: leaned back, travelling direction at the top ----
+    let following = false, lastFix = null;
+    geo.on('geolocate', (p) => {
+      lastFix = p; if (!following) return;
+      const c = p.coords, moving = c.speed > 1.5 && c.heading !== null && !isNaN(c.heading);
+      map.easeTo({ center: [c.longitude, c.latitude], zoom: Math.max(map.getZoom(), 14.5), pitch: 62, bearing: moving ? c.heading : map.getBearing(), duration: 950, easing: (t) => t, offset: [0, map.getContainer().clientHeight * 0.22] });
+    });
+    geo.on('error', () => { $('sfollow').textContent = 'Location is blocked'; following = false; });
+    $('bfollow').addEventListener('click', () => {
+      following = !following; $('sfollow').textContent = following ? 'On' : 'Off';
+      if (following) { try { geo.trigger(); } catch (e) {} if (lastFix) map.easeTo({ center: [lastFix.coords.longitude, lastFix.coords.latitude], zoom: Math.max(map.getZoom(), 14.5), pitch: 62, duration: 900 }); }
+      else map.easeTo({ pitch: 0, bearing: 0, duration: 700 });
+    });
+    map.on('dragstart', () => { if (following) { following = false; $('sfollow').textContent = 'Off'; } });
+
+    // ---- the trails the app has saved on this screen, drawn sharp with their names running along them ----
+    (async () => {
+      let feats = [];
+      try {
+        const store = await caches.open('buddy-data-v1'), res = await store.match('/__trails/all.json');
+        if (res) { const body = await res.json(); for (const t of (body.t || [])) { const line = []; for (let i = 0; i + 1 < t.p.length; i += 2) line.push([t.p[i + 1] / 1e5, t.p[i] / 1e5]); if (line.length > 1) feats.push({ type: 'Feature', properties: { name: t.n || '', closed: t.c ? 1 : 0 }, geometry: { type: 'LineString', coordinates: line } }); } }
+      } catch (e) {}
+      map.addSource('trails', { type: 'geojson', data: { type: 'FeatureCollection', features: feats }, tolerance: 0.5 });
+      map.addLayer({ id: 'trail-edge', type: 'line', source: 'trails', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#FFFFFF', 'line-width': ['interpolate', ['linear'], ['zoom'], 7, 2.5, 12, 5, 16, 8] } });
+      map.addLayer({ id: 'trail-line', type: 'line', source: 'trails', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': ['case', ['==', ['get', 'closed'], 1], '#D92D20', '#B414C8'], 'line-width': ['interpolate', ['linear'], ['zoom'], 7, 1.4, 12, 3, 16, 5] } });
+      map.addLayer({ id: 'trail-name', type: 'symbol', source: 'trails', minzoom: 10, filter: ['!=', ['get', 'name'], ''],
+        layout: { 'symbol-placement': 'line', 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Bold'], 'text-size': ['interpolate', ['linear'], ['zoom'], 10, 12, 15, 16], 'symbol-spacing': 320, 'text-letter-spacing': 0.03 },
+        paint: { 'text-color': '#4A0A55', 'text-halo-color': '#FFFFFF', 'text-halo-width': 2 } });
+      let shown = true;
+      $('strails').textContent = feats.length ? feats.length.toLocaleString() + ' pieces, showing' : 'None saved on this screen';
+      $('btrails').addEventListener('click', () => { if (!feats.length) return; shown = !shown; for (const id of ['trail-edge', 'trail-line', 'trail-name']) map.setLayoutProperty(id, 'visibility', shown ? 'visible' : 'none'); $('strails').textContent = feats.length.toLocaleString() + ' pieces, ' + (shown ? 'showing' : 'hidden'); });
+    })();
+
+    paintType();
+  });
+}
+if (window.maplibregl) start();
+else {            // first source did not answer: try a second one before giving up
+  const s = document.createElement('script'); s.src = 'https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.js'; s.onload = start; s.onerror = start; document.head.appendChild(s);
+  const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.css'; document.head.appendChild(l);
+}
+</script>
+</body>
+</html>
