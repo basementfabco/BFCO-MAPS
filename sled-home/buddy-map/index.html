@@ -755,7 +755,7 @@
   html[data-skin] .onmap { display: none !important; } .mapnote { display: none; } html[data-skin] .mapnote { display: block; padding: 14px 16px; border: 1px solid var(--line); border-radius: min(var(--rad), 12px); background: var(--surface); color: var(--frost); font-size: 17px; line-height: 1.4; } .mapnote b { color: var(--snow); }
   /* the menu handle: a tab on the left edge, MENU spelled down it */
   #menutab { display: none; }
-  html[data-skin] #menutab { display: flex; position: absolute; left: 0; top: 50%; transform: translateY(-50%); z-index: 11; width: 36px; min-height: 132px; padding: 12px 0; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  html[data-skin] #menutab { display: flex; position: absolute; left: 0; top: 50%; transform: translateY(-50%); z-index: 11; width: 44px; min-height: 132px; padding: 12px 0; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
     border: 1px solid rgba(255,255,255,0.32); border-left: 0; border-radius: 0 18px 18px 0; color: #FFFFFF; font-family: var(--display, inherit); font-size: 17px; font-weight: 800; line-height: 1; letter-spacing: 0; touch-action: none;
     background: linear-gradient(160deg, rgba(255,255,255,0.16), rgba(14,18,24,0.50)); -webkit-backdrop-filter: blur(20px) saturate(1.6) brightness(0.6); backdrop-filter: blur(20px) saturate(1.6) brightness(0.6);
     box-shadow: 4px 6px 20px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.45); text-shadow: 0 1px 2px rgba(0,0,0,0.5); }
@@ -782,6 +782,15 @@
   .backpill { width: auto !important; min-width: 52px; padding: 0 16px 0 12px !important; border-radius: 999px !important; display: inline-flex !important; align-items: center; gap: 8px; font-size: 16px; font-weight: 750; white-space: nowrap; }
   .backpill svg { width: 18px !important; height: 18px !important; order: -1; }
   #mnclose.backpill { height: 48px; border: 1px solid var(--line); color: var(--snow); background: var(--raised); }
+
+/* Smoothest mode (sled screens and modest hardware): no frosted-glass blur. A blur over a moving map is recomputed every frame,
+   which a budget graphics chip cannot keep up with. Same layout, solid tinted backgrounds instead. */
+html[data-perf="light"] #glass, html[data-perf="light"] #findhud, html[data-perf="light"] #menutab, html[data-perf="light"] #okflash, html[data-perf="light"] #setup {
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html[data-perf="light"] #glass { background: rgba(18,22,28,0.93) !important; }
+html[data-perf="light"] #findhud, html[data-perf="light"] #menutab { background: rgba(18,22,28,0.92) !important; }
+html[data-perf="light"] #okflash { background: rgba(14,70,40,0.96) !important; }
+html[data-perf="light"] #setup { background: rgba(4,6,9,0.9) !important; }
   /* LOOKS-END */
 </style>
 </head>
@@ -823,7 +832,7 @@
     <div id="welcard">
       <div id="wel1">
         <div class="cardbig">Welcome</div>
-        <p>This screen shows your riding group on a map using radios, with no cell signal needed. It is an aid, not a safety device: positions can be late or wrong, and maps and trail data can be out of date. Stop before you use the screen, obey trail signs and closures, and never rely on it alone to find your way or your group.</p>
+        <p>This screen shows your riding group on a map: over mesh radios with no cell signal needed, or over cell signal with just phones. It is an aid, not a safety device: positions can be late or wrong, and maps and trail data can be out of date. Stop before you use the screen, obey trail signs and closures, and never rely on it alone to find your way or your group.</p>
         <div class="row"><button id="welok" class="btn go">I understand</button></div>
       </div>
       <div id="wel2" hidden>
@@ -1171,7 +1180,7 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '13.5';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '13.6';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 28, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -1242,7 +1251,34 @@ function readAccent() { try { const v = getComputedStyle(document.documentElemen
 readAccent();
 let DEF = {};
 try { DEF = JSON.parse(localStorage.getItem('sled-defaults') || '{}') || {}; } catch (e) {}
-function setDef(key, val) { DEF[key] = val; try { localStorage.setItem('sled-defaults', JSON.stringify(DEF)); } catch (e) {} }
+function setDef(key, val) { DEF[key] = val; try { localStorage.setItem('sled-defaults', JSON.stringify(DEF)); } catch (e) {} if (key === 'perf') perfDecide(); }
+// ---------- How hard this screen can work ----------
+// Sled and car screens (the Carpuride is a 7 inch 1024x600 screen on a budget chip) cannot draw what a new phone can. In Automatic the app
+// looks at the screen, the chip, whether Sled Helper is on it, and how smoothly the map ran last time, and picks "Smoothest" or "Sharpest".
+// Smoothest: map drawn at the screen's own sharpness instead of double, no frosted-glass blur, a shallower lean while guiding, about
+// 30 redraws a second instead of 60. It looks nearly the same on a 7 inch screen and runs several times lighter.
+const PERF = { light: false, why: '', helper: false, gpu: '', slow: false };
+try { const g = document.createElement('canvas').getContext('webgl'), x = g && g.getExtension('WEBGL_debug_renderer_info'); PERF.gpu = x ? '' + g.getParameter(x.UNMASKED_RENDERER_WEBGL) : ''; try { g && g.getExtension('WEBGL_lose_context') && g.getExtension('WEBGL_lose_context').loseContext(); } catch (e) {} } catch (e) {}
+try { const L = JSON.parse(localStorage.getItem('buddy-perf-learn') || 'null'); if (L && L.w === screen.width && L.h === screen.height && Date.now() - L.t < 60 * 864e5) PERF.slow = !!L.slow, PERF.cut = L.cut, PERF.pitch = L.pitch; } catch (e) {}
+function perfLearn(what) { try { localStorage.setItem('buddy-perf-learn', JSON.stringify(Object.assign({ w: screen.width, h: screen.height, t: Date.now(), slow: true, cut: PERF.cut, pitch: PERF.pitch }, what))); } catch (e) {} }
+function perfDecide() {
+  const pick = DEF.perf || 'auto', ua = navigator.userAgent || '', why = [];
+  if (pick === 'light') why.push('you chose it');
+  else if (pick === 'auto') {
+    const dpr = window.devicePixelRatio || 1, cores = navigator.hardwareConcurrency || 8, mem = navigator.deviceMemory || 8;
+    if (/T70\d ?Plus|W70\d|W90\d|Carpuride/i.test(ua)) why.push('sled screen');
+    else if (/Android/i.test(ua) && Math.min(screen.width, screen.height) <= 720 && dpr < 1.5) why.push('sled or car screen');
+    if (PERF.helper) why.push('Sled Helper is on this screen');
+    if (mem <= 2 || cores <= 4) why.push('modest hardware');
+    if (/Mali-[4T]|Mali-G(31|51|52)|Mali-G57 MC[12]|PowerVR|Adreno \(TM\) [345]\d\d|SwiftShader|llvmpipe/i.test(PERF.gpu)) why.push('basic graphics chip');
+    if (PERF.slow) why.push('the map ran slowly here before');
+  }
+  const was = PERF.light; PERF.light = why.length > 0; PERF.why = why.join(', ');
+  document.documentElement.dataset.perf = PERF.light ? 'light' : 'full';
+  let glOn = false; try { glOn = !!GL.map; } catch (e) {}
+  if (was !== PERF.light && glOn) { try { GL.map._fadeDuration = PERF.light ? 0 : 120; } catch (e) {} glDetail(); }
+}
+perfDecide();
 let STALE_SECONDS = (DEF.stale || 10) * 60;      // rider shown faded after this long with no word
 const SAVE_EXTRA_LEVELS = 3;        // "Save this area" also saves this many closer zoom levels
 const SAVE_MAX_TILES = 6000;        // safety limit for one save
@@ -1521,13 +1557,13 @@ async function helperGps() {
   try {
     const r = await (await fetch('http://127.0.0.1:8765/gps', { signal: stop.signal, cache: 'no-store' })).json();
     if (r && r.ok) {
-      helperGpsState = 'ok';
+      helperGpsState = 'ok'; if (!PERF.helper) { PERF.helper = true; perfDecide(); }
       if (r.age < 30000) {
         const moved = !phonePos || phonePos.src !== 'helper' || distMi(phonePos, r) * 1609 > 2;      // only redraw after moving a couple of yards
         if (moved) { phonePos = { lat: r.lat, lon: r.lon, src: 'helper', at: Date.now() }; dataChanged(); } else phonePos.at = Date.now();
       }
     } else {
-      helperGpsState = (r && r.why) || 'none';
+      helperGpsState = (r && r.why) || 'none'; if (r && !PERF.helper) { PERF.helper = true; perfDecide(); }
       if (helperGpsState !== 'waiting') helperGpsNext = Date.now() + 8000;
     }
   } catch (e) { helperGpsState = 'none'; helperGpsNext = Date.now() + 20000; }                   // helper not installed or not switched on
@@ -1776,7 +1812,8 @@ async function loadTile(key, url, tries) {
 function showMapHealth() {
   const el = document.getElementById('credit');
   if (mapHealth.ok === 0 && mapHealth.fail > 3) {
-    el.textContent = 'Map not loading: ' + (mapHealth.why || 'unknown reason') + (location.protocol === 'https:' ? '' : '. Open this page from its https web address.');
+    el.textContent = !navigator.onLine ? 'No signal: this part of the map is not saved on this screen. Save your riding area at home on Wi-Fi.'
+      : 'Map not loading: ' + (mapHealth.why || 'unknown reason') + (location.protocol === 'https:' || /^(localhost|127\.)/.test(location.hostname) ? '' : '. Open this page from its https web address.');
     el.style.color = '#FFB199';
   } else {
     const who = [...new Set(partsOf(layer).map((p) => MAP_BY_ID[p].credit).concat(activeOverlays().map((o) => o.credit)))].join(' + ');
@@ -1872,7 +1909,13 @@ function face(rec, kind) {
 }
 // ---------- Drawing the map ----------
 let pending = false;
-function schedule() { if (!pending) { pending = true; requestAnimationFrame(() => { pending = false; renderMap(); }); } }
+let lastDrawAt = 0;
+function schedule() {
+  if (pending) return; pending = true;
+  const go = () => requestAnimationFrame(() => { pending = false; lastDrawAt = performance.now(); renderMap(); });
+  const wait = PERF.light ? 30 - (performance.now() - lastDrawAt) : 0;      // Smoothest: at most about 30 redraws a second, steadier on a budget chip
+  if (wait > 4) setTimeout(go, wait); else go();
+}
 // ---------- The new map engine (beta): the map itself is drawn on the graphics chip from compact map data, the way the big map apps do it. ----------
 // Everything the app adds (riders, pins, guidance, breadcrumbs) is still drawn by the app, on a clear sheet laid over it.
 const GL_SRC = ['https://cdn.jsdelivr.net/npm/maplibre-gl@5/dist/maplibre-gl', 'https://unpkg.com/maplibre-gl@5/dist/maplibre-gl'];
@@ -1894,7 +1937,7 @@ function glMake() {
   let map;
   try {
     map = new maplibregl.Map({ container: box, style: 'https://tiles.openfreemap.org/styles/liberty', center: [view.lon, view.lat], zoom: Math.max(0, view.z - 1), bearing: mapRot / RAD, maxPitch: 70, minZoom: 2,
-      attributionControl: false, pixelRatio: Math.min(3, Math.max(2, window.devicePixelRatio || 1)), fadeDuration: 120 });
+      attributionControl: false, pixelRatio: glBestPr(), fadeDuration: PERF.light ? 0 : 120, maxTileCacheSize: PERF.light ? 120 : null });
   } catch (err) { glStop('This screen cannot run the new map engine (it needs a graphics feature called WebGL), so the classic map is showing.'); return; }
   GL.map = map; try { map.touchPitch.enable(); map.dragRotate.enable(); } catch (e) {}
   map.on('load', () => { try { glDress(); } catch (e) {} glWatch(map); GL.on = true; GL.healthy = undefined; GL.okAt = Date.now(); schedule(); });
@@ -1923,23 +1966,25 @@ function glMake() {
 }
 // How finely the engine draws. Full detail looks best but costs graphics power; 3D hills cost far more. The app watches how smoothly the map
 // is moving and steps the detail down by itself, and switches 3D hills off if even that is not enough, instead of leaving a choppy map.
+function glBestPr() { const dpr = window.devicePixelRatio || 1; return PERF.light ? Math.min(1.5, Math.max(1, dpr)) : Math.min(3, Math.max(2, dpr)); }      // Sharpest draws at double for crisp lettering; Smoothest at the screen's own sharpness
 function glDetail() {
-  const dpr = window.devicePixelRatio || 1, best = Math.min(3, Math.max(2, dpr)), cap = GL.hills ? Math.min(best, 1.25) : best;
-  GL.pr = Math.min(cap, GL.cut || cap); try { GL.map.setPixelRatio(GL.pr); } catch (e) {}
+  const best = glBestPr(), cap = GL.hills ? Math.min(best, PERF.light ? 1 : 1.25) : best;
+  GL.pr = Math.min(cap, GL.cut || PERF.cut || cap); try { GL.map.setPixelRatio(GL.pr); } catch (e) {}
 }
 function glWatch(map) {
   let last = 0, sum = 0, n = 0, slowRuns = 0;
   map.on('render', () => {
     const t = performance.now(), d = t - last; last = t;
-    if (!map.isMoving() || d > 500) { if (!map.isMoving()) { sum = 0; n = 0; } return; }
+    const moving = map.isMoving() || t - (GL.pushedAt || 0) < 300;
+    if (!moving || d > 500) { if (!moving) { sum = 0; n = 0; } return; }
     sum += d; n++;
     if (n < 24 && sum < 1500) return;
     const fps = 1000 * n / sum; sum = 0; n = 0; GL.fps = Math.round(fps);
     if (fps >= 22) { slowRuns = 0; return; }
     if (++slowRuns < 2) return; slowRuns = 0;
-    if ((GL.pr || 2) > 1.01) { GL.cut = Math.max(1, (GL.pr || 2) - 0.5); glDetail(); }                                        // first: draw less finely
+    if ((GL.pr || 2) > 1.01) { GL.cut = PERF.cut = Math.max(1, (GL.pr || 2) - 0.5); glDetail(); perfLearn({}); if (!PERF.slow) { PERF.slow = true; perfDecide(); } }                                        // first: draw less finely
     else if (GL.hills) { setDef('gl3d', false); setStatus('3D hills were too slow on this screen, so they are switched off. The map itself stays on the new engine.', ''); if (!glassEl.hidden) paintGlass(); schedule(); }      // still slow: the hills go
-    else if (map.getPitch() > 46 && (GL.pitchCap || 62) > 45) { GL.pitchCap = 45; schedule(); }      // still slow and leaned: a lower lean shows far less map toward the horizon
+    else if (map.getPitch() > 41 && (GL.pitchCap || 62) > 40) { GL.pitchCap = PERF.pitch = (GL.pitchCap || 62) > 45 ? 45 : 40; perfLearn({}); schedule(); }      // still slow and leaned: a lower lean shows far less map toward the horizon
   });
 }
 function glBigger(v, k) {               // a style's lettering size, a notch up
@@ -2092,9 +2137,9 @@ function glTick(w, h) {                 // once a frame: is the engine on, and d
   if (GL.layer !== layer) { try { glBase(); } catch (e) {} }
   glTrails(); glLines();
   const hills = !!DEF.gl3d; if (GL.hills !== hills) { GL.hills = hills; try { map.setTerrain(hills ? { source: 'bf-dem', exaggeration: 1.4 } : null); } catch (e) {} glDetail(); }
-  const pitch = Math.round(Math.min(GL.pitchCap || 62, 62 * tiltAmt)), L = GL.last;
+  const pitch = Math.round(Math.min(GL.pitchCap || PERF.pitch || (PERF.light ? 48 : 62), 62 * tiltAmt)), L = GL.last;
   if (!L || Math.abs(L.lat - view.lat) > 1e-7 || Math.abs(L.lon - view.lon) > 1e-7 || Math.abs(L.z - view.z) > 1e-4 || Math.abs(L.rot - mapRot) > 1e-4 || Math.abs(L.pitch - pitch) > 0.5) {
-    GL.pushing = true; try { map.jumpTo({ center: [view.lon, view.lat], zoom: Math.max(0, view.z - 1), bearing: mapRot / RAD, pitch }); } catch (e) {} GL.pushing = false;
+    GL.pushing = true; GL.pushedAt = performance.now(); try { map.jumpTo({ center: [view.lon, view.lat], zoom: Math.max(0, view.z - 1), bearing: mapRot / RAD, pitch }); } catch (e) {} GL.pushing = false;
     GL.last = { lat: view.lat, lon: view.lon, z: view.z, rot: mapRot, pitch };
   }
   return healthy;
@@ -2114,10 +2159,10 @@ setInterval(() => {                     // fallen back to classic: ask the map s
   fetch('https://tiles.openfreemap.org/styles/liberty?probe=' + Date.now(), { cache: 'no-store', signal: stop.signal })
     .then((r) => { if (r.ok) { GL.bad = 0; GL.okAt = Date.now(); schedule(); } }).catch(() => {}).finally(() => { clearTimeout(t); GL.probing = false; });
 }, 15000);
-window.addEventListener('offline', () => schedule());
+window.addEventListener('offline', () => { showMapHealth(); schedule(); });
 let drawFails = 0;
 function renderMap() {                  // if one frame trips over something, put the drawing tools back and try again instead of leaving a frozen or half-drawn map
-  try { renderMapNow(); drawFails = 0; }
+  try { const t0 = performance.now(); renderMapNow(); drawFails = 0; perfWatch(performance.now() - t0); }
   catch (err) {
     if (tiltHold) { view.lat = tiltHold.lat; view.lon = tiltHold.lon; view.z = tiltHold.z; tiltHold = null; }
     ctx = mainCtx; try { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; } catch (e) {}
@@ -2126,6 +2171,15 @@ function renderMap() {                  // if one frame trips over something, pu
   }
 }
 
+// The classic map watching itself: if a frame keeps taking longer than about 45 ms (under 22 frames a second), Automatic switches to Smoothest,
+// and remembers it for this screen next time.
+let pwSum = 0, pwN = 0;
+function perfWatch(ms) {
+  if (PERF.light || (DEF.perf || 'auto') !== 'auto' || document.visibilityState !== 'visible') return;
+  pwSum += ms; if (++pwN < 90) return;
+  const avg = pwSum / pwN; pwSum = 0; pwN = 0;
+  if (avg > 45) { PERF.slow = true; perfLearn({}); perfDecide(); }
+}
 function renderMapNow() {
   frameNo++; lastFrameTiles = frameTiles; frameTiles = 0;
   if (tiltHold) { view.lat = tiltHold.lat; view.lon = tiltHold.lon; view.z = tiltHold.z; tiltHold = null; } ctx = mainCtx;
@@ -2160,7 +2214,7 @@ function renderMapNow() {
   if (tl) {                             // leaning: the flat map is drawn on spare sheets reaching further ahead, then laid back row by row.
     // The stretch near you is drawn at full detail; the far stretch, which ends up squeezed small anyway, at half detail so it costs no more.
     const sTop = -tl.y0, sBot = h - tl.y0, yTop = sTop / (1 + sTop * tl.T), yBot = sBot / (1 + sBot * tl.T), zTop = 1 / (1 + sTop * tl.T);
-    const ySplit = zTop > 2.1 ? -1 / tl.T : yTop; tq = Math.min(dpr, 1.25);
+    const ySplit = zTop > 2.1 ? -1 / tl.T : yTop; tq = Math.min(dpr, PERF.light ? 1 : 1.25);
     passes = [{ a: ySplit, b: yBot, k: 1, zw: 1 - ySplit * tl.T }]; if (ySplit > yTop) passes.push({ a: yTop, b: ySplit, k: 0.5, zw: zTop });
     for (const P of passes) { P.RW = Math.ceil(w * P.zw * P.k) + 2; P.RH = Math.ceil((P.b - P.a) * P.k) + 2; }
     startPass(0);
@@ -2252,8 +2306,12 @@ function renderMapNow() {
     if (withTrails) drawTrailSheet(vw, vh, 1, project(view.lat, view.lon, view.z), 1.08, 0);
     if (passes[1]) { startPass(1); paintBase(); if (withTrails) drawTrailSheet(vw, vh, 1, project(view.lat, view.lon, view.z), 1.08, 1); }
     view.lat = tiltHold.lat; view.lon = tiltHold.lon; view.z = tiltHold.z; tiltHold = null; ctx = mainCtx; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const band = 2;                     // lay the sheets back: far rows are squeezed, near rows are spread
-    for (let y = 0; y < h; y += band) {
+    // lay the sheets back: far rows are squeezed, near rows are spread. Each strip is a straight stretch of the flat sheet, so a strip can be
+    // tall where the lean barely bends the picture and must be thin where it bends a lot; strips are sized so the bend inside one stays
+    // under a fraction of a pixel (about 300 strips a frame before, 60 to 120 now: the same picture for far less work).
+    const bendOk = PERF.light ? 0.6 : 0.25;
+    for (let y = 0, band = 2; y < h; y += band) {
+      { const zz = 1 / Math.max(0.05, 1 + (y - tl.y0) * tl.T); band = Math.max(2, Math.min(24, Math.floor(Math.sqrt(4 * bendOk / Math.max(1e-9, Math.abs(tl.T) * zz * zz * zz))))); }
       const s1 = y - tl.y0, s2 = s1 + band, y1 = s1 / (1 + s1 * tl.T), y2 = s2 / (1 + s2 * tl.T), z = 1 / (1 + (s1 + band / 2) * tl.T), sw = w * z;
       const n = passes[1] && (y1 + y2) / 2 < passes[1].b ? 1 : 0, P = passes[n], f = P.k * tq;
       ctx.drawImage(tiltCvs[n], Math.max(0, (P.RW / P.k / 2 - sw / 2)) * f, Math.max(0, (y1 - P.a)) * f, sw * f, Math.max(0.5, (y2 - y1)) * f, 0, y, w, band + 0.5);
@@ -2969,6 +3027,11 @@ function paintGlass() {
   chip(vw, 'Keep names upright when the map turns', uprightNames(), () => setDef('upNames', !uprightNames()));
   const nm = DEF.nightMap || 'auto'; chip(vw, 'Dim the map at night', nm !== 'off', () => setDef('nightMap', nm === 'auto' ? 'on' : (nm === 'on' ? 'off' : 'auto')), nm === 'auto' ? 'Sunset to sunrise' : (nm === 'on' ? 'Always' : 'Off'));
   const br = flag('photoBright', 1); chip(vw, 'Brighten photo maps', br > 0, () => setDef('photoBright', (br + 1) % 3), br === 2 ? 'Brightest' : (br === 1 ? 'Brighter' : 'Off'));
+  title('Smoothness');
+  const pf = DEF.perf || 'auto', sm = wrap('gflow');
+  chip(sm, 'Automatic', pf === 'auto', () => { setDef('perf', 'auto'); paintGlass(); }, pf === 'auto' ? (PERF.light ? 'Smoothest for this screen' : 'Sharpest for this screen') : '');
+  chip(sm, 'Smoothest', pf === 'light', () => { setDef('perf', 'light'); paintGlass(); }, 'For sled screens and older tablets');
+  chip(sm, 'Sharpest', pf === 'full', () => { setDef('perf', 'full'); paintGlass(); }, 'For newer phones and tablets');
   const more = document.createElement('button'); more.className = 'gmore'; more.textContent = 'All map settings'; more.addEventListener('click', () => { closeGlass(); openSetup('mapset'); }); body.appendChild(more);
   body.scrollTop = top;
 }
@@ -3559,8 +3622,26 @@ function addCrumb(key, lat, lon) {
 function saveCrumbs() {
   if (!crumbsDirty) return;
   crumbsDirty = false;
-  const out = {}; crumbs.forEach((pts, k) => { out[k] = pts; });
-  try { localStorage.setItem('buddy-crumbs', JSON.stringify(out)); } catch (e) {}
+  crumbTidy();
+  // The browser gives each site only about 5 MB of this kind of storage. If the save does not fit, it used to fail without a word and NO track
+  // was kept, yours included. Now the oldest tracks of other riders are let go, a few at a time, until it fits; yours is kept to the last.
+  for (let tries = 0; tries < 12; tries++) {
+    const out = {}; crumbs.forEach((pts, k) => { out[k] = pts; });
+    try { localStorage.setItem('buddy-crumbs', JSON.stringify(out)); return; } catch (e) { if (!crumbDropOldest(3)) { const me = crumbs.get('me'); if (me && me.length > 500) me.splice(0, Math.ceil(me.length / 3)); else return; } }
+  }
+}
+const CRUMB_KEEP_DAYS = 14, CRUMB_BUDGET = 60000;      // other riders' trails fade out after two weeks; about 2 MB of points in all
+function crumbTidy() {                  // keep the saved trails to a season-proof size: old rider trails go, shared tracks and yours stay longest
+  const now = Date.now() / 1000;
+  crumbs.forEach((pts, k) => { if (k !== 'me' && !crumbShared(k) && (!pts.length || now - pts[pts.length - 1][2] > CRUMB_KEEP_DAYS * 86400)) crumbs.delete(k); });
+  let total = 0; crumbs.forEach((pts) => { total += pts.length; });
+  while (total > CRUMB_BUDGET) { const before = total; if (!crumbDropOldest(1)) break; total = 0; crumbs.forEach((pts) => { total += pts.length; }); if (total >= before) break; }
+}
+function crumbDropOldest(n) {           // let go of the n tracks (not yours) last added to longest ago; false when only yours is left
+  const others = [...crumbs.entries()].filter(([k, p]) => k !== 'me').sort((a, b) => (a[1].length ? a[1][a[1].length - 1][2] : 0) - (b[1].length ? b[1][b[1].length - 1][2] : 0));
+  if (!others.length) return false;
+  others.slice(0, n).forEach(([k]) => { crumbs.delete(k); if (crumbMeta[k]) delete crumbMeta[k]; crumbHidden.delete(k); });
+  crumbSaveMeta(); crumbsDirty = true; return true;
 }
 setInterval(saveCrumbs, 20000);
 window.addEventListener('pagehide', saveCrumbs);

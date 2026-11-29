@@ -93,7 +93,7 @@
   .chip::before { content: ''; width: 9px; height: 9px; border-radius: 5px; background: #5A6166; }
   .chip.good { color: var(--snow); } .chip.good::before { background: var(--ok); }
   .chip.poor::before { background: var(--warn); }
-  #inst { padding: 9px 16px; border-radius: 10px; border: 1.5px solid var(--blaze); color: var(--blaze); font-weight: 600; }
+  #inst { padding: 9px 16px; min-height: 44px; border-radius: 10px; border: 1.5px solid var(--blaze); color: var(--blaze); font-weight: 600; }
   #inst::before, #gethelper::before { display: none; }
   #gethelper { padding: 9px 16px; border-radius: 10px; background: var(--blaze); color: #111; font-weight: 700; }
 
@@ -120,6 +120,7 @@
   #camvideo, #camname, #camtools { display: none; }
   #camrec { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); height: 56px; padding: 0 18px; border-radius: 28px; background: rgba(15,17,19,0.9); border: 1.5px solid var(--line);
     display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 700; color: var(--snow); font-variant-numeric: tabular-nums; }
+  #camtile:not(.live) .words { padding-right: 150px; }      /* keep the words clear of the Record button */
   #camrec i, #recpill i { width: 16px; height: 16px; border-radius: 8px; background: #E5484D; flex-shrink: 0; }
   #camrec.on { border-color: #E5484D; } #camrec.on i { border-radius: 3px; }
   #camtile.live { padding: 0; background: #000; }
@@ -253,7 +254,7 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const HOME_VERSION = '3.8';
+const HOME_VERSION = '3.9';
 // The four big buttons. "link" is where each one goes.
 //   A web address or folder opens that page (the Maps and Buddies buttons open the Buddy Map app).
 //   app:<package name> opens an app installed on the screen (the package name is on the app's Play Store page address, after "id=").
@@ -294,7 +295,7 @@ for (const t of TILES) {
   if (t.icon === 'cameras') {
     const d = document.createElement('div'); d.className = 'tile'; d.id = 'camtile';
     d.innerHTML = '<span class="icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + ICONS.cameras + '</svg></span>' +
-      '<span class="words"><span class="big">Cameras</span><span class="sub">Tap to turn on. Record from here.</span></span>' +
+      '<span class="words"><span class="big">Cameras</span><span class="sub">Tap to turn on</span></span>' +
       '<video id="camvideo" autoplay muted playsinline></video><span id="camname"></span>' +
       '<span id="camtools"><button id="camswap" class="camt" hidden>Switch</button><button id="cambig" class="camt">Full screen</button><button id="camclose" class="camt">Close</button></span>' +
       '<button id="camrec" aria-label="Record"><i></i><span id="camrectext">Record</span></button>';
