@@ -17,9 +17,18 @@
   var FONTS = { blaze: 'Saira+Condensed:wght@600;700;800', ridgeline: 'Barlow+Condensed:ital,wght@0,600;0,700;1,600;1,700', flare: 'Rajdhani:wght@600;700' };
   var NAMES = ['blaze', 'ridgeline', 'flare', 'timber', 'volt', 'stealth', 'daylight', 'classic'];
   var BAR = { blaze: '#0B0907', ridgeline: '#05080D', flare: '#09090B', timber: '#060A07', volt: '#000000', stealth: '#000000', daylight: '#EEF0F2', classic: '#0B0F14' };
+  var SHAPE = { blaze: 'notch', ridgeline: 'slant', flare: 'pill', timber: 'soft', volt: 'square', stealth: 'tight', daylight: 'round' };
+  var cur = 'blaze', mix = {}, part = /buddy-map/.test(location.pathname) ? 'map' : 'home';
+  function paint() {            // colours and button shape: the look's own, unless Look and feel picked others for this part of the app
+    var h = document.documentElement, classic = cur === 'classic';
+    var col = !classic && mix[part] && BAR[mix[part]] && mix[part] !== 'classic' ? mix[part] : cur;
+    var shp = !classic && mix.shape ? mix.shape : (SHAPE[cur] || 'round');
+    h.setAttribute('data-colors', col); h.setAttribute('data-shape', shp);
+    var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', BAR[col]);
+  }
   window.sledLook = function (name) {
     if (NAMES.indexOf(name) < 0) name = 'blaze';
-    var h = document.documentElement;
+    var h = document.documentElement; cur = name;
     h.setAttribute('data-look', name);
     if (name === 'classic') h.removeAttribute('data-skin'); else h.setAttribute('data-skin', '2');
     var old = document.getElementById('lookfont'); if (old) old.remove();
@@ -28,16 +37,23 @@
       l.href = 'https://fonts.googleapis.com/css2?family=' + FONTS[name] + '&display=swap';
       document.head.appendChild(l);
     }
-    var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', BAR[name]);
+    paint();
     return name;
   };
+  window.sledMix = function (m) { mix = m && typeof m === 'object' ? m : {}; paint(); };
+  window.sledPart = function (p) { if (p && p !== part) { part = p; paint(); } return part; };
+  window.sledShapeOf = function (name) { return SHAPE[name] || 'round'; };
   var look = 'blaze';
-  try { var d = JSON.parse(localStorage.getItem('sled-defaults') || '{}'); if (d && d.look) look = d.look; } catch (e) {}
+  try { var d = JSON.parse(localStorage.getItem('sled-defaults') || '{}'); if (d && d.look) look = d.look; if (d && d.mix && typeof d.mix === 'object') mix = d.mix; } catch (e) {}
   try { var q = new URLSearchParams(location.search).get('look'); if (q) look = q; } catch (e) {}
   window.sledLookNow = window.sledLook(look);
   window.addEventListener('storage', function (ev) {      // changed on another page of the app: follow it
     if (ev.key !== 'sled-defaults') return;
-    try { var d2 = JSON.parse(ev.newValue || '{}'); if (d2 && d2.look && d2.look !== document.documentElement.getAttribute('data-look')) window.sledLookNow = window.sledLook(d2.look); } catch (e) {}
+    try {
+      var d2 = JSON.parse(ev.newValue || '{}') || {};
+      mix = d2.mix && typeof d2.mix === 'object' ? d2.mix : {};
+      if (d2.look && d2.look !== cur) window.sledLookNow = window.sledLook(d2.look); else paint();
+    } catch (e) {}
   });
   // pressed feedback: mark the button the moment it is touched, and keep the mark a beat after the finger lifts
   var PRESS = 'button, a.tile, .tile, .barbtn, .btn, .rb, #pill, .rider, .drider, .tab, .tog, .pick, .lookcard, [role="button"]', held = null, off = 0;
@@ -384,34 +400,31 @@
 /* LOOKS-START */
   /* ===== Looks: one set of colours, lettering and corner shapes per look. Chosen in Setup > Start-up > Look. ===== */
   html { --onacc: #111; --rad: 12px; --rad-lg: 16px; --rad-chip: 14px; --cut: none; --cut-sm: none; --ital: normal; --dw: 700; }
-  html[data-look="blaze"] { --blaze: #FF6A13; --onacc: #170A02; --ink: #0B0907; --surface: #171310; --raised: #241D17; --line: #3D332A; --hair: rgba(255,236,220,0.14);
-    --snow: #FBF6F1; --frost: #C2B5A8; --panel: rgba(20,17,14,0.93); --solid: #100D0A;
-    --display: "Saira Condensed", "sans-serif-condensed", "Roboto Condensed", "Avenir Next Condensed", "Arial Narrow", system-ui, sans-serif;
-    --rad: 0px; --rad-lg: 0px; --rad-chip: 0px;
+  /* lettering comes with the look */
+  html[data-look="blaze"] { --display: "Saira Condensed", "sans-serif-condensed", "Roboto Condensed", "Avenir Next Condensed", "Arial Narrow", system-ui, sans-serif; }
+  html[data-look="ridgeline"] { --display: "Barlow Condensed", "sans-serif-condensed", "Roboto Condensed", "Avenir Next Condensed", "Arial Narrow", system-ui, sans-serif; --ital: italic; }
+  html[data-look="flare"] { --display: "Rajdhani", "sans-serif-condensed", "Roboto Condensed", "Avenir Next Condensed", "Arial Narrow", system-ui, sans-serif; }
+  html[data-look="volt"] { --dw: 800; } html[data-look="stealth"] { --dw: 600; }
+  /* colours: the look's own unless Setup > Look and feel picked different ones for this part of the app */
+  html[data-colors="blaze"] { --blaze: #FF6A13; --onacc: #170A02; --ink: #0B0907; --surface: #171310; --raised: #241D17; --line: #3D332A; --hair: rgba(255,236,220,0.14); --snow: #FBF6F1; --frost: #C2B5A8; --panel: rgba(20,17,14,0.93); --solid: #100D0A; }
+  html[data-colors="ridgeline"] { --blaze: #35C6FF; --onacc: #04121C; --ink: #05080D; --surface: #0C131C; --raised: #152130; --line: #26384A; --hair: rgba(200,230,255,0.15); --snow: #F2F7FB; --frost: #A9B7C4; --panel: rgba(8,14,22,0.93); --solid: #070B11; }
+  html[data-colors="flare"] { --blaze: #FF3B4A; --onacc: #FFFFFF; --ink: #09090B; --surface: #131316; --raised: #1F1F24; --line: #36363D; --hair: rgba(255,255,255,0.16); --snow: #FFFFFF; --frost: #B4B4BC; --panel: rgba(14,14,17,0.94); --solid: #0D0D10; }
+  html[data-colors="timber"] { --blaze: #8BD450; --onacc: #0B1A04; --ink: #060A07; --surface: #0E1611; --raised: #18241B; --line: #2B3D30; --hair: rgba(220,255,225,0.13); --snow: #F1F7F1; --frost: #A9BBAD; --panel: rgba(9,16,11,0.93); --solid: #080D09; }
+  html[data-colors="volt"] { --blaze: #E4FF3A; --onacc: #121500; --ink: #000000; --surface: #0D0E0A; --raised: #1A1C12; --line: #3A3D26; --hair: rgba(240,255,170,0.18); --snow: #FFFFFF; --frost: #C3C7AE; --panel: rgba(4,5,2,0.95); --solid: #060703; }
+  html[data-colors="stealth"] { --blaze: #F3F4F5; --onacc: #050607; --ink: #000000; --surface: #0B0C0D; --raised: #17191B; --line: #34383C; --hair: rgba(255,255,255,0.2); --snow: #F3F4F5; --frost: #8F979D; --panel: rgba(0,0,0,0.9); --solid: #040506; }
+  html[data-colors="daylight"] { --blaze: #C2410C; --onacc: #FFFFFF; --ink: #EEF0F2; --surface: #FFFFFF; --raised: #E3E7EA; --line: #B9C0C6; --hair: rgba(10,20,30,0.16); --snow: #0E1318; --frost: #4B5660; --panel: rgba(255,255,255,0.95); --solid: #F4F5F6; --ok: #15803D; --warn: #A65A00; --bad: #B42318; }
+  /* button shape: the look's own unless one was picked */
+  html[data-shape="notch"] { --rad: 0px; --rad-lg: 0px; --rad-chip: 0px;
     --cut: polygon(13px 0, 100% 0, 100% calc(100% - 13px), calc(100% - 13px) 100%, 0 100%, 0 13px);
     --cut-sm: polygon(9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%, 0 9px); }
-  html[data-look="ridgeline"] { --blaze: #35C6FF; --onacc: #04121C; --ink: #05080D; --surface: #0C131C; --raised: #152130; --line: #26384A; --hair: rgba(200,230,255,0.15);
-    --snow: #F2F7FB; --frost: #A9B7C4; --panel: rgba(8,14,22,0.93); --solid: #070B11;
-    --display: "Barlow Condensed", "sans-serif-condensed", "Roboto Condensed", "Avenir Next Condensed", "Arial Narrow", system-ui, sans-serif;
-    --rad: 4px; --rad-lg: 8px; --rad-chip: 4px; --ital: italic;
+  html[data-shape="slant"] { --rad: 4px; --rad-lg: 8px; --rad-chip: 4px;
     --cut: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
     --cut-sm: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%); }
-  html[data-look="flare"] { --blaze: #FF3B4A; --onacc: #FFFFFF; --ink: #09090B; --surface: #131316; --raised: #1F1F24; --line: #36363D; --hair: rgba(255,255,255,0.16);
-    --snow: #FFFFFF; --frost: #B4B4BC; --panel: rgba(14,14,17,0.94); --solid: #0D0D10;
-    --display: "Rajdhani", "sans-serif-condensed", "Roboto Condensed", "Avenir Next Condensed", "Arial Narrow", system-ui, sans-serif;
-    --rad: 999px; --rad-lg: 26px; --rad-chip: 999px; }
-  html[data-look="timber"] { --blaze: #8BD450; --onacc: #0B1A04; --ink: #060A07; --surface: #0E1611; --raised: #18241B; --line: #2B3D30; --hair: rgba(220,255,225,0.13);
-    --snow: #F1F7F1; --frost: #A9BBAD; --panel: rgba(9,16,11,0.93); --solid: #080D09;
-    --rad: 18px; --rad-lg: 22px; --rad-chip: 18px; }
-  html[data-look="volt"] { --blaze: #E4FF3A; --onacc: #121500; --ink: #000000; --surface: #0D0E0A; --raised: #1A1C12; --line: #3A3D26; --hair: rgba(240,255,170,0.18);
-    --snow: #FFFFFF; --frost: #C3C7AE; --panel: rgba(4,5,2,0.95); --solid: #060703;
-    --rad: 2px; --rad-lg: 2px; --rad-chip: 2px; --dw: 800; }
-  html[data-look="stealth"] { --blaze: #F3F4F5; --onacc: #050607; --ink: #000000; --surface: #0B0C0D; --raised: #17191B; --line: #34383C; --hair: rgba(255,255,255,0.2);
-    --snow: #F3F4F5; --frost: #8F979D; --panel: rgba(0,0,0,0.9); --solid: #040506;
-    --rad: 8px; --rad-lg: 10px; --rad-chip: 8px; --dw: 600; }
-  html[data-look="daylight"] { --blaze: #C2410C; --onacc: #FFFFFF; --ink: #EEF0F2; --surface: #FFFFFF; --raised: #E3E7EA; --line: #B9C0C6; --hair: rgba(10,20,30,0.16);
-    --snow: #0E1318; --frost: #4B5660; --panel: rgba(255,255,255,0.95); --solid: #F4F5F6; --ok: #15803D; --warn: #A65A00; --bad: #B42318;
-    --rad: 12px; --rad-lg: 16px; --rad-chip: 14px; }
+  html[data-shape="pill"] { --rad: 999px; --rad-lg: 26px; --rad-chip: 999px; }
+  html[data-shape="soft"] { --rad: 18px; --rad-lg: 22px; --rad-chip: 18px; }
+  html[data-shape="round"] { --rad: 12px; --rad-lg: 16px; --rad-chip: 14px; }
+  html[data-shape="tight"] { --rad: 8px; --rad-lg: 10px; --rad-chip: 8px; }
+  html[data-shape="square"] { --rad: 2px; --rad-lg: 2px; --rad-chip: 2px; }
   /* a button that is being pressed lights up in the look's colour and dips, and stays that way long enough to see with a glove on */
   html .pr { transition: none !important; background: var(--blaze) !important; color: var(--onacc) !important; border-color: transparent !important; transform: scale(0.95); }
   html .pr * { color: inherit !important; }
@@ -445,7 +458,7 @@
   #menubox { position: absolute; inset: 0; z-index: 25; background: rgba(0,0,0,0.66); display: flex; align-items: center; justify-content: center; padding: 14px; }
   #menucard { width: min(760px, 100%); max-height: 100%; overflow-y: auto; padding: 22px; border-radius: var(--rad-lg); background: var(--solid); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px; }
   #menucard .btn { flex: 1 1 200px; min-height: 76px; font-size: 23px; }
-  html[data-look="daylight"] #menubox { background: rgba(20,28,36,0.5); }
+  html[data-colors="daylight"] #menubox { background: rgba(20,28,36,0.5); }
   html[data-skin] #pill { width: 196px; justify-content: flex-start; }
   html[data-skin] #status.low { bottom: 96px; }
   html[data-skin] #msg svg, html[data-skin] #pin svg { width: 28px; height: 28px; flex-shrink: 0; }
@@ -500,7 +513,7 @@
   #pcard { width: min(760px, 100%); max-height: 100%; overflow-y: auto; padding: 22px; border-radius: 16px; background: var(--solid); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px; }
   #pcard .btn { flex: 1 1 200px; min-height: 64px; font-size: 18px; } #placekinds .btn { flex: 1 1 220px; } #placekinds .btn:not(.on) { color: var(--frost); }
   html[data-skin] #pcard { border-radius: var(--rad-lg); } html[data-skin] #pcard .btn { font-size: 21px; }
-  html[data-look="daylight"] #pbox { background: rgba(20,28,36,0.5); }
+  html[data-colors="daylight"] #pbox { background: rgba(20,28,36,0.5); }
   /* choosing an area on the map */
   #areapick { position: absolute; inset: 0; z-index: 15; pointer-events: none; } #areapick[hidden] { display: none; }
   #areaframe { position: absolute; left: 11%; right: 11%; top: 13%; bottom: 122px; border: 4px solid var(--blaze); border-radius: 6px; box-shadow: 0 0 0 9999px rgba(0,0,0,0.42), inset 0 0 0 2px rgba(7,10,15,0.7); }
@@ -560,7 +573,7 @@
   /* trail details, weather, search, route planning */
   .sheet { position: absolute; inset: 0; z-index: 25; background: rgba(0,0,0,0.66); display: flex; align-items: center; justify-content: center; padding: 14px; } .sheet[hidden] { display: none; }
   .sheetcard { width: min(780px, 100%); max-height: 100%; overflow-y: auto; padding: 22px; border-radius: var(--rad-lg); background: var(--solid); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px; } .sheetcard.tall { height: 100%; }
-  .sheetcard .btn { flex: 1 1 180px; min-height: 64px; font-size: 20px; } html[data-look="daylight"] .sheet { background: rgba(20,28,36,0.5); }
+  .sheetcard .btn { flex: 1 1 180px; min-height: 64px; font-size: 20px; } html[data-colors="daylight"] .sheet { background: rgba(20,28,36,0.5); }
   #wxlist, #searchlist { display: flex; flex-direction: column; gap: 8px; } #searchlist { flex: 1 1 0; min-height: 0; overflow-y: auto; }
   .wxrow { display: flex; gap: 14px; padding: 12px 14px; border-radius: min(var(--rad), 14px); background: var(--surface); border: 1px solid var(--line); } .wxwhen { flex: 0 0 150px; display: flex; flex-direction: column; } .wxwhen b { font-size: 17px; } .wxwhen span { font-family: var(--display); font-size: 34px; font-weight: 700; line-height: 1.1; }
   .wxwhat { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px; } .wxwhat b { font-size: 19px; } .wxwhat span { font-size: 15px; color: var(--frost); }
@@ -653,13 +666,14 @@
     #lookpick { grid-template-columns: 1fr; }
   }
   /* Daylight: dark words on light panels, for bright sun */
-  html[data-look="daylight"] #setup, html[data-look="daylight"] #wpbox, html[data-look="daylight"] #rbox, html[data-look="daylight"] #mebox, html[data-look="daylight"] #msgbox, html[data-look="daylight"] #radiobox, html[data-look="daylight"] #welcome { background: rgba(20,28,36,0.5); }
-  html[data-look="daylight"] #tabs { background: var(--raised); }
-  html[data-look="daylight"] .drider svg { filter: drop-shadow(0 0 1.5px rgba(0,0,0,0.8)); } html[data-look="daylight"] .badge { box-shadow: 0 0 0 1px rgba(0,0,0,0.4); }
-  html[data-look="daylight"] .rb, html[data-look="daylight"] #pill, html[data-look="daylight"] .rider { box-shadow: 0 2px 10px rgba(0,0,0,0.25); }
-  html[data-look="daylight"] .tog.on { background: rgba(21,128,61,0.12); border-color: var(--ok); }
-  html[data-look="daylight"] #dot { background: #8A939A; }
-  html[data-look="stealth"] .rb.on { background: var(--snow); }
+  html[data-colors="daylight"] #setup, html[data-colors="daylight"] #wpbox, html[data-colors="daylight"] #rbox, html[data-colors="daylight"] #mebox, html[data-colors="daylight"] #msgbox, html[data-colors="daylight"] #radiobox, html[data-colors="daylight"] #welcome { background: rgba(20,28,36,0.5); }
+  html[data-colors="daylight"] #tabs { background: var(--raised); }
+  html[data-colors="daylight"] .drider svg { filter: drop-shadow(0 0 1.5px rgba(0,0,0,0.8)); } html[data-colors="daylight"] .badge { box-shadow: 0 0 0 1px rgba(0,0,0,0.4); }
+  html[data-colors="daylight"] .rb, html[data-colors="daylight"] #pill, html[data-colors="daylight"] .rider { box-shadow: 0 2px 10px rgba(0,0,0,0.25); }
+  html[data-colors="daylight"] .tog.on { background: rgba(21,128,61,0.12); border-color: var(--ok); }
+  html[data-colors="daylight"] #dot { background: #8A939A; }
+  html[data-colors="stealth"] .rb.on { background: var(--snow); }
+  .coldot { display: inline-block; width: 16px; height: 16px; border-radius: 50%; border: 2px solid; margin-right: 8px; vertical-align: -2px; box-shadow: 0 0 0 1px var(--frost); }
   /* LOOKS-END */
 </style>
 </head>
@@ -949,6 +963,9 @@
           <h2>Choose a look</h2>
           <p>Colors, lettering and button shapes. Tap one to try it. It changes right away, on the home screen too.</p>
           <div id="lookpick"></div>
+          <h2>Mix and match</h2>
+          <p>Start from a look above, then change the pieces. Picking a look again puts everything back to that look.</p>
+          <div id="mixrows"></div>
         </section>
         <section class="pane" data-pane="dashset" hidden>
           <h2>Speed dial and ride numbers</h2>
@@ -2235,11 +2252,31 @@ document.getElementById('dashreset').addEventListener('click', () => { if (!conf
 document.getElementById('msgsetedit').addEventListener('click', () => { closeSetup(); openMessages(); document.getElementById('msgedit').click(); });
 document.getElementById('msgsetopen').addEventListener('click', () => { closeSetup(); openMessages(); });
 applyRail(); awakeApply();
-function setLook(id) {
+function lookChanged() { readAccent(); menuLabel(); applyRail(); schedule(); renderList(); if (!document.getElementById('dash').hidden) dashPaint(); }
+function setLook(id) {      // picking a whole look also puts the mixed pieces back to that look
+  if (window.sledMix) window.sledMix({});
   const name = window.sledLook ? window.sledLook(id) : id;
-  setDef('look', name); readAccent(); menuLabel(); applyRail(); schedule(); renderList();
-  if (!document.getElementById('dash').hidden) dashPaint();
+  setDef('mix', {}); setDef('look', name); lookChanged();
   return name;
+}
+const MIX_SHAPES = [['', 'Same as the look'], ['notch', 'Notched'], ['slant', 'Slanted'], ['pill', 'Pill'], ['soft', 'Soft'], ['round', 'Rounded'], ['square', 'Square']];
+const MIX_COLORS = [['', 'Same as the look'], ['blaze', 'Orange'], ['ridgeline', 'Ice blue'], ['flare', 'Red'], ['timber', 'Green'], ['volt', 'Yellow'], ['stealth', 'White'], ['daylight', 'Light']];
+const MIX_PARTS = [['home', 'Home screen colors', 'The home screen with the big tiles, music and camera.'], ['map', 'Map colors', 'The map, its buttons and this Setup window.'], ['dash', 'Dash colors', 'The big speed and riders screen.']];
+function setMix(key, value) {
+  const m = Object.assign({}, DEF.mix && typeof DEF.mix === 'object' ? DEF.mix : {});
+  if (value) m[key] = value; else delete m[key];
+  setDef('mix', m); if (window.sledMix) window.sledMix(m); lookChanged();
+}
+function buildMix() {
+  const box = document.getElementById('mixrows'); if (!box) return; box.textContent = '';
+  if (!newLayout()) { const note = document.createElement('p'); note.textContent = 'The Classic look keeps its own colors and buttons. Pick any other look above to mix and match.'; box.appendChild(note); return; }
+  const mix = () => (DEF.mix && typeof DEF.mix === 'object' ? DEF.mix : {});
+  box.appendChild(choiceRow('Button shape', 'The corners of every button, on every screen.', MIX_SHAPES, () => mix().shape || '', (v) => setMix('shape', v)));
+  for (const [key, title, detail] of MIX_PARTS) {
+    const row = choiceRow(title, detail, MIX_COLORS, () => mix()[key] || '', (v) => setMix(key, v));
+    [...row.querySelectorAll('.choice')].forEach((b, i) => { const L = LOOKS.find((x) => x.id === MIX_COLORS[i][0]); if (L) { const dot = document.createElement('i'); dot.className = 'coldot'; dot.style.background = L.acc; dot.style.borderColor = L.ink; b.prepend(dot); } });
+    box.appendChild(row);
+  }
 }
 function buildLooks() {
   const box = document.getElementById('lookpick'), now = document.documentElement.getAttribute('data-look') || 'blaze'; box.textContent = '';
@@ -2253,6 +2290,7 @@ function buildLooks() {
     b.addEventListener('click', () => { setLook(L.id); buildLooks(); setStatus(L.name + ' look is on.', 'ok'); });
     box.appendChild(b);
   }
+  buildMix();
 }
 function buildDefaults() {
   const boxes = {}; document.querySelectorAll('.defrows').forEach((b) => { b.textContent = ''; boxes[b.dataset.rows] = b; });
@@ -4570,8 +4608,8 @@ function dialPaint(mph) {
   document.getElementById('dtapein').style.transform = 'translateX(' + Math.round(w / 2 - ((heading === null ? 0 : heading) + 360) * 4) + 'px)';
   tape.style.opacity = heading === null ? '0.45' : '1';
 }
-function openDash() { document.getElementById('dash').hidden = false; setTimeout(msgSurface, 0); closeSetup(); startGps(false); dashPaint(); clearInterval(dashTimer); dashTimer = setInterval(dashPaint, 700); try { keepAwake(); } catch (e) {} try { localStorage.setItem('buddy-dash', '1'); } catch (e) {} }
-function closeDash() { document.getElementById('dash').hidden = true; clearInterval(dashTimer); try { localStorage.removeItem('buddy-dash'); } catch (e) {} msgSurface(); schedule(); }
+function openDash() { document.getElementById('dash').hidden = false; if (window.sledPart) { window.sledPart('dash'); readAccent(); } setTimeout(msgSurface, 0); closeSetup(); startGps(false); dashPaint(); clearInterval(dashTimer); dashTimer = setInterval(dashPaint, 700); try { keepAwake(); } catch (e) {} try { localStorage.setItem('buddy-dash', '1'); } catch (e) {} }
+function closeDash() { document.getElementById('dash').hidden = true; if (window.sledPart) { window.sledPart('map'); readAccent(); } clearInterval(dashTimer); try { localStorage.removeItem('buddy-dash'); } catch (e) {} msgSurface(); schedule(); }
 document.getElementById('dashbtn').addEventListener('click', openDash);
 document.getElementById('dmap').addEventListener('click', closeDash);
 document.getElementById('dmsg').addEventListener('click', openMessages);

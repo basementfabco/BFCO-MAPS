@@ -11,9 +11,18 @@
   var FONTS = { blaze: 'Saira+Condensed:wght@600;700;800', ridgeline: 'Barlow+Condensed:ital,wght@0,600;0,700;1,600;1,700', flare: 'Rajdhani:wght@600;700' };
   var NAMES = ['blaze', 'ridgeline', 'flare', 'timber', 'volt', 'stealth', 'daylight', 'classic'];
   var BAR = { blaze: '#0B0907', ridgeline: '#05080D', flare: '#09090B', timber: '#060A07', volt: '#000000', stealth: '#000000', daylight: '#EEF0F2', classic: '#0B0F14' };
+  var SHAPE = { blaze: 'notch', ridgeline: 'slant', flare: 'pill', timber: 'soft', volt: 'square', stealth: 'tight', daylight: 'round' };
+  var cur = 'blaze', mix = {}, part = /buddy-map/.test(location.pathname) ? 'map' : 'home';
+  function paint() {            // colours and button shape: the look's own, unless Look and feel picked others for this part of the app
+    var h = document.documentElement, classic = cur === 'classic';
+    var col = !classic && mix[part] && BAR[mix[part]] && mix[part] !== 'classic' ? mix[part] : cur;
+    var shp = !classic && mix.shape ? mix.shape : (SHAPE[cur] || 'round');
+    h.setAttribute('data-colors', col); h.setAttribute('data-shape', shp);
+    var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', BAR[col]);
+  }
   window.sledLook = function (name) {
     if (NAMES.indexOf(name) < 0) name = 'blaze';
-    var h = document.documentElement;
+    var h = document.documentElement; cur = name;
     h.setAttribute('data-look', name);
     if (name === 'classic') h.removeAttribute('data-skin'); else h.setAttribute('data-skin', '2');
     var old = document.getElementById('lookfont'); if (old) old.remove();
@@ -22,16 +31,23 @@
       l.href = 'https://fonts.googleapis.com/css2?family=' + FONTS[name] + '&display=swap';
       document.head.appendChild(l);
     }
-    var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', BAR[name]);
+    paint();
     return name;
   };
+  window.sledMix = function (m) { mix = m && typeof m === 'object' ? m : {}; paint(); };
+  window.sledPart = function (p) { if (p && p !== part) { part = p; paint(); } return part; };
+  window.sledShapeOf = function (name) { return SHAPE[name] || 'round'; };
   var look = 'blaze';
-  try { var d = JSON.parse(localStorage.getItem('sled-defaults') || '{}'); if (d && d.look) look = d.look; } catch (e) {}
+  try { var d = JSON.parse(localStorage.getItem('sled-defaults') || '{}'); if (d && d.look) look = d.look; if (d && d.mix && typeof d.mix === 'object') mix = d.mix; } catch (e) {}
   try { var q = new URLSearchParams(location.search).get('look'); if (q) look = q; } catch (e) {}
   window.sledLookNow = window.sledLook(look);
   window.addEventListener('storage', function (ev) {      // changed on another page of the app: follow it
     if (ev.key !== 'sled-defaults') return;
-    try { var d2 = JSON.parse(ev.newValue || '{}'); if (d2 && d2.look && d2.look !== document.documentElement.getAttribute('data-look')) window.sledLookNow = window.sledLook(d2.look); } catch (e) {}
+    try {
+      var d2 = JSON.parse(ev.newValue || '{}') || {};
+      mix = d2.mix && typeof d2.mix === 'object' ? d2.mix : {};
+      if (d2.look && d2.look !== cur) window.sledLookNow = window.sledLook(d2.look); else paint();
+    } catch (e) {}
   });
   // pressed feedback: mark the button the moment it is touched, and keep the mark a beat after the finger lifts
   var PRESS = 'button, a.tile, .tile, .barbtn, .btn, .rb, #pill, .rider, .drider, .tab, .tog, .pick, .lookcard, [role="button"]', held = null, off = 0;
@@ -171,34 +187,31 @@
 /* LOOKS-START */
   /* ===== Looks: one set of colours, lettering and corner shapes per look. Chosen in Setup > Start-up > Look. ===== */
   html { --onacc: #111; --rad: 12px; --rad-lg: 16px; --rad-chip: 14px; --cut: none; --cut-sm: none; --ital: normal; --dw: 700; }
-  html[data-look="blaze"] { --blaze: #FF6A13; --onacc: #170A02; --ink: #0B0907; --surface: #171310; --raised: #241D17; --line: #3D332A; --hair: rgba(255,236,220,0.14);
-    --snow: #FBF6F1; --frost: #C2B5A8; --panel: rgba(20,17,14,0.93); --solid: #100D0A;
-    --display: "Saira Condensed", "sans-serif-condensed", "Roboto Condensed", "Avenir Next Condensed", "Arial Narrow", system-ui, sans-serif;
-    --rad: 0px; --rad-lg: 0px; --rad-chip: 0px;
+  /* lettering comes with the look */
+  html[data-look="blaze"] { --display: "Saira Condensed", "sans-serif-condensed", "Roboto Condensed", "Avenir Next Condensed", "Arial Narrow", system-ui, sans-serif; }
+  html[data-look="ridgeline"] { --display: "Barlow Condensed", "sans-serif-condensed", "Roboto Condensed", "Avenir Next Condensed", "Arial Narrow", system-ui, sans-serif; --ital: italic; }
+  html[data-look="flare"] { --display: "Rajdhani", "sans-serif-condensed", "Roboto Condensed", "Avenir Next Condensed", "Arial Narrow", system-ui, sans-serif; }
+  html[data-look="volt"] { --dw: 800; } html[data-look="stealth"] { --dw: 600; }
+  /* colours: the look's own unless Setup > Look and feel picked different ones for this part of the app */
+  html[data-colors="blaze"] { --blaze: #FF6A13; --onacc: #170A02; --ink: #0B0907; --surface: #171310; --raised: #241D17; --line: #3D332A; --hair: rgba(255,236,220,0.14); --snow: #FBF6F1; --frost: #C2B5A8; --panel: rgba(20,17,14,0.93); --solid: #100D0A; }
+  html[data-colors="ridgeline"] { --blaze: #35C6FF; --onacc: #04121C; --ink: #05080D; --surface: #0C131C; --raised: #152130; --line: #26384A; --hair: rgba(200,230,255,0.15); --snow: #F2F7FB; --frost: #A9B7C4; --panel: rgba(8,14,22,0.93); --solid: #070B11; }
+  html[data-colors="flare"] { --blaze: #FF3B4A; --onacc: #FFFFFF; --ink: #09090B; --surface: #131316; --raised: #1F1F24; --line: #36363D; --hair: rgba(255,255,255,0.16); --snow: #FFFFFF; --frost: #B4B4BC; --panel: rgba(14,14,17,0.94); --solid: #0D0D10; }
+  html[data-colors="timber"] { --blaze: #8BD450; --onacc: #0B1A04; --ink: #060A07; --surface: #0E1611; --raised: #18241B; --line: #2B3D30; --hair: rgba(220,255,225,0.13); --snow: #F1F7F1; --frost: #A9BBAD; --panel: rgba(9,16,11,0.93); --solid: #080D09; }
+  html[data-colors="volt"] { --blaze: #E4FF3A; --onacc: #121500; --ink: #000000; --surface: #0D0E0A; --raised: #1A1C12; --line: #3A3D26; --hair: rgba(240,255,170,0.18); --snow: #FFFFFF; --frost: #C3C7AE; --panel: rgba(4,5,2,0.95); --solid: #060703; }
+  html[data-colors="stealth"] { --blaze: #F3F4F5; --onacc: #050607; --ink: #000000; --surface: #0B0C0D; --raised: #17191B; --line: #34383C; --hair: rgba(255,255,255,0.2); --snow: #F3F4F5; --frost: #8F979D; --panel: rgba(0,0,0,0.9); --solid: #040506; }
+  html[data-colors="daylight"] { --blaze: #C2410C; --onacc: #FFFFFF; --ink: #EEF0F2; --surface: #FFFFFF; --raised: #E3E7EA; --line: #B9C0C6; --hair: rgba(10,20,30,0.16); --snow: #0E1318; --frost: #4B5660; --panel: rgba(255,255,255,0.95); --solid: #F4F5F6; --ok: #15803D; --warn: #A65A00; --bad: #B42318; }
+  /* button shape: the look's own unless one was picked */
+  html[data-shape="notch"] { --rad: 0px; --rad-lg: 0px; --rad-chip: 0px;
     --cut: polygon(13px 0, 100% 0, 100% calc(100% - 13px), calc(100% - 13px) 100%, 0 100%, 0 13px);
     --cut-sm: polygon(9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%, 0 9px); }
-  html[data-look="ridgeline"] { --blaze: #35C6FF; --onacc: #04121C; --ink: #05080D; --surface: #0C131C; --raised: #152130; --line: #26384A; --hair: rgba(200,230,255,0.15);
-    --snow: #F2F7FB; --frost: #A9B7C4; --panel: rgba(8,14,22,0.93); --solid: #070B11;
-    --display: "Barlow Condensed", "sans-serif-condensed", "Roboto Condensed", "Avenir Next Condensed", "Arial Narrow", system-ui, sans-serif;
-    --rad: 4px; --rad-lg: 8px; --rad-chip: 4px; --ital: italic;
+  html[data-shape="slant"] { --rad: 4px; --rad-lg: 8px; --rad-chip: 4px;
     --cut: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
     --cut-sm: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%); }
-  html[data-look="flare"] { --blaze: #FF3B4A; --onacc: #FFFFFF; --ink: #09090B; --surface: #131316; --raised: #1F1F24; --line: #36363D; --hair: rgba(255,255,255,0.16);
-    --snow: #FFFFFF; --frost: #B4B4BC; --panel: rgba(14,14,17,0.94); --solid: #0D0D10;
-    --display: "Rajdhani", "sans-serif-condensed", "Roboto Condensed", "Avenir Next Condensed", "Arial Narrow", system-ui, sans-serif;
-    --rad: 999px; --rad-lg: 26px; --rad-chip: 999px; }
-  html[data-look="timber"] { --blaze: #8BD450; --onacc: #0B1A04; --ink: #060A07; --surface: #0E1611; --raised: #18241B; --line: #2B3D30; --hair: rgba(220,255,225,0.13);
-    --snow: #F1F7F1; --frost: #A9BBAD; --panel: rgba(9,16,11,0.93); --solid: #080D09;
-    --rad: 18px; --rad-lg: 22px; --rad-chip: 18px; }
-  html[data-look="volt"] { --blaze: #E4FF3A; --onacc: #121500; --ink: #000000; --surface: #0D0E0A; --raised: #1A1C12; --line: #3A3D26; --hair: rgba(240,255,170,0.18);
-    --snow: #FFFFFF; --frost: #C3C7AE; --panel: rgba(4,5,2,0.95); --solid: #060703;
-    --rad: 2px; --rad-lg: 2px; --rad-chip: 2px; --dw: 800; }
-  html[data-look="stealth"] { --blaze: #F3F4F5; --onacc: #050607; --ink: #000000; --surface: #0B0C0D; --raised: #17191B; --line: #34383C; --hair: rgba(255,255,255,0.2);
-    --snow: #F3F4F5; --frost: #8F979D; --panel: rgba(0,0,0,0.9); --solid: #040506;
-    --rad: 8px; --rad-lg: 10px; --rad-chip: 8px; --dw: 600; }
-  html[data-look="daylight"] { --blaze: #C2410C; --onacc: #FFFFFF; --ink: #EEF0F2; --surface: #FFFFFF; --raised: #E3E7EA; --line: #B9C0C6; --hair: rgba(10,20,30,0.16);
-    --snow: #0E1318; --frost: #4B5660; --panel: rgba(255,255,255,0.95); --solid: #F4F5F6; --ok: #15803D; --warn: #A65A00; --bad: #B42318;
-    --rad: 12px; --rad-lg: 16px; --rad-chip: 14px; }
+  html[data-shape="pill"] { --rad: 999px; --rad-lg: 26px; --rad-chip: 999px; }
+  html[data-shape="soft"] { --rad: 18px; --rad-lg: 22px; --rad-chip: 18px; }
+  html[data-shape="round"] { --rad: 12px; --rad-lg: 16px; --rad-chip: 14px; }
+  html[data-shape="tight"] { --rad: 8px; --rad-lg: 10px; --rad-chip: 8px; }
+  html[data-shape="square"] { --rad: 2px; --rad-lg: 2px; --rad-chip: 2px; }
   /* a button that is being pressed lights up in the look's colour and dips, and stays that way long enough to see with a glove on */
   html .pr { transition: none !important; background: var(--blaze) !important; color: var(--onacc) !important; border-color: transparent !important; transform: scale(0.95); }
   html .pr * { color: inherit !important; }
