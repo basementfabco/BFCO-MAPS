@@ -899,9 +899,9 @@
         </section>
         <section class="pane" data-pane="trails" hidden>
           <h2>Trails</h2>
-          <div class="card"><div class="cardbig" id="trailcount">No trails loaded</div><div class="small">Blue lines are open trails. Red dashes are trails the state marks closed.</div></div>
-          <div class="row"><button id="osm" class="btn go">Choose an area on the map to find trails</button><button id="trails" class="btn">Load a GPX or KML trail file</button></div>
-          <div class="row"><button id="cleartrails" class="btn warn">Remove all trails</button></div>
+          <div class="card"><div class="cardbig" id="trailcount">No trails loaded</div><div class="small">Blue lines are open trails. Red dashes are trails the state marks closed. Roads are saved along with the trails so "Guide me to" can use them where no trail goes; they are not drawn on the map.</div></div>
+          <div class="row"><button id="osm" class="btn go">Choose an area on the map to find trails and roads</button><button id="trails" class="btn">Load a GPX or KML trail file</button></div>
+          <div class="row"><button id="cleartrails" class="btn warn">Remove all trails and roads</button></div>
         </section>
         <section class="pane" data-pane="places" hidden>
           <h2>Places</h2>
@@ -955,7 +955,7 @@
           <div class="card">
             <div class="small"><b>Help and support</b><br><span id="supportline"></span></div>
             <div class="small" style="margin-top: 10px"><b>Your privacy</b><br>Your position, your group, your trails and your waypoints stay on this screen and on your radios. Nothing is sent to us, with one exception you switch on yourself: if you join a Phone group, your name, position, messages and pins pass through the BFCO ride service so that group can see them, and are deleted within a day. The lettering for some looks is fetched once from Google Fonts and then kept on this screen. Map pictures and trails are fetched from the public map services below, which see the area being asked for, as any map website does.</div>
-            <div class="small" style="margin-top: 10px"><b>Map and trail credits</b><br>Topo, satellite, terrain and lidar: U.S. Geological Survey, The National Map and 3D Elevation Program. New Hampshire aerial: NH GRANIT (not for legal use). Maine snowmobile trails: Maine Bureau of Parks and Lands. Places, place names and other trails: &copy; OpenStreetMap contributors, openstreetmap.org/copyright. Public land: Bureau of Land Management. Forest trails: USDA Forest Service.</div>
+            <div class="small" style="margin-top: 10px"><b>Map and trail credits</b><br>Topo, satellite, terrain and lidar: U.S. Geological Survey, The National Map and 3D Elevation Program. New Hampshire aerial: NH GRANIT (not for legal use). Maine snowmobile trails: Maine Bureau of Parks and Lands. Places, place names, roads and other trails: &copy; OpenStreetMap contributors, openstreetmap.org/copyright. Public land: Bureau of Land Management. Forest trails: USDA Forest Service.</div>
             <div class="small" style="margin-top: 10px"><b>Names</b><br>Cardo, Spotify, YouTube Music and Carpuride are trademarks of their owners. This product works with them and is not made, sponsored or endorsed by them.</div>
             <div class="small" style="margin-top: 10px"><b>Use at your own risk</b><br>Provided as is, with no warranty. Not a safety or emergency device. Maps, trails, closures and rider positions may be wrong or out of date.</div>
           </div>
@@ -985,7 +985,7 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '9.3';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '9.4';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 28, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -1413,6 +1413,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 let follow = false;         // keep the map centred on me (turns on when the radio connects)
 let layer = 'topo';          // id of the map being shown, from the MAPS list
 const trails = [];          // each trail is an array of [lat, lon]
+const roads = [], roadKeys = new Set();      // roads saved alongside the trails, for routing: arrays of [lat, lon] with .k = 1 (unpaved) or 2 (probably paved)
 // Trails are kept on this screen as one compact file, so they are there with no signal and load fast.
 // The same piece of trail is only ever kept once, however many times an area is searched.
 const trailKeys = new Set(), trailByKey = new Map();
@@ -1876,7 +1877,7 @@ function refreshChrome() {
   document.getElementById('posbig').textContent = 'My position: ' + (mine && mine.lat !== null ? 'from the radio' : (phonePos ? "from this screen's GPS" + (phonePos.src === 'helper' ? ' (through Sled Helper)' : '') : 'not known yet'));
   document.getElementById('possub').textContent = (mine && mine.lat !== null) || phonePos ? "The radio's GPS is used when it has one. If not, this screen's GPS is used." : (gpsHelp() || "The radio's GPS is used when it has one. If not, this screen's GPS is used, through Chrome or the Sled Helper app.");
   const open = trails.filter((t) => !t.closed).length, shut = trails.length - open;
-  document.getElementById('trailcount').textContent = trails.length ? trails.length + ' trail pieces saved on this screen' + (shut ? ' (' + shut + ' marked closed)' : '') : 'No trails saved yet';
+  document.getElementById('trailcount').textContent = (trails.length ? trails.length + ' trail pieces saved on this screen' + (shut ? ' (' + shut + ' marked closed)' : '') : 'No trails saved yet') + (roads.length ? ' \u00b7 ' + roads.length.toLocaleString() + ' road pieces' : ' \u00b7 no roads saved yet');
 }
 let wantMe = (DEF.startAt === undefined || DEF.startAt === 'me');     // jump to my position the first time it is known
 function dataChanged() {
@@ -2593,15 +2594,24 @@ function trailsFromOverpass(data) {
   }
   return out;
 }
+// OpenStreetMap is asked through public "Overpass" servers. They are free but can be slow or busy, so each ask has a time limit
+// and moves on to the next server; whichever one last answered is tried first next time. The first says commercial use is welcome.
+const OVERPASS = ['https://overpass.private.coffee/api/interpreter', 'https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
+let overpassGood = 0;
+async function overpass(q, secs, tries) {
+  let why = 'no answer'; const base = overpassGood;
+  for (let k = 0; k < Math.min(tries || OVERPASS.length, OVERPASS.length); k++) {
+    const i = (base + k) % OVERPASS.length, stop = new AbortController(), timer = setTimeout(() => stop.abort(), (secs || 40) * 1000);
+    try { const res = await fetch(OVERPASS[i] + '?data=' + encodeURIComponent(q), { signal: stop.signal }); if (!res.ok) throw new Error('server answered ' + res.status); const body = await res.json(); clearTimeout(timer); overpassGood = i; return body; }
+    catch (e) { why = e && e.name === 'AbortError' ? 'the map server was too slow' : ((e && e.message) || 'failed'); if (k === 0) overpassGood = (base + 1) % OVERPASS.length; }      // the usual server let us down: start with the next one from now on
+    clearTimeout(timer);
+  }
+  throw new Error(why);
+}
 async function osmTrailsFor(box) {
   const b = [box.s, box.w, box.n, box.e].map((v) => v.toFixed(5)).join(',');
   const q = '[out:json][timeout:60];(relation["route"="snowmobile"](' + b + ');way["snowmobile"~"^(designated|yes|permissive)$"](' + b + '););out tags geom;';
-  const servers = ['https://overpass.private.coffee/api/interpreter', 'https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];   // first one says commercial use is welcome
-  let why = '';
-  for (const sv of servers) {
-    try { return await getJson(sv + '?data=' + encodeURIComponent(q), 'jsonp'); } catch (e) { why = (e && e.message) || 'failed'; }
-  }
-  throw new Error(why);
+  return overpass(q, 60);
 }
 
 let finding = false;
@@ -2653,11 +2663,12 @@ async function findTrails(box, where) {
 document.getElementById('osm').addEventListener('click', () => pickArea('trails'));
 
 document.getElementById('cleartrails').addEventListener('click', async () => {
-  if (!confirm('Remove all trails from the map?')) return;
+  if (!confirm('Remove all trails and roads from this screen?')) return;
   trails.length = 0; trailSheet = null; trailKeys.clear(); trailByKey.clear(); clearTimeout(trailSaveTimer); stateTrails = false; osmTrails = false;
   try { const store = await dataStore; if (store) for (const req of await store.keys()) if (req.url.indexOf('/__trails/') >= 0) await store.delete(req); } catch (e) {}
   try { localStorage.removeItem('buddy-trails-' + PRELOAD.name); } catch (e) {}
-  showMapHealth(); refreshChrome(); schedule(); setStatus('Trails removed.', '');
+  roads.length = 0; roadKeys.clear(); try { const store2 = await dataStore; if (store2) await store2.delete('/__roads/all.json'); } catch (e) {}
+  showMapHealth(); refreshChrome(); schedule(); setStatus('Trails and roads removed.', '');
 });
 
 // ---------- Breadcrumbs: a dotted line of where each rider has been ----------
@@ -2872,10 +2883,9 @@ async function findPlaces(box, quiet) {
   const q = '[out:json][timeout:60];(nwr["amenity"~"^(fuel|restaurant|fast_food|cafe|pub|bar|shelter|hospital|clinic|toilets)$"]' + b + ';nwr["amenity"="parking"]["name"]' + b + ';nwr["highway"="trailhead"]' + b +
     ';nwr["tourism"~"^(hotel|motel|guest_house|chalet|hostel|camp_site|alpine_hut|wilderness_hut|viewpoint)$"]' + b + ';nwr["shop"~"^(convenience|supermarket|general|outdoor|motorcycle|snowmobile|atv|car_repair)$"]' + b +
     ';node["place"~"^(city|town|village|hamlet|locality)$"]["name"]' + b + ';node["natural"="peak"]["name"]' + b + ';nwr["natural"="water"]["name"]' + b + ';);out center tags;';
-  const servers = ['https://overpass.private.coffee/api/interpreter', 'https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
   setStatus('Looking for places in this area (OpenStreetMap)...', '');
   let data = null, why = '';
-  for (const sv of servers) { try { data = await getJson(sv + '?data=' + encodeURIComponent(q), 'jsonp'); break; } catch (e) { why = (e && e.message) || 'failed'; } }
+  try { data = await overpass(q, 45); } catch (e) { why = (e && e.message) || 'failed'; }
   placeFinding = false;
   if (!data) { setStatus('Could not load places. OpenStreetMap: ' + why + '.', 'bad'); return; }
   const got = placesFromOverpass(data), fresh = addPlaces(got), kept = await savePlaces();
@@ -3184,7 +3194,7 @@ const STATES = [['Alaska', 64.2, -149.5, 5], ['California', 39.3, -120.2, 7], ['
 let picking = null, areaShown = null, areaTimer = null;
 const AREA_KINDS = {
   maps:   { title: 'Maps for no signal', go: 'Save maps in this square',   back: 'maps',     minZ: 0 },
-  trails: { title: 'Trails',             go: 'Find trails in this square', back: 'trails',   minZ: 8 },
+  trails: { title: 'Trails',             go: 'Find trails and roads in this square', back: 'trails',   minZ: 8 },
   places: { title: 'Places',             go: 'Save places in this square', back: 'places',   minZ: 9 },
   home:   { title: 'Home area',          go: 'Make this my home area',     back: 'mapset', minZ: 8 }
 };
@@ -3232,7 +3242,7 @@ document.getElementById('areago').addEventListener('click', async () => {
   if (kind === 'home') { setDef('home', { lat: (box.n + box.s) / 2, lon: (box.e + box.w) / 2, z: view.z }); setDef('startAt', 'home'); showArea(box, false); setStatus('Home area set. The map will open here.', 'ok'); return; }
   if (kind === 'maps') { await saveArea(box); return; }
   showArea(box, true);
-  if (kind === 'trails') await findTrails(box, 'in this square'); else await findPlaces(box, false);
+  if (kind === 'trails') await findTrailsAndRoads(box, 'in this square'); else await findPlaces(box, false);
   showArea(box, false);
 });
 const welcomeEl = document.getElementById('welcome'), homebarEl = document.getElementById('homebar');
@@ -3266,7 +3276,7 @@ document.getElementById('homeset').addEventListener('click', async () => {
   finishWelcome();
   if (!navigator.onLine) { setStatus('Home area set. Connect to Wi-Fi and use Setup, then Maps, to save it for riding with no signal.', 'ok'); return; }
   showArea(box, true);
-  await findTrails(box, 'in your home area');      // trails first (quick), then the map pictures and places
+  await findTrailsAndRoads(box, 'in your home area');      // trails and roads first (quick), then the map pictures and places
   await saveArea(box);
 });
 
@@ -4101,7 +4111,7 @@ function guidePaint() {
   const t = guideTarget(), here = me();
   if (!t || !here) { document.getElementById('guidedist').textContent = '--'; document.getElementById('guidename').textContent = 'Waiting for a position'; bar.hidden = false; return; }
   document.getElementById('guidedist').textContent = fmtDist(t.miles);
-  document.getElementById('guidename').textContent = guide.kind === 'lead' ? 'Following ' + guideName() : (guide.kind === 'back' ? 'Back to ' : 'To ') + guideName() + (guide.kind === 'back' ? '' : (guide.route ? ' \u00b7 on trails' : ' \u00b7 straight line'));
+  document.getElementById('guidename').textContent = guide.kind === 'lead' ? 'Following ' + guideName() : (guide.kind === 'back' ? 'Back to ' : 'To ') + guideName() + (guide.kind === 'back' ? '' : (guide.route ? (guide.route.by[2] > 0.05 ? ' \u00b7 trails + paved road' : (guide.route.by[1] > 0.05 ? ' \u00b7 trails + woods road' : ' \u00b7 on trails')) : ' \u00b7 straight line'));
   document.getElementById('guidearrow').style.transform = 'rotate(' + Math.round(bearing(here, t) - mapRot / RAD) + 'deg)';
   bar.hidden = false;
   if (guide.kind === 'lead') return;
@@ -4116,6 +4126,11 @@ function drawGuide(toScreen) {
   ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.setLineDash([]);
   ctx.strokeStyle = 'rgba(7,10,15,0.75)'; ctx.lineWidth = 10; ctx.stroke(line);
   ctx.strokeStyle = ACC; ctx.lineWidth = 5; ctx.stroke(line);
+  if (t.path) for (const kind of [1, 2]) {            // stretches on roads: pale for unpaved, red and dashed for paved
+    const road = new Path2D(); let any = false;
+    for (let i = t.path.length - 1; i > 0; i--) if (t.path[i - 1][2] === kind) { const p0 = toScreen(t.path[i][0], t.path[i][1]), p1 = toScreen(t.path[i - 1][0], t.path[i - 1][1]); road.moveTo(p0.x, p0.y); road.lineTo(p1.x, p1.y); any = true; }
+    if (any) { ctx.strokeStyle = kind === 2 ? '#FF4D4D' : '#FFE08A'; ctx.lineWidth = 5; ctx.setLineDash(kind === 2 ? [4, 9] : []); ctx.stroke(road); ctx.setLineDash([]); }
+  }
 }
 function drawSpeed() {                  // small speed readout, bottom right above the rider strip
   if (DEF.showSpeed === false || speedMph === null || Date.now() / 1000 - speedAt > 30 || speedMph < 2) return;
@@ -4132,48 +4147,116 @@ document.getElementById('mehome').addEventListener('click', () => { closeMe(); s
 setInterval(() => { if (guide) guidePaint(); }, 3000);
 
 // ---------- Routes along the saved trails: "Guide me to" follows trails where it can, and says so when it cannot ----------
-let trailGraph = null, trailGraphFor = -1;
-function trailNet() {                    // the saved trails as a web of points joined by the trail between them; rebuilt only when trails change
-  if (trailGraph && trailGraphFor === trails.length) return trailGraph;
-  const ids = new Map(), lat = [], lon = [], adj = [], grid = new Map();
-  const cellOf = (la, lo) => Math.round(la * 400) + ':' + Math.round(lo * 400);
-  const node = (p) => {
-    const k = Math.round(p[0] * 1e4) + ',' + Math.round(p[1] * 1e4); let i = ids.get(k);
-    if (i === undefined) { i = lat.length; ids.set(k, i); lat.push(p[0]); lon.push(p[1]); adj.push([]); const c = cellOf(p[0], p[1]); const g = grid.get(c); if (g) g.push(i); else grid.set(c, [i]); }
+// Roads come from OpenStreetMap and are saved with the trails. Kinds: 1 = unpaved road or woods road, 2 = road that is probably paved.
+// Routes are costed so a trail always wins when there is one: unpaved roads count 1.6 times their length, paved ones 3 times.
+const ROAD_COST = [1, 1.6, 3];
+let trailGraph = null, trailGraphFor = '';
+function trailNet() {                    // trails and roads as one web of points; rebuilt only when either changes
+  const stamp = trails.length + ':' + roads.length; if (trailGraph && trailGraphFor === stamp) return trailGraph;
+  const ids = new Map(), lat = [], lon = [], adj = [], grid = new Map(), onTrail = [];
+  const node = (la, lo) => {
+    const k = Math.round(la * 1e4) + ',' + Math.round(lo * 1e4); let i = ids.get(k);
+    if (i === undefined) { i = lat.length; ids.set(k, i); lat.push(la); lon.push(lo); adj.push([]); onTrail.push(0); const c = Math.round(la * 400) + ':' + Math.round(lo * 400); const g = grid.get(c); if (g) g.push(i); else grid.set(c, [i]); }
     return i;
   };
-  const link = (a, b) => { if (a === b) return; const d = distMi({ lat: lat[a], lon: lon[a] }, { lat: lat[b], lon: lon[b] }); adj[a].push(b, d); adj[b].push(a, d); };
-  const ends = [];
-  for (const t of trails) { if (t.closed || t.length < 2) continue; let prev = -1; for (const p of t) { const i = node(p); if (prev >= 0) link(prev, i); prev = i; } ends.push(node(t[0]), prev); }
-  const G = { lat, lon, adj, grid, cellOf };
-  for (const e of ends) {                // a trail that stops just short of another one (about 100 ft) is joined to it
-    const near = nearNode(G, { lat: lat[e], lon: lon[e] }, 0.02, e);
-    if (near >= 0 && adj[e].indexOf(near) < 0) link(e, near);
+  const link = (a, b, kind) => { if (a === b) return; const d = distMi({ lat: lat[a], lon: lon[a] }, { lat: lat[b], lon: lon[b] }); adj[a].push(b, d, kind); adj[b].push(a, d, kind); };
+  const ends = [], trailSegs = [], roadCells = new Map();
+  for (const t of trails) { if (t.closed || t.length < 2) continue; let prev = -1; for (const p of t) { const i = node(p[0], p[1]); onTrail[i] = 1; if (prev >= 0 && prev !== i) { link(prev, i, 0); trailSegs.push(prev, i); } prev = i; } ends.push(node(t[0][0], t[0][1]), prev); }
+  for (const r of roads) {
+    let prev = -1;
+    for (const p of r) { const i = node(p[0], p[1]); if (prev >= 0 && prev !== i) { link(prev, i, r.k || 2);
+        const c0 = Math.round(Math.min(lat[prev], lat[i]) * 400), c1 = Math.round(Math.max(lat[prev], lat[i]) * 400), o0 = Math.round(Math.min(lon[prev], lon[i]) * 400), o1 = Math.round(Math.max(lon[prev], lon[i]) * 400);
+        if ((c1 - c0 + 1) * (o1 - o0 + 1) <= 800) for (let c = c0; c <= c1; c++) for (let o = o0; o <= o1; o++) { const key = c + ':' + o, g = roadCells.get(key); if (g) g.push(prev, i, r.k || 2); else roadCells.set(key, [prev, i, r.k || 2]); } }
+      prev = i; }
   }
-  trailGraph = G; trailGraphFor = trails.length; return G;
+  const G = { lat, lon, adj, grid, onTrail };
+  for (const e of ends) { const near = nearNode(G, { lat: lat[e], lon: lon[e] }, 0.02, e); if (near >= 0 && adj[e].indexOf(near) < 0) link(e, near, 0); }      // a trail that stops just short of another is joined to it
+  // where a trail crosses a road, the two are joined at the crossing so a route can turn from one onto the other
+  for (let k = 0; k < trailSegs.length; k += 2) {
+    const a = trailSegs[k], b = trailSegs[k + 1], ay = lat[a], ax = lon[a], by = lat[b], bx = lon[b];
+    const c0 = Math.round(Math.min(ay, by) * 400), c1 = Math.round(Math.max(ay, by) * 400), o0 = Math.round(Math.min(ax, bx) * 400), o1 = Math.round(Math.max(ax, bx) * 400); if ((c1 - c0 + 1) * (o1 - o0 + 1) > 200) continue;
+    for (let c = c0; c <= c1; c++) for (let o = o0; o <= o1; o++) {
+      const g = roadCells.get(c + ':' + o); if (!g) continue;
+      for (let m = 0; m < g.length; m += 3) {
+        const p = g[m], q = g[m + 1]; if (p === a || p === b || q === a || q === b) continue;
+        const py = lat[p], px = lon[p], qy = lat[q], qx = lon[q], d = (bx - ax) * (qy - py) - (by - ay) * (qx - px); if (Math.abs(d) < 1e-14) continue;
+        const u = ((px - ax) * (qy - py) - (py - ay) * (qx - px)) / d, v = ((px - ax) * (by - ay) - (py - ay) * (bx - ax)) / d; if (u < 0 || u > 1 || v < 0 || v > 1) continue;
+        const x = node(ay + u * (by - ay), ax + u * (bx - ax)); onTrail[x] = 1; link(x, a, 0); link(x, b, 0); link(x, p, g[m + 2]); link(x, q, g[m + 2]);
+      }
+    }
+  }
+  trailGraph = G; trailGraphFor = stamp; return G;
 }
-function nearNode(G, pt, maxMi, skip) {
+function nearNode(G, pt, maxMi, skip, trailOnly) {
   const reach = Math.ceil(maxMi / 0.17) + 1, ca = Math.round(pt.lat * 400), co = Math.round(pt.lon * 400); let best = -1, bestD = maxMi;
   for (let a = ca - reach; a <= ca + reach; a++) for (let o = co - reach * 2; o <= co + reach * 2; o++) {
     const g = G.grid.get(a + ':' + o); if (!g) continue;
-    for (const i of g) { if (i === skip || (skip !== undefined && G.adj[skip].indexOf(i) >= 0)) continue; const d = distMi(pt, { lat: G.lat[i], lon: G.lon[i] }); if (d < bestD) { bestD = d; best = i; } }
+    for (const i of g) { if (i === skip || (trailOnly && !G.onTrail[i]) || (skip !== undefined && G.adj[skip].indexOf(i) >= 0)) continue; const d = distMi(pt, { lat: G.lat[i], lon: G.lon[i] }); if (d < bestD) { bestD = d; best = i; } }
   }
   return best;
 }
-function trailRoute(from, to) {          // shortest way along saved trails; null when the trails do not join the two places
-  if (!trails.length) return null;
-  const G = trailNet(), a = nearNode(G, from, 0.75), b = nearNode(G, to, 0.75); if (a < 0 || b < 0) return null;
-  const n = G.lat.length, dist = new Float64Array(n).fill(Infinity), prev = new Int32Array(n).fill(-1), heap = [a], hd = [0]; dist[a] = 0; let seen = 0;
+function trailRoute(from, to) {          // the best way along saved trails and roads, trails first; null when nothing joins the two places
+  if (!trails.length && !roads.length) return null;
+  const G = trailNet(), pick = (pt) => { const t = nearNode(G, pt, 0.3, undefined, true); return t >= 0 ? t : nearNode(G, pt, 0.75); };      // start and end on a trail when one is close
+  const a = pick(from), b = pick(to); if (a < 0 || b < 0) return null;
+  const n = G.lat.length, cost = new Float64Array(n).fill(Infinity), prev = new Int32Array(n).fill(-1), prevKind = new Uint8Array(n), prevLen = new Float32Array(n), heap = [a], hd = [0]; cost[a] = 0; let seen = 0;
   const push = (i, d) => { let k = heap.length; heap.push(i); hd.push(d); while (k > 0) { const p = (k - 1) >> 1; if (hd[p] <= d) break; heap[k] = heap[p]; hd[k] = hd[p]; k = p; } heap[k] = i; hd[k] = d; };
   const pop = () => { const top = heap[0], li = heap.pop(), ld = hd.pop(); const m = heap.length; if (m) { let k = 0; for (;;) { let c = k * 2 + 1; if (c >= m) break; if (c + 1 < m && hd[c + 1] < hd[c]) c++; if (hd[c] >= ld) break; heap[k] = heap[c]; hd[k] = hd[c]; k = c; } heap[k] = li; hd[k] = ld; } return top; };
   while (heap.length) {
-    const d0 = hd[0], u = pop(); if (d0 > dist[u]) continue; if (u === b) break; if (++seen > 600000) return null;
-    const e = G.adj[u]; for (let k = 0; k < e.length; k += 2) { const v = e[k], nd = d0 + e[k + 1]; if (nd < dist[v]) { dist[v] = nd; prev[v] = u; push(v, nd); } }
+    const d0 = hd[0], u = pop(); if (d0 > cost[u]) continue; if (u === b) break; if (++seen > 900000) return null;
+    const e = G.adj[u]; for (let k = 0; k < e.length; k += 3) { const v = e[k], nd = d0 + e[k + 1] * ROAD_COST[e[k + 2]]; if (nd < cost[v]) { cost[v] = nd; prev[v] = u; prevKind[v] = e[k + 2]; prevLen[v] = e[k + 1]; push(v, nd); } }
   }
-  if (dist[b] === Infinity) return null;
-  const pts = []; for (let i = b; i >= 0; i = prev[i]) { pts.push([G.lat[i], G.lon[i]]); if (i === a) break; }      // listed from the far end back to the start
-  return { pts, miles: dist[b], lead: distMi(from, { lat: G.lat[a], lon: G.lon[a] }), tail: distMi({ lat: G.lat[b], lon: G.lon[b] }, to) };
+  if (cost[b] === Infinity) return null;
+  const pts = [], by = [0, 0, 0];        // listed from the far end back to the start; each point carries the kind of ground toward the start
+  for (let i = b; i >= 0; i = prev[i]) { const kind = i === a ? 0 : prevKind[i]; pts.push([G.lat[i], G.lon[i], kind]); if (i === a) break; by[kind] += prevLen[i]; }
+  return { pts, miles: by[0] + by[1] + by[2], by, lead: distMi(from, { lat: G.lat[a], lon: G.lon[a] }), tail: distMi({ lat: G.lat[b], lon: G.lon[b] }, to) };
 }
+function roadWords(by) {                 // "5.1 mi on trails, 0.8 mi on unpaved roads, 0.3 mi on paved roads"
+  const bits = []; if (by[0] > 0.05) bits.push(fmtDist(by[0]) + ' on trails'); if (by[1] > 0.05) bits.push(fmtDist(by[1]) + ' on unpaved or woods roads'); if (by[2] > 0.05) bits.push(fmtDist(by[2]) + ' on roads that are probably paved');
+  return bits.join(', ');
+}
+// ----- getting and keeping the roads
+function roadsFromOverpass(data) {
+  const out = [], soft = /^(unpaved|gravel|fine_gravel|compacted|dirt|ground|earth|sand|grass|snow|ice|mud|pebblestone)$/;
+  for (const el of (data.elements || [])) {
+    if (el.type !== 'way' || !el.geometry || el.geometry.length < 2) continue; const t = el.tags || {};
+    if (t.access === 'private' || t.access === 'no') continue;
+    const r = el.geometry.map((p) => [p.lat, p.lon]); r.k = t.highway === 'track' || soft.test(t.surface || '') ? 1 : 2; out.push(r);
+  }
+  return out;
+}
+function addRoads(list) { let added = 0; for (const r of list) { const k = trailKey(r); if (roadKeys.has(k)) continue; roadKeys.add(k); roads.push(r); added++; } return added; }
+async function saveRoads() {
+  try { const store = await dataStore; if (!store) return false;
+    await store.put('/__roads/all.json', new Response(JSON.stringify({ v: 1, r: roads.map((r) => { const p = new Array(r.length * 2); for (let i = 0; i < r.length; i++) { p[i * 2] = Math.round(r[i][0] * 1e5); p[i * 2 + 1] = Math.round(r[i][1] * 1e5); } return { k: r.k, p }; }) }))); return true;
+  } catch (e) { return false; }
+}
+(async function loadRoads() {
+  try { const store = await dataStore; if (!store) return; const res = await store.match('/__roads/all.json'); if (!res) return; const body = JSON.parse(await res.text());
+    addRoads((body.r || []).map((o) => { const r = new Array(o.p.length / 2); for (let i = 0; i < r.length; i++) r[i] = [o.p[i * 2] / 1e5, o.p[i * 2 + 1] / 1e5]; r.k = o.k === 1 ? 1 : 2; return r; })); refreshChrome();
+  } catch (e) {}
+})();
+let roadFinding = false;
+async function findRoads(box, quiet) {   // returns words describing what happened, to add to the trail message
+  if (roadFinding || !navigator.onLine) return '';
+  const sqMi = (box.n - box.s) * 69 * (box.e - box.w) * 69 * Math.cos((box.n + box.s) / 2 * RAD);
+  if (sqMi > 2000) { const w = 'Roads were not added: the square is too big. Zoom in to about 40 miles across and choose the area again to add them.'; if (!quiet) setStatus(w, 'bad'); return w; }
+  roadFinding = true;
+  const rows = Math.max(1, Math.ceil((box.n - box.s) / 0.11)), cols = Math.max(1, Math.ceil((box.e - box.w) / 0.15)), total = rows * cols; let done = 0, failed = 0, fresh = 0;
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {         // a big square is fetched in pieces, so one slow answer does not lose the lot
+    const s0 = box.s + (box.n - box.s) * r / rows, n0 = box.s + (box.n - box.s) * (r + 1) / rows, w0 = box.w + (box.e - box.w) * c / cols, e0 = box.w + (box.e - box.w) * (c + 1) / cols;
+    setStatus('Getting the roads for this area: part ' + (done + 1) + ' of ' + total + '...', '');
+    const q = '[out:json][timeout:25];way["highway"~"^(primary|secondary|tertiary|unclassified|residential|track)$"](' + [s0, w0, n0, e0].map((v) => v.toFixed(5)).join(',') + ');out tags geom;';
+    try { fresh += addRoads(roadsFromOverpass(await overpass(q, 18))); } catch (e) { failed++; }
+    done++;
+  }
+  roadFinding = false;
+  if (failed === total) { const w = 'The roads could not be loaded just now (the map server was busy). Routes will use trails only until you choose the area again.'; if (!quiet) setStatus(w, 'bad'); return w; }
+  const kept = await saveRoads(); refreshChrome();
+  const w = (fresh ? 'Added ' + fresh.toLocaleString() + ' road pieces' : 'The roads here were already saved') + (failed ? ', but ' + failed + ' of ' + total + ' parts did not load: choose the area again to fill them in' : '') + (kept ? '' : ', and they could not be saved on this screen') + '. Routes can now use roads where no trail goes, and will say how much is road.';
+  if (!quiet) setStatus(w, kept && !failed ? 'ok' : 'bad'); return w;
+}
+async function findTrailsAndRoads(box, where) { await findTrails(box, where); const said = document.getElementById('status').textContent, w = await findRoads(box, true); if (w) setStatus(said + ' ' + w, 'ok'); }
 function guideEnd() {                    // where the guidance is headed, wherever that is right now
   if (!guide) return null;
   if (guide.kind === 'rider' || guide.kind === 'lead') { const r = riders.get(guide.num); return r && r.lat !== null ? r : null; }
@@ -4188,12 +4271,17 @@ function planRoute(tell) {
   if (!here || !end) { guide.route = null; return; }
   const r = trailRoute(here, end), who = guideName();
   if (r && r.miles > 0.05) {
-    const path = [[end.lat, end.lon]].concat(r.pts), off = r.lead + r.tail;
-    guide.route = { path, end: { lat: end.lat, lon: end.lon }, off, trail: r.miles };
-    if (tell) { const words = 'Route to ' + who + ': ' + fmtDist(r.miles) + ' on trails' + (off > 0.15 ? ', plus about ' + fmtDist(off) + ' that is not on a saved trail and may be road or open ground.' : '.'); setStatus(words, off > 0.15 ? '' : 'ok'); if (DEF.speak !== false) speak(off > 0.15 ? 'Route to ' + who + ' follows trails, but part of it is off trail and may be road.' : 'Route to ' + who + ' follows trails.'); }
+    const path = [[end.lat, end.lon, 0]].concat(r.pts), off = r.lead + r.tail;
+    guide.route = { path, end: { lat: end.lat, lon: end.lon }, off, by: r.by };
+    if (tell) {
+      const paved = r.by[2] > 0.05, anyRoad = paved || r.by[1] > 0.05;
+      const words = 'Route to ' + who + ', ' + fmtDist(r.miles) + ': ' + roadWords(r.by) + '.' + (off > 0.15 ? ' About ' + fmtDist(off) + ' at the start or end is on no saved trail or road.' : '') + (paved ? ' Sleds are not allowed on most plowed public roads: check before you ride that part.' : '');
+      setStatus(words, paved || off > 0.15 ? 'bad' : 'ok');
+      if (DEF.speak !== false) speak('Route to ' + who + '. ' + (paved ? 'Part of it is on paved roads.' : (anyRoad ? 'It uses trails and unpaved roads.' : 'It follows trails.')));
+    }
   } else {
     guide.route = null;
-    if (tell) { const words = (trails.length ? 'No saved trail joins you to ' + who : 'No trails are saved on this screen') + ', so this is a straight line. It may cross paved roads, water or closed land. Save trails for this area under Menu, Setup, Map, Trails.'; setStatus(words, 'bad'); if (DEF.speak !== false) speak('No trail route to ' + who + '. Showing a straight line that may cross roads.'); }
+    if (tell) { const words = (trails.length || roads.length ? 'No saved trail or road joins you to ' + who : 'No trails or roads are saved on this screen') + ', so this is a straight line. It may cross paved roads, water or closed land. Save trails and roads for this area under Menu, Setup, Map, Trails.'; setStatus(words, 'bad'); if (DEF.speak !== false) speak('No route to ' + who + '. Showing a straight line.'); }
   }
 }
 function routeProgress() {               // where I am along the planned route: what is left, and a point a little ahead to aim at
@@ -4201,7 +4289,7 @@ function routeProgress() {               // where I am along the planned route: 
   for (let i = p.length - 1; i >= 0; i--) { const d = distMi(here, { lat: p[i][0], lon: p[i][1] }); if (d < bestD) { bestD = d; best = i; } }
   let left = bestD; for (let i = best; i > 0; i--) left += distMi({ lat: p[i][0], lon: p[i][1] }, { lat: p[i - 1][0], lon: p[i - 1][1] });
   let aim = best, run = 0; while (aim > 0 && run < 0.1) { run += distMi({ lat: p[aim][0], lon: p[aim][1] }, { lat: p[aim - 1][0], lon: p[aim - 1][1] }); aim--; }
-  return { off: bestD, left, aim: { lat: p[aim][0], lon: p[aim][1] }, path: p.slice(0, best + 1) };
+  return { off: bestD, left, aim: { lat: p[aim][0], lon: p[aim][1] }, path: p.slice(0, best + 1) };      // each point keeps its kind of ground
 }
 function leadPath() {                    // follow the leader: their own breadcrumb trail, from the nearest point of it to where they are now
   const pts = crumbs.get('' + guide.num) || [], here = me(), r = riders.get(guide.num); if (pts.length < 2 || !here || !r || r.lat === null) return null;
@@ -4254,7 +4342,7 @@ function routeLine() { const out = []; if (!routing) return out; routing.legs.fo
 function routePaint() {
   const line = routeLine(), mi = line.length > 1 ? crumbMiles(line) : 0, n = routing.pts.length;
   document.getElementById('routetitle').textContent = n < 2 ? 'Plan a route' : 'Route: ' + fmtDist(mi);
-  document.getElementById('routehint').textContent = n === 0 ? 'Tap the map where the route starts.' : (n === 1 ? 'Now tap the next point. Each leg follows saved trails where it can.' : (routing.offLegs ? routing.offLegs + ' leg' + (routing.offLegs === 1 ? ' is a' : 's are') + ' straight line' + (routing.offLegs === 1 ? '' : 's') + ': no saved trail joins those points, so it may be road or open ground.' : 'All on saved trails. Keep tapping to add more, or save it.'));
+  document.getElementById('routehint').textContent = n === 0 ? 'Tap the map where the route starts.' : (n === 1 ? 'Now tap the next point. Each leg follows saved trails where it can.' : (routing.offLegs ? routing.offLegs + ' leg' + (routing.offLegs === 1 ? ' is a' : 's are') + ' straight line' + (routing.offLegs === 1 ? '' : 's') + ': no saved trail joins those points, so it may be road or open ground.' : ((routing.paved || 0) > 0.05 ? 'About ' + fmtDist(routing.paved) + ' of this is on roads that are probably paved. Sleds are not allowed on most plowed roads.' : 'On saved trails and woods roads. Keep tapping to add more, or save it.')));
   document.getElementById('routesave').hidden = document.getElementById('routesend').hidden = n < 2; document.getElementById('routeundo').hidden = n < 1;
   schedule();
 }
@@ -4268,6 +4356,8 @@ function routeTap(px, py) {
   const ll = latLonAt(px, py), pt = { lat: ll.lat, lon: ll.lon }, prev = routing.pts[routing.pts.length - 1];
   if (prev) {
     const r = trailRoute(prev, pt);
+    if (r && r.miles > 0.03 && r.lead < 0.3 && r.tail < 0.3) { routing.paved = (routing.paved || 0) + r.by[2]; routing.legPaved = (routing.legPaved || []); routing.legPaved.push(r.by[2]); }
+    else { routing.legPaved = (routing.legPaved || []); routing.legPaved.push(0); }
     if (r && r.miles > 0.03 && r.lead < 0.3 && r.tail < 0.3) routing.legs.push([[prev.lat, prev.lon]].concat(r.pts.slice().reverse(), [[pt.lat, pt.lon]]).map((p) => Object.assign(p, { on: 1 })));
     else { routing.legs.push([[prev.lat, prev.lon], [pt.lat, pt.lon]]); routing.offLegs++; }
   }
@@ -4280,7 +4370,7 @@ function drawRouting(toScreen) {
   ctx.setLineDash([]);
   routing.pts.forEach((p, i) => { const s = toScreen(p.lat, p.lon); ctx.beginPath(); ctx.arc(s.x, s.y, 13, 0, Math.PI * 2); ctx.fillStyle = 'rgba(7,10,15,0.9)'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = ACC; ctx.stroke(); ctx.fillStyle = '#FFFFFF'; ctx.font = '700 14px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('' + (i + 1), s.x, s.y + 1); });
 }
-document.getElementById('routeundo').addEventListener('click', () => { if (!routing || !routing.pts.length) return; routing.pts.pop(); const leg = routing.legs.pop(); if (leg && leg.length === 2) routing.offLegs--; routePaint(); });
+document.getElementById('routeundo').addEventListener('click', () => { if (!routing || !routing.pts.length) return; routing.pts.pop(); const leg = routing.legs.pop(); if (leg && leg.length === 2) routing.offLegs--; if (leg && routing.legPaved) routing.paved = Math.max(0, (routing.paved || 0) - (routing.legPaved.pop() || 0)); routePaint(); });
 document.getElementById('routecancel').addEventListener('click', endRouting);
 function saveRoute(send) {
   const line = routeLine(); if (line.length < 2) return;
