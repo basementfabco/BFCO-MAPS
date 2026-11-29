@@ -1074,7 +1074,7 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '12.0';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '12.1';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 28, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -1792,7 +1792,7 @@ function glMake() {
     if (GL.pushing || !GL.on) return;
     const c = map.getCenter(); view.lat = c.lat; view.lon = c.lng; view.z = map.getZoom() + 1; mapRot = map.getBearing() * RAD; if (!follow) rotTarget = mapRot;
     GL.last = { lat: view.lat, lon: view.lon, z: view.z, rot: mapRot, pitch: map.getPitch() };
-    moved(); schedule();
+    moved(); renderMap();           // draw the app's own layer in this same frame, so pins and places never trail a step behind the map
   };
   map.on('move', take);
   const byHand = (e) => { if (e && e.originalEvent) { wantMe = false; setFollow(false); armRecenter(); } };
@@ -3330,13 +3330,14 @@ function buildPlaceKinds() {
 let placeHits = [];                     // what was drawn last, so a tap finds exactly what is on screen
 function drawPlaces(toScreen, w, h, withNames) {
   placeHits = [];
-  const taken = new Set(), cell = (x, y, s) => Math.floor(x / s) + ':' + Math.floor(y / s);
+  // Which ones are shown when they crowd is decided on a grid fixed to the ground, not to the screen: sliding the map never makes one blink off and its neighbour on.
+  const taken = new Set(), gz = Math.round(view.z), ground = (o, sx, sy) => { const q = project(o.lat, o.lon, gz); return Math.floor(q.x / sx) + ':' + Math.floor(q.y / sy); };
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
   if (withNames && view.z >= 8) {       // town, lake and peak names: always upright, whichever way the map is turned
     for (const o of placeNames) {
       if (o.r === 2 && view.z < 10) continue; if (o.r >= 3 && view.z < 12) continue;
       const p = toScreen(o.lat, o.lon); if (p.x < -80 || p.y < -20 || p.x > w + 80 || p.y > h + 20) continue;
-      const key = cell(p.x, p.y, 110), key2 = Math.floor(p.x / 110) + ':' + Math.floor(p.y / 34); if (taken.has('n' + key2)) continue; taken.add('n' + key2);
+      const key2 = ground(o, 110, 34); if (taken.has('n' + key2)) continue; taken.add('n' + key2);
       ctx.font = (o.r === 1 ? '700 19px' : (o.r === 2 ? '700 16px' : (o.r >= 4 ? 'italic 600 14px' : '600 14px'))) + ' system-ui, sans-serif';
       ctx.strokeStyle = 'rgba(7,10,15,0.9)'; ctx.lineWidth = 4; ctx.strokeText(o.n, p.x, p.y);
       ctx.fillStyle = o.r === 5 ? '#BFE3FF' : '#FFFFFF'; ctx.fillText(o.n, p.x, p.y);
@@ -3347,7 +3348,7 @@ function drawPlaces(toScreen, w, h, withNames) {
   for (const o of places) {
     if (!placesOn[o.k]) continue;
     const p = toScreen(o.lat, o.lon); if (p.x < -30 || p.y < -30 || p.x > w + 30 || p.y > h + 30) continue;
-    const key = cell(p.x, p.y, named ? 64 : 40); if (taken.has(key)) continue; taken.add(key);
+    const key = ground(o, named ? 64 : 40, named ? 64 : 40); if (taken.has(key)) continue; taken.add(key);
     ctx.fillStyle = 'rgba(7,10,15,0.9)'; ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1.5;
     ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(p.x - 16, p.y - 16, 32, 32, 8); else ctx.rect(p.x - 16, p.y - 16, 32, 32); ctx.fill(); ctx.stroke();
     ctx.font = '18px system-ui, sans-serif'; ctx.fillStyle = '#FFFFFF'; ctx.fillText(emoji(KIND_BY[o.k].icon), p.x, p.y + 1);
