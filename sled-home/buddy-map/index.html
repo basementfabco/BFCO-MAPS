@@ -418,6 +418,21 @@
   /* ---- messages: big targets for gloves ---- */
   #msg { position: relative; }
   #msgbadge { position: absolute; right: 7px; top: 7px; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 11px; background: var(--blaze); color: #111; font-size: 13px; font-weight: 800; line-height: 22px; text-align: center; }
+  #vehask { position: absolute; inset: 0; z-index: 32; background: rgba(0,0,0,0.7); display: flex; align-items: center; justify-content: center; padding: 14px; }
+  #vehask[hidden] { display: none; }
+  #vacard { width: min(760px, 100%); max-height: 100%; overflow-y: auto; padding: 20px 22px; border-radius: 16px; background: var(--solid); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px; }
+  #vapick { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  #vapick button { min-height: 112px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; border-radius: 14px; background: var(--ink); border: 1px solid var(--line); color: var(--snow); font: 700 17px system-ui, sans-serif; cursor: pointer; }
+  #vapick button.on { border-color: var(--blaze); box-shadow: inset 0 0 0 3px var(--blaze); }
+  #vapick button small { font-size: 13px; font-weight: 600; color: var(--blaze); }
+  .vafoot { justify-content: space-between; align-items: center; } #vanever { display: flex; align-items: center; gap: 10px; font-size: 16px; min-height: 44px; cursor: pointer; } #vanever input { width: 26px; height: 26px; } #vatimer { font-size: 14px; color: var(--dim); }
+  @media (max-width: 700px) { #vapick { grid-template-columns: repeat(2, 1fr); } #vapick button { min-height: 96px; } }
+  html[data-skin] #vacard { border-radius: var(--rad-lg); }
+  #areawarn { position: absolute; left: 50%; top: 84px; transform: translateX(-50%); z-index: 30; width: min(640px, calc(100% - 120px)); padding: 16px 18px; border-radius: 14px; background: #101214; border: 2px solid #FFB020; box-shadow: 0 12px 34px rgba(0,0,0,0.5); display: flex; flex-direction: column; gap: 10px; }
+  #areawarn[hidden] { display: none; } #awtitle { font-size: 20px; font-weight: 800; } #awtext { font-size: 16px; line-height: 1.4; color: var(--frost); }
+  #areawarn .row { gap: 10px; } #areawarn .btn { min-height: 56px; } #areawarn .btn.go { flex: 2; } #areawarn .btn:not(.go) { flex: 1; }
+  @media (max-width: 700px) { #areawarn { top: 70px; width: calc(100% - 16px); padding: 12px 14px; } #awtitle { font-size: 18px; } #awtext { font-size: 15px; } }
+  html[data-skin] #areawarn { background: var(--surface); border-radius: var(--rad-lg); }
   #msgbanner { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 31; width: min(720px, calc(100% - 28px)); padding: 16px 20px; border-radius: 14px; background: #101214; border: 2px solid var(--blaze); box-shadow: 0 10px 30px rgba(0,0,0,0.6); cursor: pointer; display: flex; flex-direction: column; gap: 4px; }
   #msgbanner[hidden] { display: none; }
   #msgbfrom { font-size: 16px; color: var(--blaze); font-weight: 700; } #msgbtext { font-family: var(--display); font-size: 30px; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; }
@@ -1184,6 +1199,19 @@ html[data-perf="light"] #setup { background: rgba(4,6,9,0.9) !important; }
       <div class="row"><button id="radiosave" class="btn go">Save to radio</button><button id="radiocancel" class="btn">Cancel</button></div>
     </div>
   </div>
+  <div id="vehask" hidden role="dialog" aria-labelledby="vatitle">
+    <div id="vacard">
+      <div id="vatitle" class="cardbig">What is this screen on today?</div>
+      <div id="vawhy" class="small">Your buddies see it on their map, and routes fit it: trails for sleds, roads for trucks.</div>
+      <div id="vapick"></div>
+      <div class="row vafoot"><label id="vanever"><input type="checkbox" id="vanevercb"> Do not ask again</label><span id="vatimer"></span></div>
+    </div>
+  </div>
+  <div id="areawarn" hidden role="alertdialog" aria-labelledby="awtitle">
+    <div id="awtitle">This area is not saved on this screen</div>
+    <div id="awtext"></div>
+    <div class="row"><button id="awgo" class="btn go"></button><button id="awlater" class="btn">Not now</button></div>
+  </div>
   <div id="msgbanner" hidden><b id="msgbfrom"></b><span id="msgbtext"></span></div>
   <div id="msgbox" hidden>
     <div id="msgcard">
@@ -1364,7 +1392,7 @@ html[data-perf="light"] #setup { background: rgba(4,6,9,0.9) !important; }
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '13.8';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '14.0';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 28, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -2285,7 +2313,7 @@ function glLines() {
     if (rkey) {
       const all = [[here.lon, here.lat]]; if (t.path) for (let i = t.path.length - 1; i >= 0; i--) all.push([t.path[i][1], t.path[i][0]]); else all.push([t.lon, t.lat]);
       feats.push({ type: 'Feature', properties: { part: 'all', col: ACC }, geometry: { type: 'LineString', coordinates: all } });
-      if (t.path) for (const [kind, part] of [[1, 'dirt'], [2, 'paved']]) {
+      if (t.path && !(guide.prefs || navPrefs()).road) for (const [kind, part] of [[1, 'dirt'], [2, 'paved']]) {
         let run = null; const flush = () => { if (run && run.length > 1) feats.push({ type: 'Feature', properties: { part }, geometry: { type: 'LineString', coordinates: run } }); run = null; };
         for (let i = t.path.length - 1; i > 0; i--) { if (t.path[i - 1][2] === kind) { if (!run) run = [[t.path[i][1], t.path[i][0]]]; run.push([t.path[i - 1][1], t.path[i - 1][0]]); } else flush(); }
         flush();
@@ -2696,6 +2724,7 @@ function dataChanged() {
   noteHeading(); rideNote(); guidePaint();
   const here = me();
   if (here) addCrumb('me', here.lat, here.lon);
+  if (here && !areaChecked && welcomed) { areaChecked = true; setTimeout(areaCheck, 2500); }      // once per opening, a moment after the first position
   if (wantMe && here && !demoMode) {     // first fix since opening: go there, zoom in, and keep following
     wantMe = false;
     view.lat = here.lat; view.lon = here.lon; view.z = clampZ(14);
@@ -2981,6 +3010,7 @@ const DEFAULT_ROWS = [
   { g: 'riders', key: 'lostAlert',  name: 'Warn me when a rider drops off the map', detail: 'A pop-up and a spoken warning in your headset when a rider has not been heard from for the time below.', start: true, opts: () => YESNO },
   { g: 'riders', key: 'farAlert',   name: 'Warn me when a rider is far away', detail: 'A pop-up and spoken warning when someone in your group gets this far from you.', start: 2, opts: () => [[2, 'Over 2 miles'], [5, 'Over 5 miles'], [1, 'Over 1 mile'], [0, 'Never']] },
   { g: 'msgs', key: 'speak',      name: 'Read messages and warnings out loud', detail: 'Spoken through the headset or speaker this screen plays music through.', start: true, opts: () => YESNO },
+  { g: 'map', key: 'askVehicle', name: 'Ask which vehicle when the map opens', detail: () => 'Now: ' + ((() => { try { return VEH_BY[DEF.vehicle].name; } catch (e) { return ''; } })() || 'not set') + '. Routes fit it: trails for sleds, side-by-sides and ATVs; roads for trucks and SUVs.', start: true, opts: () => YESNO },
   { g: 'map', key: 'showSpeed',  name: 'Show my speed on the map', detail: 'A small speed readout while you are moving.', start: true, opts: () => YESNO },
   { g: 'riders', key: 'stale',      name: 'Fade a rider after',            detail: 'How long with no word before a rider is greyed out.', start: 10,  opts: () => [[5, '5 minutes'], [10, '10 minutes'], [20, '20 minutes'], [30, '30 minutes']] },
   { g: 'home', key: 'musicApp',   name: 'Music app to start',            detail: 'Opened by the play button when nothing is playing yet.', start: 'last', opts: () => [['last', 'Whatever played last'], ['spotify', 'Spotify'], ['ytmusic', 'YouTube Music']] },
@@ -3205,9 +3235,10 @@ function paintRoutes(body) {          // the ways to get there, side by side, wi
     b.appendChild(top);
     const l2 = document.createElement('div'); l2.className = 'rtline'; l2.textContent = fmtDist(r.miles) + ' \u00b7 arrive ' + fmtClock(r.mins); b.appendChild(l2);
     if (r.via.length) { const l3 = document.createElement('div'); l3.className = 'rtvia'; l3.textContent = 'via ' + r.via.join(' and '); b.appendChild(l3); }
-    const bits = []; if (r.by[0] > 0.05) bits.push(fmtDist(r.by[0]) + ' trail'); if (r.by[1] > 0.05) bits.push(fmtDist(r.by[1]) + ' woods road');
+    const bits = []; if (r.by[0] > 0.05 && !rp.prefs.road) bits.push(fmtDist(r.by[0]) + ' trail'); if (r.by[1] > 0.05) bits.push(fmtDist(r.by[1]) + ' woods road'); if (r.by[2] > 0.05 && rp.prefs.road) bits.push(fmtDist(r.by[2]) + ' paved road');
     const l4 = document.createElement('div'); l4.className = 'rtground'; l4.textContent = bits.join(' \u00b7 '); b.appendChild(l4);
-    if (r.by[2] > 0.05) { const wn = document.createElement('div'); wn.className = 'rtwarn'; wn.textContent = fmtDist(r.by[2]) + ' on plowed road'; b.appendChild(wn); }
+    if (r.by[2] > 0.05 && !rp.prefs.road) { const wn = document.createElement('div'); wn.className = 'rtwarn'; wn.textContent = fmtDist(r.by[2]) + ' on plowed road'; b.appendChild(wn); }
+    if (r.by[0] > 0.05 && rp.prefs.road) { const wn = document.createElement('div'); wn.className = 'rtwarn'; wn.textContent = fmtDist(r.by[0]) + ' on snowmobile trail: not for trucks'; b.appendChild(wn); }
     if (r.off > 0.15) { const wn = document.createElement('div'); wn.className = 'rtwarn soft'; wn.textContent = fmtDist(r.off) + ' at the ends is off any saved trail'; b.appendChild(wn); }
     b.addEventListener('click', () => { if (rp.sel === i) return; rp.sel = i; paintGlass(); schedule(); });
     list.appendChild(b);
@@ -3219,8 +3250,9 @@ function paintRoutes(body) {          // the ways to get there, side by side, wi
   title('Route by');
   const by = wrap('gflow'), p = navPrefs();
   chip(by, 'Fastest', p.mode === 'fastest', () => setDef('navMode', 'fastest'), 'Least time');
-  chip(by, 'Most trail', p.mode === 'trails', () => setDef('navMode', 'trails'), 'Stay on trails');
+  if (!p.road) chip(by, 'Most trail', p.mode === 'trails', () => setDef('navMode', 'trails'), 'Stay on trails');
   chip(by, 'Shortest', p.mode === 'shortest', () => setDef('navMode', 'shortest'), 'Fewest miles');
+  if (p.road) { const n = document.createElement('div'); n.className = 'small rtnote'; n.textContent = 'This screen is on a ' + VEH_BY[DEF.vehicle].name.toLowerCase() + ', so routes use roads and stay off snowmobile trails. Change the vehicle under Setup, Map.'; body.appendChild(n); return; }
   title('Avoid');
   const av = wrap('gflow');
   chip(av, 'Plowed roads', p.avoidPlowed || p.trailsOnly, () => setDef('navAvoidPlowed', !p.avoidPlowed), 'Only if there is no other way');
@@ -4510,11 +4542,51 @@ async function saveArea(box) {          // one square, chosen once: its map pict
   await findPlaces(box, false); out.push(['Places', !bad(), said()]);
   const rw = await findRoads(box, true); out.push(['Roads', !!rw && !/not added|could not|did not load/.test(rw), rw || 'not loaded']);
   setDef('area', { n: box.n, s: box.s, e: box.e, w: box.w });
+  { const keep = (DEF.areas || []).filter((a) => !(a.n <= box.n && a.s >= box.s && a.e <= box.e && a.w >= box.w)); keep.push({ n: box.n, s: box.s, e: box.e, w: box.w, t: Date.now() }); setDef('areas', keep.slice(-25)); }      // every square saved, so the app can tell when you ride out of them
   const missed = out.filter((o) => !o[1]);
   setStatus(missed.length ? 'Saved: ' + (out.filter((o) => o[1]).map((o) => o[0].toLowerCase()).join(', ') || 'nothing') + '. Not saved: ' + missed.map((o) => o[0].toLowerCase() + ' (' + String(o[2]).replace(/\.$/, '') + ')').join('; ') + '. Tap "Download my riding area again" in Setup to fill in what is missing.'
     : 'Riding area saved for no signal: maps, trails, roads and places. Now on this screen: ' + trails.length.toLocaleString() + ' trail pieces, ' + roads.length.toLocaleString() + ' road pieces, ' + places.length.toLocaleString() + ' places.' + (noTrails ? ' No snowmobile trails are mapped inside this square.' : ''), missed.length ? 'bad' : 'ok');
   showArea(box, false); areaAgainPaint(); awakeApply();
 }
+// ---------- Riding where nothing is saved: say so when the app opens, with one button to save it ----------
+const AREA_HALF = { lat: 0.15, lon: 0.21 };      // a square about 20 miles across, centred on you
+function inBox(p, b, pad) { pad = pad || 0; return b && p.lat <= b.n - pad && p.lat >= b.s + pad && p.lon <= b.e - pad && p.lon >= b.w - pad; }
+async function areaCovered(here) {      // true when the map, trails and roads around this spot are saved on this screen
+  const pad = 0.02;                     // about a mile in from the edge
+  const boxes = (DEF.areas || []).concat(DEF.area ? [DEF.area] : []);
+  if (boxes.some((b) => inBox(here, b, pad))) return true;
+  try { if (localStorage.getItem('buddy-preload-' + PRELOAD.name) && inBox(here, { n: PRELOAD.north, s: PRELOAD.south, e: PRELOAD.east, w: PRELOAD.west }, pad)) return true; } catch (e) {}
+  // saved before the app kept a list of squares: look for the saved map pictures themselves, close in and further out
+  try { const store = await tileStore; if (!store) return false; const lyr = partsOf(layer)[0], top = MAP_BY_ID[lyr].maxZ; let found = 0;
+    for (const z of [Math.min(top, 10), Math.min(top, 14)]) { const q = project(here.lat, here.lon, z); if (await store.match(tileUrl(lyr, z, Math.floor(q.x / 256), Math.floor(q.y / 256)))) found++; }
+    return found === 2;
+  } catch (e) { return false; }
+}
+var areaChecked = false, areaAsk = null;      // var: a position can arrive while the page is still starting
+async function areaCheck() {
+  const here = me(); if (!here || demoMode || watchOnly || !welcomed) return;
+  if (!document.getElementById('vehask').hidden) { setTimeout(areaCheck, 2500); return; }      // one question at a time
+  if (await areaCovered(here)) { document.getElementById('areawarn').hidden = true; return; }
+  try { const d = JSON.parse(localStorage.getItem('buddy-area-later') || 'null'); if (d && Date.now() - d.t < 7 * 864e5 && distMi(here, d) < 10) return; } catch (e) {}      // "Not now" here within the last week
+  areaAsk = { n: here.lat + AREA_HALF.lat, s: here.lat - AREA_HALF.lat, e: here.lon + AREA_HALF.lon, w: here.lon - AREA_HALF.lon };
+  const stateTrails = DEF.stateDone && STATE_BOX[DEF.stateDone] && inBox(here, STATE_BOX[DEF.stateDone]);
+  document.getElementById('awtext').textContent = (stateTrails ? 'The trails here are saved, but the map, roads and places are not. ' : 'The map, trails, roads and places around you are not saved. ')
+    + 'Where there is no cell signal you would have no map and no route choices here. ' + (navigator.onLine ? 'Save a square about 20 miles across around you now. It takes a few minutes; Wi-Fi is best.' : 'You have no signal right now: this will ask again when you do.');
+  const go = document.getElementById('awgo'); go.textContent = navigator.onLine ? 'Save this area now' : 'No signal yet'; go.disabled = !navigator.onLine;
+  document.getElementById('areawarn').hidden = false;
+}
+document.getElementById('awgo').addEventListener('click', async () => {
+  const box = areaAsk; document.getElementById('areawarn').hidden = true; if (!box || !navigator.onLine) return;
+  const here = me(); setFollow(false); view.lat = (box.n + box.s) / 2; view.lon = (box.e + box.w) / 2; view.z = 12; schedule();      // the square at a size whose map pictures fit the save
+  await saveArea(box);
+  if (here) { setFollow(true); }
+});
+document.getElementById('awlater').addEventListener('click', () => {
+  const here = me(); document.getElementById('areawarn').hidden = true;
+  try { if (here) localStorage.setItem('buddy-area-later', JSON.stringify({ lat: here.lat, lon: here.lon, t: Date.now() })); } catch (e) {}
+  setStatus('You can save it any time: Menu, Save my riding area for no signal.', '');
+});
+window.addEventListener('online', () => { if (!document.getElementById('areawarn').hidden || (areaChecked && areaAsk)) areaCheck(); });
 function areaAgainPaint() { document.querySelectorAll('.areaagain').forEach((b) => { b.hidden = !(DEF.area && typeof DEF.area.n === 'number'); }); }
 function areaAgain() { const a = DEF.area; if (!a) return; closeSetup(); view.lat = (a.n + a.s) / 2; view.lon = (a.e + a.w) / 2; setFollow(false); schedule(); saveArea(a); }
 document.getElementById('areacancel').addEventListener('click', () => { const back = picking && AREA_KINDS[picking].back; endPick(); if (back) openSetup(back); });
@@ -5389,8 +5461,8 @@ function startGuide(g, chosen) {
   else if (chosen) {
     const end = guideEnd(), r = chosen.route; guide.planned = Date.now();
     guide.route = { path: [[end.lat, end.lon, 0]].concat(r.pts), end: { lat: end.lat, lon: end.lon }, off: r.off, by: r.by };
-    const words = 'Going to ' + guideName() + ': ' + fmtMins(r.mins) + ', ' + fmtDist(r.miles) + (r.by[2] > 0.05 ? '. Part of it is on plowed road: sleds are not allowed on most of them, so check before you ride it.' : '.');
-    setStatus(words, r.by[2] > 0.05 ? 'bad' : 'ok');
+    const sled = !chosen.prefs.road, words = 'Going to ' + guideName() + ': ' + fmtMins(r.mins) + ', ' + fmtDist(r.miles) + (sled && r.by[2] > 0.05 ? '. Part of it is on plowed road: sleds are not allowed on most of them, so check before you ride it.' : '.');
+    setStatus(words, sled && r.by[2] > 0.05 ? 'bad' : 'ok');
     if (DEF.speak !== false) speak('Starting route to ' + guideName() + '. ' + fmtMins(r.mins).replace('min', 'minutes').replace('hr', 'hours') + '.');
   }
   else planRoute(true);
@@ -5511,7 +5583,7 @@ function drawGuide(toScreen) {
   ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.setLineDash([]);
   ctx.strokeStyle = 'rgba(7,10,15,0.75)'; ctx.lineWidth = 10; ctx.stroke(line);
   ctx.strokeStyle = ACC; ctx.lineWidth = 5; ctx.stroke(line);
-  if (t.path) for (const kind of [1, 2]) {            // stretches on roads: pale for unpaved, red and dashed for paved
+  if (t.path && !(guide.prefs || navPrefs()).road) for (const kind of [1, 2]) {            // stretches on roads (on a sled): pale for unpaved, red and dashed for paved
     const road = new Path2D(); let any = false;
     for (let i = t.path.length - 1; i > 0; i--) if (t.path[i - 1][2] === kind) { const p0 = toScreen(t.path[i][0], t.path[i][1]), p1 = toScreen(t.path[i - 1][0], t.path[i - 1][1]); road.moveTo(p0.x, p0.y); road.lineTo(p1.x, p1.y); any = true; }
     if (any) { ctx.strokeStyle = kind === 2 ? '#FF4D4D' : '#FFE08A'; ctx.lineWidth = 5; ctx.setLineDash(kind === 2 ? [4, 9] : []); ctx.stroke(road); ctx.setLineDash([]); }
@@ -5650,10 +5722,12 @@ function trailRoute(from, to, w, pen) {  // the best way along saved trails and 
 // Like the big map apps: Fastest, Shortest or Most trail, with "avoid plowed roads" and "trails only", and two or three
 // different ways shown side by side with their time, distance and arrival time before you start.
 const PEN_ALT = 2.2;
-function navPrefs() { return { mode: DEF.navMode || 'fastest', avoidPlowed: DEF.navAvoidPlowed !== false, trailsOnly: !!DEF.navTrailsOnly, speed: +DEF.navSpeed || 35 }; }
-function navSpeeds(p) { return [p.speed, Math.round(p.speed * 0.8), 20]; }      // mph on [trail, unpaved road, plowed road]
+const ROAD_VEHICLES = [2, 3, 4];          // truck with sled deck, pickup, SUV: they drive roads, not snowmobile trails
+function navPrefs() { return { mode: DEF.navMode || 'fastest', avoidPlowed: DEF.navAvoidPlowed !== false, trailsOnly: !!DEF.navTrailsOnly, speed: +DEF.navSpeed || 35, road: ROAD_VEHICLES.includes(+DEF.vehicle) }; }
+function navSpeeds(p) { return p.road ? [10, 25, 45] : [p.speed, Math.round(p.speed * 0.8), 20]; }      // mph on [trail, unpaved road, plowed road]
 function navWeights(p) {
   const sp = navSpeeds(p), w = p.mode === 'shortest' ? [1, 1, 1] : (p.mode === 'trails' ? [1, 1.6, 3] : sp.map((v) => 60 / v));
+  if (p.road) { w[0] *= 40; return w; }      // a truck: roads, plowed ones welcome; trails only if nothing else reaches
   if (p.trailsOnly) { w[1] *= 30; w[2] *= 30; } else if (p.avoidPlowed) w[2] *= 30;      // "avoid" means only when there is no other way, as in the big apps
   return w;
 }
@@ -5848,7 +5922,7 @@ function planRoute(tell) {
     guide.route = { path, end: { lat: end.lat, lon: end.lon }, off, by: r.by };
     if (guide.rerouting) { guide.rerouting = false; setStatus('New route: ' + fmtDist(r.miles) + ', about ' + fmtMins(navMinutes(r.by, guide.prefs || navPrefs(), off)) + '.', 'ok'); if (DEF.speak !== false) speak('Rerouting'); }
     if (tell) {
-      const paved = r.by[2] > 0.05, anyRoad = paved || r.by[1] > 0.05;
+      const paved = r.by[2] > 0.05 && !(guide.prefs || navPrefs()).road, anyRoad = paved || r.by[1] > 0.05;
       const words = 'Route to ' + who + ', ' + fmtDist(r.miles) + ': ' + roadWords(r.by) + '.' + (off > 0.15 ? ' About ' + fmtDist(off) + ' at the start or end is on no saved trail or road.' : '') + (paved ? ' Sleds are not allowed on most plowed public roads: check before you ride that part.' : '');
       setStatus(words, paved || off > 0.15 ? 'bad' : 'ok');
       if (DEF.speak !== false) speak('Route to ' + who + '. ' + (paved ? 'Part of it is on paved roads.' : (anyRoad ? 'It uses trails and unpaved roads.' : 'It follows trails.')));
@@ -6260,11 +6334,40 @@ document.getElementById('meicon').addEventListener('click', () => {
   box.hidden = false; box.scrollIntoView({ block: 'nearest' });
 });
 
+
+// ---------- Which vehicle is this screen on today? Asked when the map opens; the answer is remembered ----------
+// The same screen can ride on a sled one day and in the truck the next. The answer sets the icon your buddies see
+// (unless you chose a badge instead of a vehicle) and what routes use: trails for sleds, roads for trucks.
+let vehTimer = null;
+function setVehicle(id) {
+  setDef('vehicle', id);
+  if (!myIcon || isVehicle(myIcon)) { myIcon = id; try { localStorage.setItem('buddy-myicon', '' + id); } catch (e) {} shareMyIcon(true); if (rideOn()) setTimeout(rideTick, 200); }
+  schedule();
+}
+function closeVehAsk() { clearInterval(vehTimer); document.getElementById('vehask').hidden = true; if (document.getElementById('vanevercb').checked) setDef('askVehicle', false); }
+function askVehicle() {
+  if (!welcomed || demoMode || watchOnly || DEF.askVehicle === false || params.get('show') === 'watch') return;
+  const box = document.getElementById('vapick'), last = +DEF.vehicle || (isVehicle(myIcon) ? myIcon : 0); box.textContent = '';
+  VEHICLES.filter((v) => v.id !== 7).forEach((v) => {
+    const b = document.createElement('button'); b.appendChild(vehicleCanvas(v.id, ACC, 64)); const n = document.createElement('span'); n.textContent = v.name; b.appendChild(n);
+    if (v.id === last) { b.classList.add('on'); const t = document.createElement('small'); t.textContent = 'Last time'; b.appendChild(t); }
+    b.addEventListener('click', () => { setVehicle(v.id); closeVehAsk(); okFlash(v.name + ' it is'); });
+    box.appendChild(b);
+  });
+  document.getElementById('vanevercb').checked = false;
+  document.getElementById('vehask').hidden = false;
+  // riding with gloves on and no time to answer: after a while it goes with last time's answer
+  if (last) { let left = 20; const tick = () => { document.getElementById('vatimer').textContent = 'Using ' + VEH_BY[last].name + ' in ' + left + ' s'; if (left-- <= 0) { setVehicle(last); closeVehAsk(); } }; tick(); vehTimer = setInterval(tick, 1000); }
+  else document.getElementById('vatimer').textContent = '';
+}
+document.getElementById('vehask').addEventListener('pointerdown', (e) => { if (e.target.id !== 'vehask') { clearInterval(vehTimer); document.getElementById('vatimer').textContent = ''; } });      // touched: stop the countdown, wait for an answer
+setTimeout(askVehicle, 700);
+
 // ---------- Setup steps: welcome, about you, how the group rides, finding my position, where I ride, then what to do next ----------
 function welMePaint() {
   const nm = document.getElementById('welname'); if (document.activeElement !== nm) nm.value = rideCfg.name || '';
   const box = document.getElementById('welicons');
-  const pick = (cp) => { myIcon = cp; try { localStorage.setItem('buddy-myicon', '' + cp); } catch (e) {} shareMyIcon(true); schedule(); buildIconPick(box, myIcon, pick); };
+  const pick = (cp) => { myIcon = cp; try { localStorage.setItem('buddy-myicon', '' + cp); } catch (e) {} if (isVehicle(cp) && cp !== 7) setDef('vehicle', cp); shareMyIcon(true); schedule(); buildIconPick(box, myIcon, pick); };
   buildIconPick(box, myIcon, pick);
 }
 function welSaveName() {
