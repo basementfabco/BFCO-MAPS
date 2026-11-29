@@ -33,6 +33,16 @@
     if (ev.key !== 'sled-defaults') return;
     try { var d2 = JSON.parse(ev.newValue || '{}'); if (d2 && d2.look && d2.look !== document.documentElement.getAttribute('data-look')) window.sledLookNow = window.sledLook(d2.look); } catch (e) {}
   });
+  // pressed feedback: mark the button the moment it is touched, and keep the mark a beat after the finger lifts
+  var PRESS = 'button, a.tile, .tile, .barbtn, .btn, .rb, #pill, .rider, .drider, .tab, .sechead, .tog, .pick, .lookcard, [role="button"]', held = null, off = 0;
+  function lift() { var h = held; held = null; if (h) off = setTimeout(function () { h.classList.remove('pr'); }, 170); }
+  document.addEventListener('pointerdown', function (e) {
+    var t = e.target && e.target.closest ? e.target.closest(PRESS) : null; if (!t || t.disabled) return;
+    clearTimeout(off); var was = document.querySelectorAll('.pr'); for (var i = 0; i < was.length; i++) was[i].classList.remove('pr');
+    held = t; t.classList.add('pr');
+  }, true);
+  document.addEventListener('pointerup', lift, true); document.addEventListener('pointercancel', lift, true);
+  window.addEventListener('pagehide', function () { var was = document.querySelectorAll('.pr'); for (var i = 0; i < was.length; i++) was[i].classList.remove('pr'); });
 })();
 /* LOOKBOOT-END */</script>
 <style>
@@ -189,6 +199,13 @@
   html[data-look="daylight"] { --blaze: #C2410C; --onacc: #FFFFFF; --ink: #EEF0F2; --surface: #FFFFFF; --raised: #E3E7EA; --line: #B9C0C6; --hair: rgba(10,20,30,0.16);
     --snow: #0E1318; --frost: #4B5660; --panel: rgba(255,255,255,0.95); --solid: #F4F5F6; --ok: #15803D; --warn: #A65A00; --bad: #B42318;
     --rad: 12px; --rad-lg: 16px; --rad-chip: 14px; }
+  /* a button that is being pressed lights up in the look's colour and dips, and stays that way long enough to see with a glove on */
+  html .pr { transition: none !important; background: var(--blaze) !important; color: var(--onacc) !important; border-color: transparent !important; transform: scale(0.95); }
+  html .pr * { color: inherit !important; }
+  html .tile.pr, html .lookcard.pr, html .rider.pr, html .drider.pr, html .pick.pr, html .tog.pr, html .grow.pr { background: var(--raised) !important; color: var(--snow) !important; box-shadow: inset 0 0 0 4px var(--blaze) !important; transform: scale(0.98); filter: brightness(1.2); }
+  html .tile.pr *, html .lookcard.pr *, html .rider.pr *, html .drider.pr *, html .pick.pr *, html .tog.pr * { color: unset !important; }
+  html .tile.main.pr { background-color: #08090A !important; filter: brightness(1.5); }
+  html .btn.go.pr, html #closeSetup.pr, html .on.pr, html .btn.warn.pr { filter: brightness(0.7); }
   /* LOOKS-END */
 </style>
 </head>
