@@ -1403,7 +1403,7 @@ html[data-perf="light"] #setup { background: rgba(4,6,9,0.9) !important; }
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '14.2';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '14.3';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 28, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -2064,6 +2064,11 @@ function prepTrail(t) {                 // where this trail sits on the flat wor
   return t._m;
 }
 const trailSheets = [null, null];                  // { cv, z, x, y (centre on the flat world map), w, h, count, dpr }
+const TRAIL_INK = {                    // trail lines: thicker and darker in sunlight, bright on the night map
+  plain: { edge: '#FFFFFF', ew: 7, open: '#1F5FFF', shut: '#C62828', w: 4 },
+  sun: { edge: '#FFFFFF', ew: 9, open: '#0A3FD6', shut: '#B3001B', w: 5.5 },
+  night: { edge: 'rgba(0,0,0,0.85)', ew: 7.5, open: '#5AB0FF', shut: '#FF6B6B', w: 4.5 }
+};
 function paintTrails(g, w, h, cx, cy, z) {   // draw every trail that touches a w-by-h window centred on (cx, cy)
   const ws = 256 * Math.pow(2, z), ox = w / 2 - cx * ws, oy = h / 2 - cy * ws, pad = 10 / ws;
   const vx0 = -ox / ws - pad, vx1 = (w - ox) / ws + pad, vy0 = -oy / ws - pad, vy1 = (h - oy) / ws + pad;
@@ -2082,13 +2087,14 @@ function paintTrails(g, w, h, cx, cy, z) {   // draw every trail that touches a 
     }
   }
   g.lineJoin = 'round'; g.lineCap = 'round';
-  if (anyOpen) { g.strokeStyle = '#FFFFFF'; g.lineWidth = 7; g.stroke(open); g.strokeStyle = '#1F5FFF'; g.lineWidth = 4; g.stroke(open); }
-  if (anyShut) { g.setLineDash([10, 9]); g.strokeStyle = '#FFFFFF'; g.lineWidth = 7; g.stroke(shut); g.strokeStyle = '#C62828'; g.lineWidth = 4; g.stroke(shut); g.setLineDash([]); }
+  const L = TRAIL_INK[mapStyleNow()] || TRAIL_INK.plain;
+  if (anyOpen) { g.strokeStyle = L.edge; g.lineWidth = L.ew; g.stroke(open); g.strokeStyle = L.open; g.lineWidth = L.w; g.stroke(open); }
+  if (anyShut) { g.setLineDash([10, 9]); g.strokeStyle = L.edge; g.lineWidth = L.ew; g.stroke(shut); g.strokeStyle = L.shut; g.lineWidth = L.w; g.stroke(shut); g.setLineDash([]); }
 }
 function drawTrailSheet(w, h, dpr, c0, grow, slot) {
   const ws = 256 * Math.pow(2, view.z), cx = c0.x / ws, cy = c0.y / ws;      // where the screen centre sits on the flat world map
   let sh = trailSheets[slot || 0];
-  const fits = sh && sh.count === trails.length && sh.dpr === dpr && sh.w >= w && sh.h >= h;
+  const fits = sh && sh.count === trails.length && sh.dpr === dpr && sh.w >= w && sh.h >= h && sh.style === mapStyleNow();
   const sameZoom = fits && Math.abs(sh.z - view.z) < 0.001;
   const inside = sameZoom && Math.abs(cx - sh.x) * ws <= (sh.w - w) / 2 && Math.abs(cy - sh.y) * ws <= (sh.h - h) / 2;
   const moving = Date.now() - lastMove < 200;
@@ -2099,7 +2105,7 @@ function drawTrailSheet(w, h, dpr, c0, grow, slot) {
     const g = cv.getContext('2d');
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, sw, shh);
     paintTrails(g, sw, shh, cx, cy, view.z);
-    sh = trailSheets[slot || 0] = { cv, z: view.z, x: cx, y: cy, w: sw, h: shh, count: trails.length, dpr };
+    sh = trailSheets[slot || 0] = { cv, z: view.z, x: cx, y: cy, w: sw, h: shh, count: trails.length, dpr, style: mapStyleNow() };
   }
   const k = Math.pow(2, view.z - sh.z), sws = 256 * Math.pow(2, sh.z);          // slide (and, mid-zoom, stretch) the sheet into place
   const left = w / 2 - (cx - sh.x) * sws * k - sh.w / 2 * k, top = h / 2 - (cy - sh.y) * sws * k - sh.h / 2 * k;
@@ -2113,7 +2119,8 @@ function face(rec, kind) {
   const size = kind === 'dark' ? 128 : 256;
   const cv = document.createElement('canvas'); cv.width = cv.height = size;
   const c = cv.getContext('2d');
-  if (kind === 'dark') {
+  if (STYLE_FILTER[kind]) { c.filter = STYLE_FILTER[kind]; c.drawImage(rec.img, 0, 0, size, size); }
+  else if (kind === 'dark') {
     c.fillStyle = '#FFFFFF'; c.fillRect(0, 0, size, size);
     c.filter = 'grayscale(1) contrast(4) blur(' + (HYBRID_OUTLINE / 2) + 'px)';
     c.globalCompositeOperation = 'multiply';
@@ -2256,9 +2263,42 @@ const GL_LOOK = [
   [/^bf-peaks$/, 'text-color', '#5A3E1B', '#FFFFFF'], [/^bf-peaks$/, 'text-halo-color', 'rgba(255,255,255,0.9)', 'rgba(0,0,0,0.85)'],
   [/^bf-trail-name$/, 'text-color', '#0B3A7A', '#FFFFFF'], [/^bf-trail-name$/, 'text-halo-color', '#FFFFFF', 'rgba(0,20,60,0.9)']
 ];
+const GL_SUN = [
+  [/^background$/, 'background-color', '#E4E7D6'], [/^park$/, 'fill-color', '#A8D486'], [/^landcover_wood$/, 'fill-color', 'rgba(118,178,92,0.9)'], [/^landcover_grass$/, 'fill-color', '#BCDD98'],
+  [/^water$/, 'fill-color', '#3F8EE0'], [/^waterway_/, 'line-color', '#2F7DD8'],
+  [/_(minor|street|service_track)_casing$/, 'line-color', '#4E4840'], [/_(secondary_tertiary|link)_casing$/, 'line-color', '#7A4E00'], [/_(secondary_tertiary|link)$/, 'line-color', '#F6CC3C'],
+  [/_trunk_primary_casing$/, 'line-color', '#6A3E00'], [/_trunk_primary$/, 'line-color', '#F2A62A'], [/_motorway(_link)?_casing$/, 'line-color', '#5E2E00'], [/_path_pedestrian$/, 'line-color', '#5A3E20'],
+  [/^building$/, 'fill-color', '#C4BEAE'], [/^boundary_/, 'line-color', '#4E3F6A'],
+  [/^highway-name-/, 'text-color', '#000000'], [/^highway-name-/, 'text-halo-width', 2.4], [/^(water_name_|waterway_line_label)/, 'text-color', '#0B3770'], [/^(water_name_|waterway_line_label)/, 'text-halo-width', 2],
+  [/^(poi_|airport)/, 'text-color', '#000000'], [/^(poi_|airport)/, 'text-halo-width', 2.2], [/^label_/, 'text-color', '#000000'], [/^label_/, 'text-halo-width', 2.6],
+  [/^bf-peaks$/, 'text-color', '#3A2508'], [/^bf-trail-name$/, 'text-color', '#00225A'], [/^bf-trail-name$/, 'text-halo-width', 2.4]
+];
+const GL_NIGHT = [
+  [/^background$/, 'background-color', '#101613'], [/^park$/, 'fill-color', '#18291E'], [/^landcover_wood$/, 'fill-color', 'rgba(26,48,32,0.95)'], [/^landcover_grass$/, 'fill-color', '#16241A'],
+  [/^landcover_wetland$/, 'fill-opacity', 0.3], [/^landuse_residential$/, 'fill-color', 'rgba(44,44,44,0.6)'],
+  [/^water$/, 'fill-color', '#0D2846'], [/^waterway_/, 'line-color', '#2C68AE'],
+  [/_(minor|street|service_track)_casing$/, 'line-color', 'rgba(0,0,0,0.9)'], [/_(minor|street|service_track)$/, 'line-color', '#6C747C'],
+  [/_(secondary_tertiary|link)_casing$/, 'line-color', 'rgba(0,0,0,0.9)'], [/_(secondary_tertiary|link)$/, 'line-color', '#B28C34'],
+  [/_trunk_primary_casing$/, 'line-color', 'rgba(0,0,0,0.9)'], [/_trunk_primary$/, 'line-color', '#C8862C'], [/_motorway(_link)?_casing$/, 'line-color', 'rgba(0,0,0,0.9)'], [/_motorway(_link)?$/, 'line-color', '#D07A30'],
+  [/_path_pedestrian$/, 'line-color', '#9C8A70'], [/^building$/, 'fill-color', '#262626'], [/^boundary_/, 'line-color', '#8C80A8'],
+  [/^highway-name-/, 'text-color', '#E6ECF0'], [/^highway-name-/, 'text-halo-color', 'rgba(0,0,0,0.9)'], [/^(water_name_|waterway_line_label)/, 'text-color', '#8FC4FF'], [/^(water_name_|waterway_line_label)/, 'text-halo-color', 'rgba(0,0,0,0.85)'],
+  [/^(poi_|airport)/, 'text-color', '#E6ECF0'], [/^(poi_|airport)/, 'text-halo-color', 'rgba(0,0,0,0.9)'], [/^label_/, 'text-color', '#F2F5F7'], [/^label_/, 'text-halo-color', 'rgba(0,0,0,0.9)'],
+  [/^bf-peaks$/, 'text-color', '#EAD8BC'], [/^bf-peaks$/, 'text-halo-color', 'rgba(0,0,0,0.85)'], [/^bf-trail-name$/, 'text-color', '#FFFFFF'], [/^bf-trail-name$/, 'text-halo-color', 'rgba(0,20,60,0.95)']
+];
+const GL_TRAIL_STYLE = {                // the engine's trail lines and hill shading, per light (always set, so switching back restores them)
+  plain: { edge: '#FFFFFF', line: '#1D6FE0', shut: '#D92D20', k: 1, hs: '#4A5A4E', hh: '#FFFFFF', ha: '#5C6B58', hx: 0.32 },
+  sun: { edge: '#FFFFFF', line: '#0A3FD6', shut: '#B3001B', k: 1.3, hs: '#26342A', hh: '#FFFFFF', ha: '#3E4E3A', hx: 0.42 },
+  night: { edge: 'rgba(0,0,0,0.9)', line: '#5AB0FF', shut: '#FF6B6B', k: 1.1, hs: '#000000', hh: 'rgba(255,255,255,0.10)', ha: '#000000', hx: 0.3 }
+};
 function glLook(photo) {
   const map = GL.map; if (!GL.ids) GL.ids = map.getStyle().layers.map((l) => l.id);
   for (const [re, prop, day, over] of GL_LOOK) { const v = photo ? over : day; if (v === null) continue; for (const id of GL.ids) { if (!re.test(id)) continue; try { map.setPaintProperty(id, prop, v); } catch (e) {} } }
+  const st = mapStyleNow(), extra = photo ? null : (st === 'sun' ? GL_SUN : (st === 'night' ? GL_NIGHT : null));      // photo maps keep their own colours
+  if (extra) for (const [re, prop, v] of extra) for (const id of GL.ids) { if (!re.test(id)) continue; try { map.setPaintProperty(id, prop, v); } catch (e) {} }
+  const T = GL_TRAIL_STYLE[st] || GL_TRAIL_STYLE.plain, wide = (a, b, c) => ['interpolate', ['linear'], ['zoom'], 8, a * T.k, 13, b * T.k, 17, c * T.k];
+  try { map.setPaintProperty('bf-trail-edge', 'line-color', T.edge); map.setPaintProperty('bf-trail-edge', 'line-width', wide(2.6, 5.5, 9)); map.setPaintProperty('bf-trail-line', 'line-color', ['case', ['==', ['get', 'closed'], 1], T.shut, T.line]); map.setPaintProperty('bf-trail-line', 'line-width', wide(1.5, 3.2, 5.5)); } catch (e) {}
+  try { map.setPaintProperty('bf-hills', 'hillshade-shadow-color', T.hs); map.setPaintProperty('bf-hills', 'hillshade-highlight-color', T.hh); map.setPaintProperty('bf-hills', 'hillshade-accent-color', T.ha); map.setPaintProperty('bf-hills', 'hillshade-exaggeration', T.hx); } catch (e) {}
+  GL.style = st; GL.photo = !!photo;
 }
 function glPeaks() {                     // summits with their height in feet, a small brown triangle each
   const map = GL.map, src = Object.keys(map.getStyle().sources).find((k) => map.getStyle().sources[k].type === 'vector'); if (!src || map.getLayer('bf-peaks')) return;
@@ -2369,6 +2409,7 @@ function glTick(w, h) {                 // once a frame: is the engine on, and d
     const was = GL.healthy; if (healthy ? was === false : was !== undefined || Date.now() - GL.startAt > 15000) setStatus(healthy ? 'New map engine is back.' : 'No map data coming in, so the classic map is showing (it has your saved riding area). The new engine comes back when signal does.', healthy ? 'ok' : '');
   }
   if (GL.layer !== layer) { try { glBase(); } catch (e) {} }
+  else if (GL.style !== mapStyleNow()) { try { glLook(GL.photo); } catch (e) {} }
   glTrails(); glLines();
   const hills = !!DEF.gl3d; if (GL.hills !== hills) { GL.hills = hills; try { map.setTerrain(hills ? { source: 'bf-dem', exaggeration: 1.4 } : null); } catch (e) {} glDetail(); }
   const pitch = Math.round(Math.min(GL.pitchCap || PERF.pitch || (PERF.light ? 48 : 62), 62 * tiltAmt)), L = GL.last;
@@ -2384,7 +2425,18 @@ function sunUp(lat, lon) {            // is the sun more than a couple of degree
   const eq = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g) - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g)), ha = ((hr * 60 + eq + 4 * lon) / 4 - 180) * RAD, la = lat * RAD;
   return Math.asin(Math.sin(la) * Math.sin(dec) + Math.cos(la) * Math.cos(dec) * Math.cos(ha)) / RAD > -2;
 }
-function nightDim() { const v = DEF.nightMap || 'auto'; if (v === 'off') return 0; if (v === 'on') return 1; return sunUp(view.lat, view.lon) ? 0 : 1; }
+// ---------- Sunlight and Night: the map drawn for the light you ride in ----------
+// Sunlight (day): deeper colours, darker road edges, thicker trails and bolder lettering, so the map survives the white glare off snow.
+// Night: a dark map with bright trails and light lettering, so it does not light up your face or spoil your night eyes.
+// Automatic switches at sunrise and sunset where the map is. Standard is the plain map.
+function mapStyleNow() { const v = DEF.mapLight || 'auto'; if (v !== 'auto') return v; return sunUp(view.lat, view.lon) ? 'sun' : 'night'; }
+function nightDim() { return mapStyleNow() === 'night' ? 1 : 0; }
+const STYLE_FILTER = {                  // how each map picture is re-coloured (worked out once per map square, then kept)
+  sun: 'contrast(1.28) saturate(1.45) brightness(0.95)',
+  night: 'invert(0.9) hue-rotate(180deg) brightness(0.92) contrast(0.95) saturate(0.7)',
+  sunshade: 'contrast(1.3) brightness(0.97)', nshade: 'brightness(0.3) contrast(1.2)',
+  nwater: 'brightness(0.5) saturate(1.3)'
+};
 function glHealthy() { return navigator.onLine && !(GL.bad >= 3 && Date.now() - (GL.okAt || 0) > 8000); }
 window.addEventListener('online', () => { GL.bad = 0; schedule(); });
 setInterval(() => {                     // fallen back to classic: ask the map server directly every so often, so signal coming back is noticed even when the map is standing still
@@ -2505,12 +2557,13 @@ function renderMapNow() {
   };
   const sharpRoads = !gl && !!shown.parts && roadsHere, onPaper = !!shown.clean;     // saved roads here: draw them sharp ourselves instead of the fuzzy road picture
   const plainPhoto = shown.parts && (sharpRoads || (turned && uprightNames()));     // lettering in the map picture would be sideways: leave it off
+  const st = mapStyleNow(), lk = !('filter' in ctx) || isPhoto || st === 'plain' ? undefined : st;      // photos keep their own colours (dimmed at night instead)
   const paintBase = () => {
   if (shown.clean) {                    // shaded hills tinted like a paper trail map, with the water laid over them
-    drawTiles(shown.parts[0]);
-    ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = '#DDE3C4'; ctx.fillRect(0, 0, vw, vh);
-    ctx.globalCompositeOperation = 'screen'; ctx.fillStyle = '#2A2A22'; ctx.fillRect(0, 0, vw, vh);
-    ctx.globalCompositeOperation = 'source-over'; drawTiles(shown.parts[1]);
+    drawTiles(shown.parts[0], 0, 0, lk === 'night' ? 'nshade' : (lk === 'sun' ? 'sunshade' : undefined));
+    ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = lk === 'night' ? '#A8C0A2' : (lk === 'sun' ? '#CCDDA6' : '#DDE3C4'); ctx.fillRect(0, 0, vw, vh);
+    if (lk !== 'night') { ctx.globalCompositeOperation = 'screen'; ctx.fillStyle = lk === 'sun' ? '#1E1E18' : '#2A2A22'; ctx.fillRect(0, 0, vw, vh); }
+    ctx.globalCompositeOperation = 'source-over'; drawTiles(shown.parts[1], 0, 0, lk === 'night' ? 'nwater' : (lk === 'sun' ? 'sun' : undefined));
   }
   else if (plainPhoto) { drawTiles(shown.parts[0]); lift(); }
   else if (shown.parts) {
@@ -2526,7 +2579,7 @@ function renderMapNow() {
       drawTiles(lines);
     }
     ctx.globalCompositeOperation = 'source-over';
-  } else { drawTiles(layer); if (isPhoto) lift(); }
+  } else { drawTiles(layer, 0, 0, lk); if (isPhoto) lift(); }
   for (const o of activeOverlays()) {       // extra layers that are switched on
     if (o.minZ && view.z < o.minZ) continue;
     ctx.globalAlpha = o.alpha === undefined ? 1 : o.alpha;
@@ -2556,8 +2609,8 @@ function renderMapNow() {
     const haze = ctx.createLinearGradient(0, 0, 0, h * 0.34); haze.addColorStop(0, 'rgba(170,192,210,' + (0.75 * tiltAmt).toFixed(2) + ')'); haze.addColorStop(1, 'rgba(170,192,210,0)');
     ctx.fillStyle = haze; ctx.fillRect(0, 0, w, h * 0.34);         // distance fades toward the horizon
   }
-  const night = nightDim(); document.getElementById('nightshade').hidden = !(gl && night);
-  if (!gl && night) { ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = 'rgba(4,8,16,0.5)'; ctx.fillRect(0, 0, w, h); ctx.restore(); }      // the map underneath, darkened; everything drawn after this stays full brightness
+  const night = nightDim(); document.getElementById('nightshade').hidden = !(gl && night && GL.photo);
+  if (!gl && night && (isPhoto || !('filter' in ctx))) { ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = 'rgba(4,8,16,0.5)'; ctx.fillRect(0, 0, w, h); ctx.restore(); }      // the map underneath, darkened; everything drawn after this stays full brightness
   const c0 = project(view.lat, view.lon, view.z);
   const toScreen = gl ? (lat, lon) => { const q = GL.map.project([lon, lat]); return { x: q.x, y: q.y }; } : (lat, lon) => { const p = project(lat, lon, view.z); return scr(toScreenOffset(p.x - c0.x, p.y - c0.y), w, h); };
 
@@ -3169,7 +3222,7 @@ function buildLooks() {
   }
   buildMix();
 }
-const ON_MAP_KEYS = { nightMap: 1, engine: 1, gl3d: 1, tilt3d: 1, wayName: 1, upNames: 1, photoBright: 1 };
+const ON_MAP_KEYS = { mapLight: 1, nightMap: 1, engine: 1, gl3d: 1, tilt3d: 1, wayName: 1, upNames: 1, photoBright: 1 };
 function buildDefaults() {
   const boxes = {}; document.querySelectorAll('.defrows').forEach((b) => { b.textContent = ''; boxes[b.dataset.rows] = b; });
   for (const d of DEFAULT_ROWS) {
@@ -3314,8 +3367,13 @@ function paintGlass() {
   chip(vw, 'Lean the map while guiding', flag('tilt3d', true) !== false, () => setDef('tilt3d', flag('tilt3d', true) === false));
   chip(vw, 'Name of the trail or road I am on', flag('wayName', true) !== false, () => setDef('wayName', flag('wayName', true) === false));
   chip(vw, 'Keep names upright when the map turns', uprightNames(), () => setDef('upNames', !uprightNames()));
-  const nm = DEF.nightMap || 'auto'; chip(vw, 'Dim the map at night', nm !== 'off', () => setDef('nightMap', nm === 'auto' ? 'on' : (nm === 'on' ? 'off' : 'auto')), nm === 'auto' ? 'Sunset to sunrise' : (nm === 'on' ? 'Always' : 'Off'));
   const br = flag('photoBright', 1); chip(vw, 'Brighten photo maps', br > 0, () => setDef('photoBright', (br + 1) % 3), br === 2 ? 'Brightest' : (br === 1 ? 'Brighter' : 'Off'));
+  title('Light');
+  const ml = DEF.mapLight || 'auto', lt = wrap('gflow'), now = mapStyleNow();
+  chip(lt, 'Automatic', ml === 'auto', () => setDef('mapLight', 'auto'), 'Now: ' + (now === 'sun' ? 'Sunlight' : 'Night') + ' (switches at sunrise and sunset)');
+  chip(lt, 'Sunlight', ml === 'sun', () => setDef('mapLight', 'sun'), 'Strong colors, thick trails: for glare off snow');
+  chip(lt, 'Night', ml === 'night', () => setDef('mapLight', 'night'), 'Dark map, bright trails');
+  chip(lt, 'Standard', ml === 'plain', () => setDef('mapLight', 'plain'), 'The plain map');
   title('Smoothness');
   const pf = DEF.perf || 'auto', sm = wrap('gflow');
   chip(sm, 'Automatic', pf === 'auto', () => { setDef('perf', 'auto'); paintGlass(); }, pf === 'auto' ? (PERF.light ? 'Smoothest for this screen' : 'Sharpest for this screen') : '');
