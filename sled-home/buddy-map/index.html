@@ -1074,7 +1074,7 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '12.1';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '12.2';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 28, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -1768,7 +1768,7 @@ function schedule() { if (!pending) { pending = true; requestAnimationFrame(() =
 const GL_SRC = ['https://cdn.jsdelivr.net/npm/maplibre-gl@5/dist/maplibre-gl', 'https://unpkg.com/maplibre-gl@5/dist/maplibre-gl'];
 function glStop(why) {
   if (GL.map) { try { GL.map.remove(); } catch (e) {} }
-  GL.on = false; GL.map = null; GL.layer = null; GL.last = null; GL.trailsKey = '';
+  GL.on = false; GL.map = null; GL.layer = null; GL.last = null; GL.trailsKey = ''; GL.ids = null;
   document.getElementById('glmap').hidden = true; canvas.style.background = ''; canvas.style.pointerEvents = '';
   if (why) setStatus(why, 'bad'); schedule();
 }
@@ -1823,6 +1823,9 @@ function glDress() {                    // one-time polish of the stock map: sha
   map.addSource('bf-dem2', { type: 'raster-dem', tiles: [DEM], encoding: 'terrarium', tileSize: 256, maxzoom: 11 });
   map.addLayer({ id: 'bf-hills', type: 'hillshade', source: 'bf-dem2', paint: { 'hillshade-exaggeration': 0.32, 'hillshade-shadow-color': '#4A5A4E', 'hillshade-highlight-color': '#FFFFFF', 'hillshade-accent-color': '#5C6B58' } }, GL.firstLine);
   for (const l of layers) { if (l.type !== 'symbol' || !l.layout || l.layout['text-size'] === undefined) continue; try { map.setLayoutProperty(l.id, 'text-size', glBigger(l.layout['text-size'], 1.3)); } catch (e) {} }
+  try { glPeaks(); } catch (e) {}
+  for (const id of ['poi_r20', 'poi_r7', 'poi_r1']) { try { map.setLayoutProperty(id, 'icon-size', 1.25); } catch (e) {} }
+  for (const id of ['building-3d']) { try { map.setLayoutProperty(id, 'visibility', 'none'); } catch (e) {} }
   map.addSource('bf-trails', { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, tolerance: 0.4 });
   const wide = (a, b, c) => ['interpolate', ['linear'], ['zoom'], 7, a, 12, b, 16, c];
   map.addLayer({ id: 'bf-trail-edge', type: 'line', source: 'bf-trails', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#FFFFFF', 'line-width': wide(2.6, 5.5, 9) } });
@@ -1830,6 +1833,41 @@ function glDress() {                    // one-time polish of the stock map: sha
   map.addLayer({ id: 'bf-trail-name', type: 'symbol', source: 'bf-trails', minzoom: 10, filter: ['!=', ['get', 'name'], ''],
     layout: { 'symbol-placement': 'line', 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Bold'], 'text-size': ['interpolate', ['linear'], ['zoom'], 10, 13, 15, 17], 'symbol-spacing': 300, 'text-letter-spacing': 0.03 },
     paint: { 'text-color': '#0B3A7A', 'text-halo-color': '#FFFFFF', 'text-halo-width': 2.2 } });
+}
+// Our own colours and line weights over the stock map data: stronger contrast, roads that read at a glance, water that looks like water.
+// Each line: which layers (by name), which setting, the value on the paper-style map, the value over photos.
+const GL_LOOK = [
+  [/^background$/, 'background-color', '#ECEEE2', '#1A211C'],
+  [/^park$/, 'fill-color', '#CBE2AE', null], [/^landcover_wood$/, 'fill-color', 'rgba(170,205,142,0.8)', null], [/^landcover_grass$/, 'fill-color', '#D4E6BA', null],
+  [/^landcover_wetland$/, 'fill-opacity', 0.6, null], [/^landuse_residential$/, 'fill-color', 'rgba(226,222,212,0.7)', null],
+  [/^water$/, 'fill-color', '#8DC0F0', null], [/^waterway_/, 'line-color', '#6FAEEB', '#9CCBFA'],
+  [/_(minor|street|service_track)_casing$/, 'line-color', '#A9A398', 'rgba(0,0,0,0.55)'], [/_(minor|street|service_track)$/, 'line-color', '#FFFFFF', '#FFFFFF'],
+  [/_(secondary_tertiary|link)_casing$/, 'line-color', '#C2932F', 'rgba(0,0,0,0.6)'], [/_(secondary_tertiary|link)$/, 'line-color', '#FBDD7E', '#FFE58A'],
+  [/_trunk_primary_casing$/, 'line-color', '#B37A22', 'rgba(0,0,0,0.6)'], [/_trunk_primary$/, 'line-color', '#F8C555', '#FFD166'],
+  [/_motorway(_link)?_casing$/, 'line-color', '#A8621E', 'rgba(0,0,0,0.6)'], [/_motorway(_link)?$/, 'line-color', '#F0A050', '#FFB25E'],
+  [/_path_pedestrian$/, 'line-color', '#8A6B4A', '#F3E3C8'],
+  [/^building$/, 'fill-color', '#D9D4C8', null], [/^boundary_/, 'line-color', '#7B6F8F', '#E9E2F5'],
+  [/^highway-name-/, 'text-color', '#3A3A3A', '#FFFFFF'], [/^highway-name-/, 'text-halo-color', '#FFFFFF', 'rgba(0,0,0,0.85)'], [/^highway-name-/, 'text-halo-width', 1.6, 1.8],
+  [/^(water_name_|waterway_line_label)/, 'text-color', '#1F4E8C', '#D6EAFF'], [/^(water_name_|waterway_line_label)/, 'text-halo-color', 'rgba(255,255,255,0.85)', 'rgba(0,0,0,0.8)'], [/^(water_name_|waterway_line_label)/, 'text-halo-width', 1.4, 1.6],
+  [/^(poi_|airport)/, 'text-color', '#3D3D3D', '#FFFFFF'], [/^(poi_|airport)/, 'text-halo-color', '#FFFFFF', 'rgba(0,0,0,0.85)'], [/^(poi_|airport)/, 'text-halo-width', 1.5, 1.6],
+  [/^label_/, 'text-color', '#111111', '#FFFFFF'], [/^label_/, 'text-halo-color', 'rgba(255,255,255,0.95)', 'rgba(0,0,0,0.9)'], [/^label_/, 'text-halo-width', 2, 2],
+  [/^bf-peaks$/, 'text-color', '#5A3E1B', '#FFFFFF'], [/^bf-peaks$/, 'text-halo-color', 'rgba(255,255,255,0.9)', 'rgba(0,0,0,0.85)'],
+  [/^bf-trail-name$/, 'text-color', '#0B3A7A', '#FFFFFF'], [/^bf-trail-name$/, 'text-halo-color', '#FFFFFF', 'rgba(0,20,60,0.9)']
+];
+function glLook(photo) {
+  const map = GL.map; if (!GL.ids) GL.ids = map.getStyle().layers.map((l) => l.id);
+  for (const [re, prop, day, over] of GL_LOOK) { const v = photo ? over : day; if (v === null) continue; for (const id of GL.ids) { if (!re.test(id)) continue; try { map.setPaintProperty(id, prop, v); } catch (e) {} } }
+}
+function glPeaks() {                     // summits with their height in feet, a small brown triangle each
+  const map = GL.map, src = Object.keys(map.getStyle().sources).find((k) => map.getStyle().sources[k].type === 'vector'); if (!src || map.getLayer('bf-peaks')) return;
+  const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d');
+  g.beginPath(); g.moveTo(16, 4); g.lineTo(29, 27); g.lineTo(3, 27); g.closePath(); g.lineJoin = 'round'; g.lineWidth = 4; g.strokeStyle = '#FFFFFF'; g.stroke(); g.fillStyle = '#7A5225'; g.fill();
+  try { map.addImage('bf-peak', g.getImageData(0, 0, 32, 32), { pixelRatio: 2 }); } catch (e) {}
+  map.addLayer({ id: 'bf-peaks', type: 'symbol', source: src, 'source-layer': 'mountain_peak', minzoom: 8, filter: ['has', 'name'],
+    layout: { 'icon-image': 'bf-peak', 'icon-size': 1, 'text-field': ['case', ['has', 'ele_ft'], ['concat', ['get', 'name'], '\n', ['to-string', ['get', 'ele_ft']], ' ft'], ['get', 'name']], 'text-font': ['Noto Sans Italic'], 'text-size': ['interpolate', ['linear'], ['zoom'], 8, 11, 13, 14.5],
+      'text-anchor': 'top', 'text-offset': [0, 0.55], 'text-max-width': 8, 'symbol-sort-key': ['-', 0, ['coalesce', ['get', 'ele'], 0]] },
+    paint: { 'text-color': '#5A3E1B', 'text-halo-color': 'rgba(255,255,255,0.9)', 'text-halo-width': 1.6 } });
+  GL.ids = null;
 }
 function glBase() {                     // show the map type picked in the app inside the engine
   const map = GL.map, shown = MAP_BY_ID[layer]; GL.layer = layer; if (!shown) return;
@@ -1842,10 +1880,12 @@ function glBase() {                     // show the map type picked in the app i
     map.addLayer({ id: 'bf-pic-' + pic, type: 'raster', source: 'bf-pic-' + pic, paint: { 'raster-fade-duration': 120, 'raster-brightness-min': PHOTO_MAPS[pic] && DEF.photoBright !== 0 ? 0.1 : 0 } }, mode === 'hybrid' ? GL.firstLine : 'bf-trail-edge');
   }
   for (const l of GL.vec) {
-    const show = mode === 'vector' ? true : (mode === 'picture' ? false : !(l.type === 'fill' || l.type === 'fill-extrusion'));
+    const show = l.id === 'building-3d' ? false : (mode === 'vector' ? true : (mode === 'picture' ? false : !(l.type === 'fill' || l.type === 'fill-extrusion')));
     try { map.setLayoutProperty(l.id, 'visibility', show ? 'visible' : 'none'); } catch (e) {}
   }
   map.setLayoutProperty('bf-hills', 'visibility', mode === 'vector' ? 'visible' : 'none');
+  if (map.getLayer('bf-peaks')) map.setLayoutProperty('bf-peaks', 'visibility', mode === 'picture' ? 'none' : 'visible');
+  glLook(mode !== 'vector');
   try { map.setMaxZoom(Math.max(15, maxZof(layer))); } catch (e) {}
 }
 let glTrailTimer = null;
@@ -2056,33 +2096,34 @@ function renderMapNow() {
       }
       if (!mine) {
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '700 13px system-ui, sans-serif'; const tw = ctx.measureText(words).width + 14, ly = p.y + (VEH3D.show[icon] ? VEH3D.show[icon] * 0.36 : (VEH_BY[icon] ? VEH_BY[icon].len : 60) / 2) + 6;
-        ctx.fillStyle = 'rgba(7,10,15,0.82)'; ctx.fillRect(p.x - tw / 2, ly, tw, 20); ctx.fillStyle = colour; ctx.fillRect(p.x - tw / 2, ly, 4, 20); ctx.fillStyle = '#FFFFFF'; ctx.fillText(words, p.x + 2, ly + 10);
+        haloText(words, p.x, ly + 10, '700 13px system-ui, sans-serif', onPhotoMap());
       }
       ctx.globalAlpha = 1; return;
     }
-    if (hdg !== null && hdg !== undefined) {          // pointer on the edge of the ring, turned with the map
+    const alpha = ctx.globalAlpha;
+    if (mine) { ctx.globalAlpha = 0.18 * alpha; ctx.fillStyle = ACC; ctx.beginPath(); ctx.arc(p.x, p.y, 44, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = alpha; }      // soft ring: about how sure the position is
+    if (hdg !== null && hdg !== undefined) {          // which way they are travelling: a white-edged arrowhead riding on the rim, turned with the map
       const a = hdg * RAD - mapRot;
       ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(a);
-      ctx.beginPath(); ctx.moveTo(0, -(R + 20)); ctx.lineTo(13, -(R + 1)); ctx.lineTo(-13, -(R + 1)); ctx.closePath();
-      ctx.fillStyle = 'rgba(7,10,15,0.9)'; ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(7,10,15,0.9)'; ctx.lineJoin = 'round'; ctx.stroke(); ctx.fillStyle = colour; ctx.fill();
+      ctx.beginPath(); ctx.moveTo(0, -(R + 19)); ctx.lineTo(13, -(R - 2)); ctx.lineTo(0, -(R + 4)); ctx.lineTo(-13, -(R - 2)); ctx.closePath();
+      ctx.lineJoin = 'round'; ctx.lineWidth = 5; ctx.strokeStyle = '#FFFFFF'; ctx.stroke(); ctx.fillStyle = mine ? ACC : colour; ctx.fill();
       ctx.restore();
     }
-    if (mine) { ctx.globalAlpha = 0.22; ctx.fillStyle = ACC; ctx.beginPath(); ctx.arc(p.x, p.y, 42, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1; }
-    ctx.fillStyle = 'rgba(7,10,15,0.55)'; ctx.beginPath(); ctx.arc(p.x, p.y + 3, R + 2, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = mine ? '#0B0F14' : colour; ctx.beginPath(); ctx.arc(p.x, p.y, R, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = mine ? colour : '#0B0F14'; ctx.beginPath(); ctx.arc(p.x, p.y, R - 5.5, 0, Math.PI * 2); ctx.fill();
+    softShadow(p.x, p.y + 4, R + 1, R + 1, 0.28);
+    ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(p.x, p.y, R, 0, Math.PI * 2); ctx.fill();                         // white rim, colour inside: reads on snow-white maps and dark photos alike
+    ctx.fillStyle = mine ? ACC : colour; ctx.beginPath(); ctx.arc(p.x, p.y, R - 4, 0, Math.PI * 2); ctx.fill();
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     if (icon) { ctx.font = '30px system-ui, sans-serif'; ctx.fillStyle = '#FFFFFF'; ctx.fillText(emoji(icon), p.x, p.y + 2); }
     else {                                             // up to 4 characters, shrunk a little if they are wide ones, so the whole short name fits in the ring
-      ctx.fillStyle = mine ? '#0B0F14' : '#FFFFFF'; let fs = mine ? 16 : 16; const fit = () => { ctx.font = (mine ? '700 ' : '800 ') + fs + 'px system-ui, sans-serif'; }; fit();
+      ctx.fillStyle = '#FFFFFF'; ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = 3; let fs = 16; const fit = () => { ctx.font = (mine ? '700 ' : '800 ') + fs + 'px system-ui, sans-serif'; }; fit();
       while (fs > 10 && ctx.measureText(words).width > (R - 7) * 2) { fs--; fit(); }
-      ctx.fillText(words, p.x, p.y + 1);
+      ctx.fillText(words, p.x, p.y + 1); ctx.shadowBlur = 0; ctx.shadowColor = 'transparent';
     }
     if (icon && !mine) {                              // with an icon, the name goes underneath so you still know who it is
       ctx.font = '700 13px system-ui, sans-serif'; const tw = ctx.measureText(words).width + 12;
       let down = false; if (hdg !== null && hdg !== undefined) { const on = (((hdg - mapRot / RAD) % 360) + 360) % 360; down = on > 110 && on < 250; }      // pointer aims down the screen: put the name above instead
       const ly = down ? p.y - R - 25 : p.y + R + 5;
-      ctx.fillStyle = 'rgba(7,10,15,0.82)'; ctx.fillRect(p.x - tw / 2, ly, tw, 20); ctx.fillStyle = '#FFFFFF'; ctx.fillText(words, p.x, ly + 10);
+      haloText(words, p.x, ly + 10, '700 13px system-ui, sans-serif', onPhotoMap());
     }
     ctx.globalAlpha = 1;
   };
@@ -3339,23 +3380,22 @@ function drawPlaces(toScreen, w, h, withNames) {
       const p = toScreen(o.lat, o.lon); if (p.x < -80 || p.y < -20 || p.x > w + 80 || p.y > h + 20) continue;
       const key2 = ground(o, 110, 34); if (taken.has('n' + key2)) continue; taken.add('n' + key2);
       ctx.font = (o.r === 1 ? '700 19px' : (o.r === 2 ? '700 16px' : (o.r >= 4 ? 'italic 600 14px' : '600 14px'))) + ' system-ui, sans-serif';
-      ctx.strokeStyle = 'rgba(7,10,15,0.9)'; ctx.lineWidth = 4; ctx.strokeText(o.n, p.x, p.y);
-      ctx.fillStyle = o.r === 5 ? '#BFE3FF' : '#FFFFFF'; ctx.fillText(o.n, p.x, p.y);
+      const dk = onPhotoMap(); ctx.lineWidth = 4; ctx.strokeStyle = dk ? 'rgba(7,10,15,0.9)' : 'rgba(255,255,255,0.95)'; ctx.strokeText(o.n, p.x, p.y);
+      ctx.fillStyle = dk ? (o.r === 5 ? '#BFE3FF' : '#FFFFFF') : (o.r === 5 ? '#1F4E8C' : '#1B2330'); ctx.fillText(o.n, p.x, p.y);
     }
   }
   if (view.z < 11) return;
-  const named = view.z >= 14;
+  const named = view.z >= 14, photo = onPhotoMap(), labels = [];
   for (const o of places) {
     if (!placesOn[o.k]) continue;
     const p = toScreen(o.lat, o.lon); if (p.x < -30 || p.y < -30 || p.x > w + 30 || p.y > h + 30) continue;
     const key = ground(o, named ? 64 : 40, named ? 64 : 40); if (taken.has(key)) continue; taken.add(key);
-    ctx.fillStyle = 'rgba(7,10,15,0.9)'; ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1.5;
-    ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(p.x - 16, p.y - 16, 32, 32, 8); else ctx.rect(p.x - 16, p.y - 16, 32, 32); ctx.fill(); ctx.stroke();
-    ctx.font = '18px system-ui, sans-serif'; ctx.fillStyle = '#FFFFFF'; ctx.fillText(emoji(KIND_BY[o.k].icon), p.x, p.y + 1);
-    if (named && o.n) {
-      const words = o.n.length > 22 ? o.n.slice(0, 21) + '…' : o.n;
-      ctx.font = '600 13px system-ui, sans-serif'; ctx.strokeStyle = 'rgba(7,10,15,0.9)'; ctx.lineWidth = 4; ctx.strokeText(words, p.x, p.y + 27); ctx.fillStyle = '#FFFFFF'; ctx.fillText(words, p.x, p.y + 27);
-    }
+    softShadow(p.x, p.y + 2, 15, 15, 0.22);              // a white disc with the kind's picture, like the places on a phone map
+    ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(p.x, p.y, 15, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(20,30,45,0.35)'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.font = '17px system-ui, sans-serif'; ctx.fillStyle = '#111111'; ctx.fillText(emoji(KIND_BY[o.k].icon), p.x, p.y + 1);
+    if (named && o.n) { const words = o.n.length > 22 ? o.n.slice(0, 21) + '…' : o.n; ctx.font = '600 13px system-ui, sans-serif'; const half = ctx.measureText(words).width / 2 + 6;
+      if (!labels.some((b) => Math.abs(b[0] - p.x) < b[2] + half && Math.abs(b[1] - p.y) < 18)) { haloText(words, p.x, p.y + 26, '600 13px system-ui, sans-serif', photo); labels.push([p.x, p.y, half]); } }
     placeHits.push({ o, x: p.x, y: p.y });
   }
 }
@@ -3374,21 +3414,36 @@ document.getElementById('pbox').addEventListener('click', (e) => { if (e.target.
 document.getElementById('pguide').addEventListener('click', () => { const o = placeShown; closePlace(); if (o) startGuide({ kind: 'spot', lat: o.lat, lon: o.lon, name: o.n || KIND_BY[o.k].name }); });
 document.getElementById('ppin').addEventListener('click', () => { const o = placeShown; closePlace(); if (o) { openNewWaypoint(o.lat, o.lon); const inp = document.getElementById('wpname'); if (inp && o.n) inp.value = o.n.slice(0, 28); } });
 
-function drawWaypoints(toScreen, w, h) {
+// ---------- Markers: one consistent look for everything the app puts on the map ----------
+function onPhotoMap() { const m = MAP_BY_ID[layer]; return !!m && !m.clean && (!!m.parts || !!PHOTO_MAPS[layer]); }
+function haloText(words, x, y, font, dark) {      // lettering with a soft edge so it reads on any map; white-on-dark over photos, dark-on-white on paper maps
+  ctx.font = font; ctx.lineJoin = 'round'; ctx.lineWidth = 4;
+  ctx.strokeStyle = dark ? 'rgba(8,10,14,0.9)' : 'rgba(255,255,255,0.95)'; ctx.strokeText(words, x, y);
+  ctx.fillStyle = dark ? '#FFFFFF' : '#1B2330'; ctx.fillText(words, x, y);
+}
+function softShadow(x, y, rx, ry, a) { ctx.save(); ctx.globalAlpha *= a; ctx.fillStyle = '#000000'; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
+const PIN_HAZ = new Set([0x26A0, 0x1F30A, 0x1F6A7, 0x3030, 0x1F4A7, 0x1F332, 0x26F0, 0x2744, 0x1F573, 0x1F6D1]);
+function pinColour(icon) { return PIN_HAZ.has(icon) ? '#F59E0B' : (icon === 0x1F46E ? '#2563EB' : (icon === 0x26FD || icon === 0x1F354 || icon === 0x1F3E0 || icon === 0x1F17F ? '#0E9F6E' : '#E5484D')); }
+function drawPin(x, y, colour, icon) {             // a teardrop pin standing on its spot: the tip is the exact place
+  const r = 17, cy = y - 27;
+  softShadow(x, y + 1, 9, 3.5, 0.35);
+  ctx.beginPath(); ctx.moveTo(x, y); ctx.bezierCurveTo(x - 5, y - 9, x - r - 2, cy + 12, x - r - 2, cy); ctx.arc(x, cy, r + 2, Math.PI, 0); ctx.bezierCurveTo(x + r + 2, cy + 12, x + 5, y - 9, x, y); ctx.closePath();
+  ctx.fillStyle = '#FFFFFF'; ctx.fill();
+  ctx.beginPath(); ctx.moveTo(x, y - 4); ctx.bezierCurveTo(x - 4, y - 11, x - r + 1, cy + 10, x - r + 1, cy); ctx.arc(x, cy, r - 1, Math.PI, 0); ctx.bezierCurveTo(x + r - 1, cy + 10, x + 4, y - 11, x, y - 4); ctx.closePath();
+  ctx.fillStyle = colour; ctx.fill();
+  ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(x, cy, 11.5, 0, Math.PI * 2); ctx.fill();
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  if (icon) { ctx.font = '15px system-ui, sans-serif'; ctx.fillStyle = '#111111'; ctx.fillText(emoji(icon), x, cy + 1); }
+  else { ctx.fillStyle = colour; ctx.beginPath(); ctx.arc(x, cy, 5, 0, Math.PI * 2); ctx.fill(); }
+}
+function drawWaypoints(toScreen, w, h) {
+  const dark = onPhotoMap(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   for (const wp of waypoints) {
     if (!wpVisible(wp)) continue;
     const p = toScreen(wp.lat, wp.lon);
-    if (p.x < -60 || p.y < -60 || p.x > w + 60 || p.y > h + 60) continue;
-    ctx.fillStyle = 'rgba(7,10,15,0.5)'; ctx.beginPath(); ctx.arc(p.x, p.y + 3, 22, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(p.x, p.y, 21, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#0B0F14'; ctx.beginPath(); ctx.arc(p.x, p.y, 17.5, 0, Math.PI * 2); ctx.fill();
-    if (wp.icon) { ctx.font = '19px system-ui, sans-serif'; ctx.fillStyle = '#FFFFFF'; ctx.fillText(emoji(wp.icon), p.x, p.y + 1); }
-    else { ctx.fillStyle = ACC; ctx.beginPath(); ctx.arc(p.x, p.y, 7, 0, Math.PI * 2); ctx.fill(); }
-    ctx.font = '700 14px system-ui, sans-serif';
-    const tw = ctx.measureText(wp.name).width + 14;
-    ctx.fillStyle = 'rgba(7,10,15,0.82)'; ctx.fillRect(p.x - tw / 2, p.y + 26, tw, 22);
-    ctx.fillStyle = '#FFFFFF'; ctx.fillText(wp.name, p.x, p.y + 38);
+    if (p.x < -60 || p.y < -60 || p.x > w + 60 || p.y > h + 70) continue;
+    drawPin(p.x, p.y, pinColour(wp.icon), wp.icon);
+    if (view.z >= 10) haloText(wp.name, p.x, p.y + 13, '700 14px system-ui, sans-serif', dark);
   }
 }
 function waypointAt(px, py) {           // which waypoint, if any, is under a tap
@@ -3396,7 +3451,7 @@ function waypointAt(px, py) {           // which waypoint, if any, is under a ta
   let best = null, bestD = 30;
   for (const wp of waypoints) {
     if (!wpVisible(wp)) continue;
-    const p = project(wp.lat, wp.lon, view.z), o = toScreenOffset(p.x - c0.x, p.y - c0.y), at = scr(o, w, h), d = Math.hypot(at.x - px, at.y - py);
+    const p = project(wp.lat, wp.lon, view.z), o = toScreenOffset(p.x - c0.x, p.y - c0.y), at = scr(o, w, h), d = Math.min(Math.hypot(at.x - px, at.y - py), Math.hypot(at.x - px, at.y - 27 - py));
     if (d < bestD) { best = wp; bestD = d; }
   }
   return best;
