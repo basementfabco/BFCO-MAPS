@@ -455,9 +455,24 @@
   html[data-skin] #menu, html[data-skin] #dashbtn, html[data-skin] #msg, html[data-skin] #pin { position: fixed; bottom: max(14px, env(safe-area-inset-bottom)); z-index: 5; width: var(--bw); height: 68px; gap: 10px; padding: 0 12px; clip-path: var(--cut); border: 1px solid var(--hair); }
   html[data-skin] #menu { left: 14px; } html[data-skin] #dashbtn { left: calc(22px + var(--bw)); } html[data-skin] #pin { left: calc(30px + var(--bw) * 2); } html[data-skin] #msg { left: calc(38px + var(--bw) * 3); }
   html[data-skin] #menu svg, html[data-skin] #dashbtn svg { width: 28px; height: 28px; flex-shrink: 0; } html[data-skin] #menu .rblabel, html[data-skin] #dashbtn .rblabel { font-size: 25px; }
-  #menubox { position: absolute; inset: 0; z-index: 25; background: rgba(0,0,0,0.66); display: flex; align-items: center; justify-content: center; padding: 14px; }
-  #menucard { width: min(760px, 100%); max-height: 100%; overflow-y: auto; padding: 22px; border-radius: var(--rad-lg); background: var(--solid); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px; }
-  #menucard .btn { flex: 1 1 200px; min-height: 76px; font-size: 23px; }
+  /* Menu: a drawer that slides out from the left edge, like the menu of any phone map app */
+  #menubox { position: absolute; inset: 0; z-index: 25; background: rgba(0,0,0,0); transition: background 0.2s ease; }
+  #menubox.open { background: rgba(0,0,0,0.6); }
+  #menucard { position: absolute; left: 0; top: 0; bottom: 0; width: min(380px, 88vw); overflow-y: auto; padding: 0 0 14px; background: var(--solid); border-right: 1px solid var(--line); box-shadow: 8px 0 30px rgba(0,0,0,0.5);
+    display: flex; flex-direction: column; transform: translateX(-102%); transition: transform 0.2s ease-out; overscroll-behavior: contain; }
+  #menubox.open #menucard { transform: none; }
+  @media (prefers-reduced-motion: reduce) { #menubox, #menucard { transition: none; } }
+  #drhead { display: flex; align-items: center; justify-content: space-between; padding: 14px 10px 10px 20px; position: sticky; top: 0; background: var(--solid); z-index: 1; }
+  #drhead b { font-family: var(--display, inherit); font-style: var(--ital); font-size: 26px; font-weight: 800; color: var(--snow); letter-spacing: 0.01em; }
+  .drx { width: 56px; height: 56px; display: grid; place-items: center; background: transparent; border: 0; color: var(--frost); border-radius: 50%; }
+  .drx svg, .dritem svg, .drsearch svg { width: 26px; height: 26px; fill: currentColor; flex: 0 0 26px; }
+  .drsearch { margin: 2px 14px 6px; min-height: 60px; display: flex; align-items: center; gap: 14px; padding: 0 18px; background: var(--raised); border: 2px solid var(--line); border-radius: min(var(--rad), 30px); color: var(--frost); font-size: 18px; font-weight: 600; text-align: left; }
+  .drsec { padding: 16px 22px 6px; font-size: 14px; font-weight: 700; color: var(--frost); border-top: 1px solid var(--hair); margin-top: 8px; }
+  .drsearch + .drsec { border-top: 0; margin-top: 0; }
+  .dritem { display: flex; align-items: center; gap: 18px; min-height: 60px; padding: 0 22px; background: transparent; border: 0; color: var(--snow); font-size: 20px; font-weight: 600; text-align: left; width: 100%; }
+  .dritem svg { color: var(--blaze); } .dritem.warn, .dritem.warn svg { color: var(--bad, #FF6B6B); }
+  .dritem[hidden], .drsearch[hidden] { display: none; }
+  @media (max-height: 520px) { .dritem { min-height: 52px; font-size: 18px; } }
   html[data-colors="daylight"] #menubox { background: rgba(20,28,36,0.5); }
   html[data-skin] #pill { width: 196px; justify-content: flex-start; }
   html[data-skin] #status.low { bottom: 96px; }
@@ -652,7 +667,7 @@
     html[data-skin] #menu, html[data-skin] #dashbtn, html[data-skin] #msg, html[data-skin] #pin { bottom: max(8px, env(safe-area-inset-bottom)); height: 62px; flex-direction: column; gap: 2px; padding: 0 2px; clip-path: var(--cut-sm); }
     html[data-skin] #menu { left: 8px; } html[data-skin] #dashbtn { left: calc(14px + var(--bw)); } html[data-skin] #pin { left: calc(20px + var(--bw) * 2); } html[data-skin] #msg { left: calc(26px + var(--bw) * 3); }
     html[data-skin] .rbl2, html[data-skin] #menu .rblabel, html[data-skin] #dashbtn .rblabel { font-size: 16px; display: inline; } html[data-skin] #msg svg, html[data-skin] #pin svg, html[data-skin] #menu svg, html[data-skin] #dashbtn svg { width: 22px; height: 22px; }
-    html[data-skin] #credit { bottom: 78px; } html[data-skin] #status.low { bottom: 82px; } #menucard .btn { min-height: 64px; font-size: 19px; }
+    html[data-skin] #credit { bottom: 78px; } html[data-skin] #status.low { bottom: 82px; }
     :where(html[data-skin]) #status { top: 66px; } html[data-skin] #guidebar { top: 64px; } :where(html[data-skin]) #app:has(#guidebar:not([hidden])) #status { top: 132px; }
     :where(html[data-skin]) #app:has(#setup:not([hidden])) #status, :where(html[data-skin]) #app:has(#wpbox:not([hidden])) #status, :where(html[data-skin]) #app:has(#msgbox:not([hidden])) #status { top: auto; bottom: 22px; }
     :where(html[data-skin]) #app:has(#dash:not([hidden])) #status { top: auto; bottom: 100px; }
@@ -674,6 +689,13 @@
   html[data-colors="daylight"] #dot { background: #8A939A; }
   html[data-colors="stealth"] .rb.on { background: var(--snow); }
   .coldot { display: inline-block; width: 16px; height: 16px; border-radius: 50%; border: 2px solid; margin-right: 8px; vertical-align: -2px; box-shadow: 0 0 0 1px var(--frost); }
+  #guideturn { display: block; font-size: 19px; font-weight: 800; margin-top: 2px; } #guideturn[hidden] { display: none; }
+  #onway { position: absolute; left: 50%; transform: translateX(-50%); bottom: 100px; z-index: 11; max-width: 70%; padding: 8px 18px; background: #1565C0; color: #FFFFFF; border: 2px solid #FFFFFF; border-radius: 10px; font-size: 20px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 4px 14px rgba(0,0,0,0.5); pointer-events: none; }
+  #onway[hidden], #app.picking #onway { display: none; }
+  #guideturn { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.25; }
+  :where(html[data-skin]) #app:has(#guideturn:not([hidden])) #status { top: 190px; } :where(html) #app:has(#guideturn:not([hidden])) #status { top: 206px; }
+  @media (max-width: 700px) { #guideturn { font-size: 16px; } :where(html[data-skin]) #app:has(#guideturn:not([hidden])) #status { top: 160px; } }
+  @media (max-width: 700px) { #guideturn { white-space: normal; } #guidebar { max-width: calc(100% - 74px); } }
   /* LOOKS-END */
 </style>
 </head>
@@ -772,11 +794,29 @@
     </div>
   </div>
   <div id="menubox" hidden>
-    <div id="menucard">
-      <div class="cardbig">Menu</div>
-      <div class="row"><button id="mnsetup" class="btn go">Setup</button><button id="mnmap" class="btn">Choose map</button></div>
-      <div class="row"><button id="mnsearch" class="btn">Search</button><button id="mnweather" class="btn">Weather</button><button id="mnroute" class="btn">Plan a route</button></div>
-      <div class="row"><button id="mninvite" class="btn">Invite a rider</button><button id="mnfit" class="btn">Show the whole group</button><button id="mnhome" class="btn">Home screen</button><button id="mnfull" class="btn" hidden>Open the full app</button><button id="mnleave" class="btn warn" hidden>Leave the ride</button><button id="mnclose" class="btn">Close</button></div>
+    <div id="menucard" role="dialog" aria-label="Menu">
+      <div id="drhead"><b>BFCO Maps</b><button id="mnclose" class="drx" aria-label="Close the menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.400 5 5 6.400 10.600 12 5 17.600 6.400 19 12 13.400 17.600 19 19 17.600 13.400 12 19 6.400 17.600 5 12 10.600z"/></svg></button></div>
+      <button id="mnsearch" class="drsearch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3a7 7 0 1 0 4.2 12.6l5.1 5.1 1.4-1.4-5.1-5.1A7 7 0 0 0 10 3zm0 2a5 5 0 1 1 0 10 5 5 0 0 1 0-10z"/></svg><span>Search places, pins and riders</span></button>
+      <div class="drsec">Navigate</div>
+      <button id="mnnav" class="dritem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 20 21l-8-4.5L4 21z"/></svg><span>Navigate to a place</span></button>
+      <button id="mngohome" class="dritem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 12h3v8h5v-6h4v6h5v-8h3z"/></svg><span>Take me home</span></button>
+      <button id="mnback" class="dritem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V1L6 7l6 6V9a5 5 0 1 1-5 5H5a7 7 0 1 0 7-9z"/></svg><span>Back to where I started</span></button>
+      <button id="mnroute" class="dritem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3a3 3 0 0 0-1 5.8V15a4 4 0 0 0 4 4h6.2a3 3 0 1 0 0-2H9a2 2 0 0 1-2-2V8.8A3 3 0 0 0 6 3z"/></svg><span>Plan a route</span></button>
+      <button id="mnstop" class="dritem warn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h12v12H6z"/></svg><span>Stop guidance</span></button>
+      <div class="drsec">Map</div>
+      <button id="mnmap" class="dritem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 1 8l11 6 11-6zm-8.2 9.5L1 13l11 6 11-6-2.8-1.5L12 16zm0 5L1 18l11 6 11-6-2.8-1.5L12 21z"/></svg><span>Choose map</span></button>
+      <button id="mnpin" class="dritem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 4.500a2.500 2.500 0 1 1 0 5 2.500 2.500 0 0 1 0-5z"/></svg><span>Drop a pin here</span></button>
+      <button id="mnfit" class="dritem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zm8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM1 19c0-3 3.5-5 7-5s7 2 7 5v1H1zm16 1v-1c0-1.5-.6-2.8-1.6-3.8 3.300-.2 7.600 1.200 7.600 3.800v1z"/></svg><span>Show the whole group</span></button>
+      <button id="mnarea" class="dritem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3h2v9l3.500-3.500 1.400 1.400L12 15.800 6.100 9.900l1.400-1.400L11 12zM4 18h16v2H4z"/></svg><span>Save my riding area for no signal</span></button>
+      <button id="mnweather" class="dritem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 19a5 5 0 0 1-.6-10A6.500 6.500 0 0 1 19 10.200 4.500 4.500 0 0 1 18.500 19z"/></svg><span>Weather</span></button>
+      <div class="drsec">Group</div>
+      <button id="mnmsg" class="dritem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v13H8l-5 4z"/></svg><span>Messages</span></button>
+      <button id="mninvite" class="dritem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 16a3 3 0 0 0-2.200 1L8.900 13a3 3 0 0 0 0-2l6.900-4A3 3 0 1 0 15 5a3 3 0 0 0 .1.700L8.200 9.700a3 3 0 1 0 0 4.600l6.900 4A3 3 0 1 0 18 16z"/></svg><span>Invite a rider</span></button>
+      <button id="mnleave" class="dritem warn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3H4v18h6v-2H6V5h4zm5.600 4.600L14.200 9l2 2H9v2h7.200l-2 2 1.400 1.400L20 12z"/></svg><span>Leave the ride</span></button>
+      <div class="drsec">App</div>
+      <button id="mnsetup" class="dritem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.400 13a7.500 7.500 0 0 0 0-2l2.100-1.600-2-3.500-2.500 1a7.500 7.500 0 0 0-1.700-1L15 3h-4l-.4 2.900a7.500 7.500 0 0 0-1.700 1l-2.500-1-2 3.500L6.600 11a7.500 7.500 0 0 0 0 2l-2.100 1.600 2 3.500 2.500-1a7.500 7.500 0 0 0 1.700 1L11 21h4l.4-2.900a7.500 7.500 0 0 0 1.700-1l2.500 1 2-3.500zM13 15.500a3.500 3.500 0 1 1 0-7 3.500 3.500 0 0 1 0 7z"/></svg><span>Setup</span></button>
+      <button id="mnhome" class="dritem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z"/></svg><span>Home screen</span></button>
+      <button id="mnfull" class="dritem" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v2H6v4H4zm10 0h6v6h-2V6h-4zM4 14h2v4h4v2H4zm14 0h2v6h-6v-2h4z"/></svg><span>Open the full app</span></button>
     </div>
   </div>
   <div id="tbox" class="sheet" hidden>
@@ -824,9 +864,10 @@
   </div>
   <div id="guidebar" hidden>
     <svg id="guidearrow" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 20 21l-8-4.500L4 21z"/></svg>
-    <div id="guidewords"><b id="guidedist"></b><span id="guidename"></span></div>
+    <div id="guidewords"><b id="guidedist"></b><span id="guidename"></span><span id="guideturn" hidden></span></div>
     <button id="guidestop">Stop</button>
   </div>
+  <div id="onway" hidden></div>
   <div id="alertbanner" hidden><b id="alerthead"></b><span id="alerttext"></span></div>
   <div id="mebox" hidden>
     <div id="mecard">
@@ -1022,7 +1063,7 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '9.9';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '10.0';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 28, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -1489,7 +1530,25 @@ async function saveTrails() {
   } catch (e) { return false; }
 }
 const canvas = document.getElementById('map');
-const ctx = canvas.getContext('2d');
+let ctx = canvas.getContext('2d');
+// ---------- 3D view while being guided: the map leans back so you see further ahead, the way a car's navigation does ----------
+const mainCtx = ctx; let TILT = null, tiltAmt = 0, tiltAt = 0, tiltHold = null, tiltCv = null;
+function tiltWanted() { return DEF.tilt3d !== false && !!guide && follow && !picking && view.z >= 12; }
+function tiltStep(w, h) {               // eases the lean in and out; returns the numbers the drawing needs, or null when the map is flat
+  const now = Date.now(), want = tiltWanted() ? 1 : 0, dt = Math.min(100, now - (tiltAt || now)); tiltAt = now;
+  if (tiltAmt !== want) { tiltAmt = want > tiltAmt ? Math.min(1, tiltAmt + dt / 500) : Math.max(0, tiltAmt - dt / 350); setTimeout(schedule, 16); }
+  if (tiltAmt < 0.01) { TILT = null; return null; }
+  const e = tiltAmt * tiltAmt * (3 - 2 * tiltAmt);
+  TILT = { y0: h / 2 + e * 0.24 * h, T: e / (1.7 * h) }; return TILT;
+}
+function scr(o, w, h) {                 // a spot's offset from the map centre (already turned to face the screen) -> where it lands on the screen
+  if (!TILT) return { x: o.x + w / 2, y: o.y + h / 2 };
+  const z = Math.max(0.3, 1 - o.y * TILT.T); return { x: w / 2 + o.x / z, y: TILT.y0 + o.y / z };
+}
+function unscr(px, py, w, h) {          // the other way: a screen spot -> offset from the map centre
+  if (!TILT) return { x: px - w / 2, y: py - h / 2 };
+  const s = py - TILT.y0, z = 1 / Math.max(0.2, 1 + s * TILT.T); return { x: (px - w / 2) * z, y: s * z };
+}
 
 // ---------- Extra layers: which are switched on ----------
 let layersOn = {};
@@ -1672,6 +1731,7 @@ let pending = false;
 function schedule() { if (!pending) { pending = true; requestAnimationFrame(() => { pending = false; renderMap(); }); } }
 
 function renderMap() {
+  if (tiltHold) { view.lat = tiltHold.lat; view.lon = tiltHold.lon; tiltHold = null; } ctx = mainCtx;
   const dpr = window.devicePixelRatio || 1;
   const w = canvas.clientWidth, h = canvas.clientHeight;
   if (!w || !h) return;
@@ -1683,9 +1743,21 @@ function renderMap() {
   aimMap(); const turning = turnMap();
   // When the map is turned, the map pictures and trails are drawn on a square big enough to cover the screen
   // at any angle, and that square is turned. Riders, pins and names are placed afterwards so they stay upright.
-  const turned = Math.abs(mapRot) > 0.0005;
-  const vw = turned ? Math.ceil(Math.hypot(w, h)) : w, vh = turned ? vw : h;
-  if (turned) { ctx.translate(w / 2, h / 2); ctx.rotate(-mapRot); ctx.translate(-vw / 2, -vh / 2); }
+  const tl = tiltStep(w, h);
+  const roadsHere = view.z >= 11 && roadsInView(w, h);
+  const turned = !!tl || Math.abs(mapRot) > 0.0005;
+  let vw = turned ? Math.ceil(Math.hypot(w, h)) : w, vh = turned ? vw : h, tRW = 0, tRH = 0, tTop = 0, tq = 1;
+  if (tl) {                             // leaning: the flat map is drawn on a spare sheet reaching further ahead, then laid back row by row
+    const sTop = -tl.y0, sBot = h - tl.y0, yBot = sBot / (1 + sBot * tl.T); tTop = sTop / (1 + sTop * tl.T);
+    tRW = Math.ceil(w / (1 + sTop * tl.T)); tRH = Math.ceil(yBot - tTop); tq = Math.min(dpr, 1.25);
+    vw = vh = Math.ceil(Math.hypot(tRW, tRH));
+    const cc = project(view.lat, view.lon, view.z), oo = toMapOffset(0, (tTop + yBot) / 2), ahead = unproject(cc.x + oo.x, cc.y + oo.y, view.z);
+    tiltHold = { lat: view.lat, lon: view.lon }; view.lat = ahead.lat; view.lon = ahead.lon;       // the sheet is centred on a spot ahead of you
+    if (!tiltCv) tiltCv = document.createElement('canvas');
+    const cw = Math.round(tRW * tq), ch = Math.round(tRH * tq); if (tiltCv.width !== cw || tiltCv.height !== ch) { tiltCv.width = cw; tiltCv.height = ch; }
+    ctx = tiltCv.getContext('2d'); ctx.setTransform(tq, 0, 0, tq, 0, 0); ctx.fillStyle = '#08090A'; ctx.fillRect(0, 0, tRW, tRH);
+    ctx.translate(tRW / 2, tRH / 2); ctx.rotate(-mapRot); ctx.translate(-vw / 2, -vh / 2);
+  } else if (turned) { ctx.translate(w / 2, h / 2); ctx.rotate(-mapRot); ctx.translate(-vw / 2, -vh / 2); }
 
   // map pictures
   ctx.imageSmoothingEnabled = true;
@@ -1735,7 +1807,7 @@ function renderMap() {
     const b = DEF.photoBright === undefined ? 1 : DEF.photoBright; if (!b) return;
     ctx.globalCompositeOperation = 'color-dodge'; ctx.fillStyle = b >= 2 ? '#6E6E6E' : '#484848'; ctx.fillRect(0, 0, vw, vh); ctx.globalCompositeOperation = 'source-over';
   };
-  const sharpRoads = !!shown.parts && view.z >= 11 && roadsInView(vw, vh);     // saved roads here: draw them sharp ourselves instead of the fuzzy road picture
+  const sharpRoads = !!shown.parts && roadsHere;     // saved roads here: draw them sharp ourselves instead of the fuzzy road picture
   const plainPhoto = shown.parts && (sharpRoads || (turned && uprightNames()));     // lettering in the map picture would be sideways: leave it off
   if (plainPhoto) { drawTiles(shown.parts[0]); lift(); }
   else if (shown.parts) {
@@ -1759,13 +1831,24 @@ function renderMap() {
     drawTiles(o.id);
   }
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  if (tl) {
+    if (trails.length && layersOn.trails) drawTrailSheet(vw, vh, 1, project(view.lat, view.lon, view.z), 1.08);
+    view.lat = tiltHold.lat; view.lon = tiltHold.lon; tiltHold = null; ctx = mainCtx; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const band = 2;                     // lay the sheet back: far rows are squeezed, near rows are spread
+    for (let y = 0; y < h; y += band) {
+      const s1 = y - tl.y0, s2 = s1 + band, y1 = s1 / (1 + s1 * tl.T), y2 = s2 / (1 + s2 * tl.T), z = 1 / (1 + (s1 + band / 2) * tl.T), sw = w * z;
+      ctx.drawImage(tiltCv, (tRW / 2 - sw / 2) * tq, (y1 - tTop) * tq, sw * tq, Math.max(0.5, (y2 - y1)) * tq, 0, y, w, band + 0.5);
+    }
+    const haze = ctx.createLinearGradient(0, 0, 0, h * 0.3); haze.addColorStop(0, 'rgba(160,185,205,' + (0.5 * tiltAmt).toFixed(2) + ')'); haze.addColorStop(1, 'rgba(160,185,205,0)');
+    ctx.fillStyle = haze; ctx.fillRect(0, 0, w, h * 0.3);          // distance fades toward the horizon
+  }
   const c0 = project(view.lat, view.lon, view.z);
-  const toScreen = (lat, lon) => { const p = project(lat, lon, view.z), o = toScreenOffset(p.x - c0.x, p.y - c0.y); return { x: o.x + w / 2, y: o.y + h / 2 }; };
+  const toScreen = (lat, lon) => { const p = project(lat, lon, view.z); return scr(toScreenOffset(p.x - c0.x, p.y - c0.y), w, h); };
 
   // trails: drawn once onto a spare sheet a bit bigger than the screen, then that sheet is simply slid around
   // while you drag. It is redrawn only when the zoom changes, you slide past its edge, or the trails change.
   if (sharpRoads) { ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); drawRoadLines(toScreen, w, h); ctx.restore(); }
-  if (trails.length && layersOn.trails) drawTrailSheet(vw, vh, turned ? Math.min(dpr, 2) : dpr, c0, turned ? 1.12 : 1.5);
+  if (!tl && trails.length && layersOn.trails) drawTrailSheet(vw, vh, turned ? Math.min(dpr, 2) : dpr, c0, turned ? 1.12 : 1.5);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);          // back to an upright screen for everything drawn on top
 
   if (!follow) {
@@ -1997,8 +2080,8 @@ function moved() {                      // note that the map is in motion, and r
 const clampZ = (z) => Math.max(3, Math.min(maxZof(layer) + 1, z));
 function canvasPoint(e) { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
 function latLonAt(px, py) {
-  const c = project(view.lat, view.lon, view.z);
-  const o = toMapOffset(px - canvas.clientWidth / 2, py - canvas.clientHeight / 2);
+  const c = project(view.lat, view.lon, view.z), u = unscr(px, py, canvas.clientWidth, canvas.clientHeight);
+  const o = toMapOffset(u.x, u.y);
   return unproject(c.x + o.x, c.y + o.y, view.z);
 }
 function setZoom(z, anchor, px, py) {   // change zoom; with an anchor, keep that spot under the finger
@@ -2191,6 +2274,8 @@ const DEFAULT_ROWS = [
   { g: 'map', action: 'home',    name: 'Home area',                     detail: () => DEF.home ? 'Set to a spot you chose.' : 'Rangeley, Maine (built in).', label: 'Choose on the map' },
   { g: 'map', key: 'sharp',      name: 'Map sharpness',                 detail: 'Extra sharp uses finer map pictures: crisper, but lettering is smaller and it loads more.', start: 'auto', opts: () => [['auto', 'Automatic'], ['on', 'Extra sharp'], ['off', 'Standard']] },
   { g: 'map', key: 'headUp',     name: 'Turn the map to face the way I am going', detail: 'While following you. Off keeps north at the top. Tapping the crosshair button twice also switches this.', start: true, opts: () => YESNO },
+  { g: 'map', key: 'tilt3d', name: '3D view while guiding', detail: 'When "Guide me to" is on and the map is following you, it zooms in and leans back so you see further up the trail. Touch the map to go back to the flat view.', start: true, opts: () => YESNO },
+  { g: 'map', key: 'wayName', name: 'Show the name of the trail or road I am on', detail: 'A small name plate at the bottom of the map while it follows you. Names come from your saved riding area.', start: true, opts: () => YESNO },
   { g: 'map', key: 'photoBright', name: 'Brighten the photo maps', detail: 'Aerial photos of woods come out dark. This lightens Satellite, Hybrid and the NH photo maps so they are easier to see.', start: 1, opts: () => [[0, 'Off'], [1, 'Brighter'], [2, 'Brightest']] },
   { g: 'map', key: 'upNames',    name: 'Keep names upright when the map turns', detail: 'Photo maps with white roads and names (the hybrids) show the plain photo while turned, and town, lake and place names are drawn upright from your saved Places. Lettering that is part of the Topo map picture cannot be turned.', start: true, opts: () => YESNO },
   { g: 'map', key: 'recenter',   name: 'Go back to me after I touch the map', detail: 'How long the map waits after you slide or zoom it before it returns to you and follows again.', start: 10, opts: () => [[10, 'After 10 seconds'], [20, 'After 20 seconds'], [5, 'After 5 seconds'], [0, 'Never']] },
@@ -2220,8 +2305,17 @@ const LOOKS = [
 // ---------- Menu: the less-used buttons live here in the new layout, so the map keeps only what you reach for while riding ----------
 const newLayout = () => document.documentElement.hasAttribute('data-skin');
 function bottomH() { return newLayout() ? document.getElementById('msg').offsetHeight + 14 : listEl.offsetHeight; }      // room taken at the bottom of the map
-function closeMenu() { document.getElementById('menubox').hidden = true; }
-function openMenu() { document.getElementById('mnhome').hidden = document.getElementById('home').hidden; ['mnsetup', 'mnmap'].forEach((id) => { document.getElementById(id).hidden = guest; }); ['mnfull', 'mnleave'].forEach((id) => { document.getElementById(id).hidden = !guest; }); document.getElementById('mninvite').hidden = !rideOn() || watchOnly; document.getElementById('mnroute').hidden = watchOnly; document.getElementById('mnleave').textContent = watchOnly ? 'Stop watching' : 'Leave the ride'; document.getElementById('menubox').hidden = false; }
+let menuTimer = 0;
+function closeMenu() { const box = document.getElementById('menubox'); if (box.hidden) return; box.classList.remove('open'); clearTimeout(menuTimer); menuTimer = setTimeout(() => { box.hidden = true; }, 220); }
+function openMenu() { document.getElementById('mnhome').hidden = document.getElementById('home').hidden; ['mnsetup', 'mnmap'].forEach((id) => { document.getElementById(id).hidden = guest; }); ['mnfull', 'mnleave'].forEach((id) => { document.getElementById(id).hidden = !guest; }); document.getElementById('mninvite').hidden = !rideOn() || watchOnly; document.getElementById('mnroute').hidden = watchOnly; document.getElementById('mnleave').textContent = watchOnly ? 'Stop watching' : 'Leave the ride'; document.getElementById('mnstop').hidden = !guide; document.getElementById('mngohome').hidden = !DEF.home || watchOnly; document.getElementById('mnback').hidden = watchOnly || ridePoints().length < 3; ['mnnav', 'mnpin', 'mnarea', 'mnmsg'].forEach((id) => { document.getElementById(id).hidden = watchOnly || (guest && id === 'mnarea'); });
+  const box = document.getElementById('menubox'); clearTimeout(menuTimer); box.hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => box.classList.add('open'))); }
+document.getElementById('mnnav').addEventListener('click', () => openSearch());
+document.getElementById('mngohome').addEventListener('click', () => { closeMenu(); startGuide({ kind: 'home' }); });
+document.getElementById('mnback').addEventListener('click', () => { closeMenu(); startGuide({ kind: 'back' }); });
+document.getElementById('mnstop').addEventListener('click', () => { closeMenu(); stopGuide(); setStatus('Guidance stopped.', ''); });
+document.getElementById('mnpin').addEventListener('click', () => { closeMenu(); document.getElementById('pin').click(); });
+document.getElementById('mnmsg').addEventListener('click', () => { closeMenu(); document.getElementById('msg').click(); });
+document.getElementById('mnarea').addEventListener('click', () => { closeMenu(); pickArea('maps'); });
 document.getElementById('menu').addEventListener('click', (e) => { if (!newLayout()) return; e.stopImmediatePropagation(); openMenu(); }, true);
 document.getElementById('menubox').addEventListener('click', (e) => { if (e.target.id === 'menubox') closeMenu(); });
 document.getElementById('mnclose').addEventListener('click', closeMenu);
@@ -3054,7 +3148,7 @@ function waypointAt(px, py) {           // which waypoint, if any, is under a ta
   let best = null, bestD = 30;
   for (const wp of waypoints) {
     if (!wpVisible(wp)) continue;
-    const p = project(wp.lat, wp.lon, view.z), o = toScreenOffset(p.x - c0.x, p.y - c0.y), d = Math.hypot(o.x + w / 2 - px, o.y + h / 2 - py);
+    const p = project(wp.lat, wp.lon, view.z), o = toScreenOffset(p.x - c0.x, p.y - c0.y), at = scr(o, w, h), d = Math.hypot(at.x - px, at.y - py);
     if (d < bestD) { best = wp; bestD = d; }
   }
   return best;
@@ -3953,7 +4047,7 @@ function riderAt(px, py) {              // which rider, if any, is under a tap
   let best = null, bestD = 56;          // a generous target: gloves and a moving sled
   riders.forEach((r) => {
     if (r.num === myNum || r.lat === null || !inGroup(r)) return;
-    const q = project(r.lat, r.lon, view.z), o = toScreenOffset(q.x - c0.x, q.y - c0.y), d = Math.hypot(o.x + w / 2 - px, o.y + h / 2 - py);
+    const q = project(r.lat, r.lon, view.z), o = toScreenOffset(q.x - c0.x, q.y - c0.y), at = scr(o, w, h), d = Math.hypot(at.x - px, at.y - py);
     if (d < bestD) { best = r; bestD = d; }
   });
   riderAt.d = best ? bestD : Infinity;
@@ -4131,7 +4225,7 @@ function rideNote() {                   // called whenever a position comes in
 }
 function fmtDur(sec) { sec = Math.max(0, Math.round(sec)); const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60); return h ? h + ' h ' + m + ' min' : m + ' min'; }
 function ridePoints() { const pts = crumbs.get('me') || []; return ride ? pts.filter((p) => p[2] >= ride.start - 5) : pts; }
-function meAt(px, py) { meAt.d = Infinity; const here = me(); if (!here) return false; const w = canvas.clientWidth, h = canvas.clientHeight, c0 = project(view.lat, view.lon, view.z), q = project(here.lat, here.lon, view.z), o = toScreenOffset(q.x - c0.x, q.y - c0.y); meAt.d = Math.hypot(o.x + w / 2 - px, o.y + h / 2 - py); return meAt.d < 50; }
+function meAt(px, py) { meAt.d = Infinity; const here = me(); if (!here) return false; const w = canvas.clientWidth, h = canvas.clientHeight, c0 = project(view.lat, view.lon, view.z), q = project(here.lat, here.lon, view.z), o = toScreenOffset(q.x - c0.x, q.y - c0.y); const at = scr(o, w, h); meAt.d = Math.hypot(at.x - px, at.y - py); return meAt.d < 50; }
 function openMe() {
   const box = document.getElementById('mestats'); box.textContent = '';
   const cell = (big, small) => { const d = document.createElement('div'), b = document.createElement('b'), sp = document.createElement('span'); b.textContent = big; sp.textContent = small; d.append(b, sp); box.appendChild(d); };
@@ -4162,7 +4256,7 @@ document.getElementById('meend').addEventListener('click', () => {
 
 // ---------- Guide me to a rider, a pin, home, or back the way I came ----------
 function startGuide(g) {
-  guide = g; guide.told = false; setFollow(true); const here = me(); if (here) { view.lat = here.lat; view.lon = here.lon; }
+  guide = g; guide.told = false; setFollow(true); const here = me(); if (here) { view.lat = here.lat; view.lon = here.lon; if (DEF.tilt3d !== false && view.z < 15.5) view.z = 15.5; }
   if (g.kind === 'back') setStatus('Guiding you to ' + guideName() + '. The arrow shows which way to go.', 'ok');
   else if (g.kind === 'lead') { planRoute(false); setStatus('Following ' + guideName() + '. The line is the trail they left, and the arrow points along it.', 'ok'); if (DEF.speak !== false) speak('Following ' + guideName()); }
   else planRoute(true);
@@ -4202,7 +4296,7 @@ function guidePaint() {
   document.getElementById('guidedist').textContent = fmtDist(t.miles);
   document.getElementById('guidename').textContent = guide.kind === 'lead' ? 'Following ' + guideName() : (guide.kind === 'back' ? 'Back to ' : 'To ') + guideName() + (guide.kind === 'back' ? '' : (guide.route ? (guide.route.by[2] > 0.05 ? ' \u00b7 trails + paved road' : (guide.route.by[1] > 0.05 ? ' \u00b7 trails + woods road' : ' \u00b7 on trails')) : ' \u00b7 straight line'));
   document.getElementById('guidearrow').style.transform = 'rotate(' + Math.round(bearing(here, t) - mapRot / RAD) + 'deg)';
-  bar.hidden = false;
+  bar.hidden = false; turnPaint(t, here);
   if (guide.kind === 'lead') return;
   if (distMi(here, t.end) * 1609 < 40 && !guide.told) { guide.told = true; setStatus('You have arrived at ' + guideName() + '.', 'ok'); if (DEF.speak !== false) speak('You have arrived at ' + guideName()); if (guide.kind !== 'rider') stopGuide(); }
   else if (distMi(here, t.end) * 1609 > 120) guide.told = false;
@@ -4233,7 +4327,54 @@ document.getElementById('rguide').addEventListener('click', () => { const r = ri
 document.getElementById('wpguide').addEventListener('click', () => { const wp = wpShown; closeWaypointBox(); if (wp) startGuide({ kind: 'pin', id: wp.id }); });
 document.getElementById('meback').addEventListener('click', () => { closeMe(); startGuide({ kind: 'back' }); });
 document.getElementById('mehome').addEventListener('click', () => { closeMe(); startGuide({ kind: 'home' }); });
-setInterval(() => { if (guide) guidePaint(); }, 3000);
+setInterval(() => { if (guide) guidePaint(); onWayPaint(); }, 3000);
+// ---------- Turn-by-turn: the name of the trail or road you are on, and the next turn with the name of what you turn onto ----------
+function segMeters(lat, lon, a, b) {      // how far a spot is from one straight piece of a line, in metres
+  const kx = 111320 * Math.cos(lat * RAD), ky = 110540, px = (lon - a[1]) * kx, py = (lat - a[0]) * ky, vx = (b[1] - a[1]) * kx, vy = (b[0] - a[0]) * ky;
+  const L = vx * vx + vy * vy, u = L ? Math.max(0, Math.min(1, (px * vx + py * vy) / L)) : 0; return Math.hypot(px - vx * u, py - vy * u);
+}
+function wayNameAt(lat, lon, tol) {       // the named trail (first choice) or road within a few metres of a spot
+  tol = tol || 30; const pad = tol / 90000; let best = '', bestD = tol;
+  for (const list of [trails, roads]) {
+    for (const r of list) {
+      const nm = r.nm || r.rf; if (!nm || r.length < 2) continue; if (!r.b) roadBox(r);
+      if (lat < r.b[0] - pad || lat > r.b[2] + pad || lon < r.b[1] - pad * 1.5 || lon > r.b[3] + pad * 1.5) continue;
+      for (let i = 0; i < r.length - 1; i++) { const d = segMeters(lat, lon, r[i], r[i + 1]); if (d < bestD) { bestD = d; best = nm; } }
+    }
+    if (best) return best;                // a trail beats a road that runs beside it
+  }
+  return best;
+}
+function nextTurn(path, here) {           // path is listed from the far end back to me
+  const pts = [[here.lat, here.lon]]; for (let i = path.length - 1; i >= 0; i--) pts.push(path[i]);
+  if (pts.length < 3) return null;
+  const run = [0]; for (let i = 1; i < pts.length; i++) run.push(run[i - 1] + distMi({ lat: pts[i - 1][0], lon: pts[i - 1][1] }, { lat: pts[i][0], lon: pts[i][1] }) * 1609);
+  const spot = (m) => { let i = 1; while (i < pts.length - 1 && run[i] < m) i++; const f = Math.max(0, Math.min(1, (m - run[i - 1]) / Math.max(0.01, run[i] - run[i - 1]))); return { lat: pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * f, lon: pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * f }; };
+  const total = run[run.length - 1], now = wayNameAt(here.lat, here.lon, 40);
+  for (let i = 1; i < pts.length - 1; i++) {
+    const m = run[i]; if (m < 12) continue; if (m > 8000) break;
+    const before = bearing(spot(Math.max(0, m - 28)), spot(m)), after = bearing(spot(m), spot(Math.min(total, m + 28)));
+    let turn = ((after - before + 540) % 360) - 180; const big = Math.abs(turn);
+    if (big < 38) continue;
+    const onto = wayNameAt(spot(Math.min(total, m + 45)).lat, spot(Math.min(total, m + 45)).lon, 35);
+    if (big < 65 && onto && onto === now) continue;      // the same trail simply bends
+    return { miles: m / 1609, dir: (big > 120 ? 'Sharp ' : '') + (turn < 0 ? 'left' : 'right'), left: turn < 0, onto, key: Math.round(pts[i][0] * 2e4) + ',' + Math.round(pts[i][1] * 2e4) };
+  }
+  return null;
+}
+function turnPaint(t, here) {
+  const el = document.getElementById('guideturn'); let nt = null;
+  if (t && t.path && t.path.length > 1 && guide && guide.kind !== 'lead') { try { nt = nextTurn(t.path, here); } catch (e) {} }
+  if (!nt) { el.hidden = true; return; }
+  const dir = nt.dir.charAt(0).toUpperCase() + nt.dir.slice(1);
+  el.textContent = (nt.left ? '\u21B0 ' : '\u21B1 ') + dir + ' in ' + fmtDist(nt.miles) + (nt.onto ? ' onto ' + nt.onto : ''); el.hidden = false;
+  if (nt.miles < 0.12 && guide.turnTold !== nt.key) { guide.turnTold = nt.key; if (DEF.speak !== false) speak('Turn ' + nt.dir.toLowerCase() + (nt.onto ? ' onto ' + nt.onto : '') + ' ahead'); }
+}
+function onWayPaint() {                   // the name of what you are riding on, at the bottom of the map while it follows you
+  const el = document.getElementById('onway'), here = me(); let nm = '';
+  if (follow && here && DEF.wayName !== false && !picking && document.getElementById('dash').hidden) { try { nm = wayNameAt(here.lat, here.lon, 30); } catch (e) {} }
+  el.textContent = nm; el.hidden = !nm; if (nm) el.style.bottom = (bottomH() + 14) + 'px';
+}
 
 // ---------- Routes along the saved trails: "Guide me to" follows trails where it can, and says so when it cannot ----------
 // Roads come from OpenStreetMap and are saved with the trails. Kinds: 1 = unpaved road or woods road, 2 = road that is probably paved.
