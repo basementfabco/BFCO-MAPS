@@ -859,7 +859,7 @@
       <div id="tabs">
         <div class="stitle">Setup</div>
         <button class="tab" data-tab="home">Home screen</button>
-        <button class="tab" data-tab="look">Look</button>
+        <button class="tab" data-tab="look">Look and feel</button>
         <button class="tab on" data-tab="map">Map</button>
         <button class="tab" data-tab="dash">Dash</button>
         <button class="tab" data-tab="riders">Riders</button>
@@ -2220,7 +2220,7 @@ function applyRail() {
 }
 function buildRail() {
   const box = document.getElementById('railrows'); box.textContent = '';
-  if (!newLayout()) { const note = document.createElement('p'); note.textContent = 'The Classic look keeps its own fixed buttons. Pick any other look under the Look tab to choose them here.'; box.appendChild(note); return; }
+  if (!newLayout()) { const note = document.createElement('p'); note.textContent = 'The Classic look keeps its own fixed buttons. Pick any other look under the Look and feel tab to choose them here.'; box.appendChild(note); return; }
   box.appendChild(choiceRow('Side of the screen', 'Left keeps your right hand free for the throttle.', [['right', 'Right'], ['left', 'Left']], () => (DEF.railSide === 'left' ? 'left' : 'right'), (v) => { setDef('railSide', v); applyRail(); schedule(); }));
   for (const o of RAIL) box.appendChild(switchRow(o.name, o.detail || '', () => railOn(o), (on) => { const r = Object.assign({}, DEF.rail || {}); r[o.id] = on; setDef('rail', r); applyRail(); }));
 }
