@@ -1071,7 +1071,7 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '10.9';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '11.0';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 28, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -1589,12 +1589,25 @@ function touchTile(lyr, z, x, y) {
     hit.t = frameNo;
     if (hit.img) { mem.delete(key); mem.set(key, hit); return hit; }      // used just now: move to the back of the forget-first queue
     if (hit.loading) return hit;
-    if (Date.now() - hit.miss < 30000) return hit;      // do not hammer a missing picture
+    if (Date.now() - hit.miss < (hit.n >= 2 ? 30000 : 4000)) return hit;      // a missing picture: try again soon once, then do not hammer it
   }
-  const rec = { loading: true, t: frameNo };
+  const rec = { loading: true, t: frameNo, n: hit && hit.n ? hit.n : 0 };
   mem.set(key, rec);
-  loadTile(key, tileUrl(lyr, z, x, y));
+  tileQ.push({ key, url: tileUrl(lyr, z, x, y), rec }); pumpTiles();
   return rec;
+}
+// Map pictures are fetched a few at a time, newest request first. When you sweep across the map, the ones you have
+// already left behind are dropped from the line instead of holding up the ones now on screen.
+const tileQ = []; let tileBusy = 0;
+function pumpTiles() {
+  while (tileBusy < 10 && tileQ.length) {
+    let pick = tileQ.length - 1; for (let i = tileQ.length - 2, far = Math.max(0, tileQ.length - 40); i >= far; i--) if (tileQ[i].rec.t > tileQ[pick].rec.t) pick = i;
+    const job = tileQ.splice(pick, 1)[0];
+    if (mem.get(job.key) !== job.rec) continue;
+    if (job.rec.t < frameNo - 30) { mem.delete(job.key); continue; }      // not on screen for a while: forget it, it is asked for again if you come back
+    tileBusy++;
+    loadTile(job.key, job.url, job.rec.n).catch(() => { mem.set(job.key, { img: null, miss: Date.now(), t: frameNo, n: job.rec.n + 1 }); }).then(() => { tileBusy--; pumpTiles(); });
+  }
 }
 const mapHealth = { ok: 0, fail: 0, why: '' };
 function alternates(url) {             // the address itself, then a backup source if there is one
@@ -1603,20 +1616,21 @@ function alternates(url) {             // the address itself, then a backup sour
 }
 function loadImageElement(url) {          // plain picture loading: works even where the fetch below is blocked
   return new Promise((resolve, reject) => {
-    const im = new Image();
-    im.onload = () => resolve(im);
-    im.onerror = () => reject(new Error('picture blocked or missing'));
+    const im = new Image(), slow = setTimeout(() => { im.onload = im.onerror = null; im.src = ''; reject(new Error('map server too slow')); }, 20000);
+    im.onload = () => { clearTimeout(slow); resolve(im); };
+    im.onerror = () => { clearTimeout(slow); reject(new Error('picture blocked or missing')); };
     im.src = url;
   });
 }
 async function pictureFrom(url, store) {
   let res = store ? await store.match(url) : null;
   if (!res && navigator.onLine) {
+    const stop = new AbortController(), slow = setTimeout(() => stop.abort(), 20000);
     try {
-      res = await fetch(url, { mode: 'cors' });
+      res = await fetch(url, { mode: 'cors', signal: stop.signal }); clearTimeout(slow);
       if (res.ok && store) store.put(url, res.clone()).catch(() => {});
       if (!res.ok) mapHealth.why = 'map server answered ' + res.status;
-    } catch (e) { res = null; mapHealth.why = 'download blocked'; }
+    } catch (e) { clearTimeout(slow); res = null; mapHealth.why = stop.signal.aborted ? 'map server too slow' : 'download blocked'; if (stop.signal.aborted) return null; }
   }
   if (res && res.ok) {
     const blob = await res.blob();
@@ -1626,7 +1640,7 @@ async function pictureFrom(url, store) {
   if (!navigator.onLine) { mapHealth.why = 'no internet and this spot is not saved for this map type'; return null; }
   return await loadImageElement(url);
 }
-async function loadTile(key, url) {
+async function loadTile(key, url, tries) {
   let img = null;
   const store = await tileStore;
   for (const u of alternates(url)) {
@@ -1635,7 +1649,7 @@ async function loadTile(key, url) {
   }
   if (!MAP_BY_ID[key.slice(0, key.indexOf('/'))].over) { if (img) mapHealth.ok++; else mapHealth.fail++; }
   showMapHealth();
-  mem.set(key, img ? { img, t: frameNo } : { img: null, miss: Date.now(), t: frameNo });
+  mem.set(key, img ? { img, t: frameNo } : { img: null, miss: Date.now(), t: frameNo, n: (tries || 0) + 1 });
   const room = Math.max(400, Math.round(Math.max(frameTiles, lastFrameTiles) * 2.5));      // big screens with several layers on need far more than a small one
   if (mem.size > room) {                                  // forget the oldest pictures, but never one the screen used in the last few frames
     let drop = mem.size - Math.round(room * 0.75);
@@ -1743,8 +1757,17 @@ function face(rec, kind) {
 // ---------- Drawing the map ----------
 let pending = false;
 function schedule() { if (!pending) { pending = true; requestAnimationFrame(() => { pending = false; renderMap(); }); } }
+let drawFails = 0;
+function renderMap() {                  // if one frame trips over something, put the drawing tools back and try again instead of leaving a frozen or half-drawn map
+  try { renderMapNow(); drawFails = 0; }
+  catch (err) {
+    if (tiltHold) { view.lat = tiltHold.lat; view.lon = tiltHold.lon; view.z = tiltHold.z; tiltHold = null; }
+    ctx = mainCtx; try { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; } catch (e) {}
+    if (drawFails++ < 5) setTimeout(schedule, 120); else if (drawFails === 6) { try { console.error('map drawing keeps failing', err); } catch (e) {} }
+  }
+}
 
-function renderMap() {
+function renderMapNow() {
   frameNo++; lastFrameTiles = frameTiles; frameTiles = 0;
   if (tiltHold) { view.lat = tiltHold.lat; view.lon = tiltHold.lon; view.z = tiltHold.z; tiltHold = null; } ctx = mainCtx;
   const dpr = window.devicePixelRatio || 1;
@@ -1754,7 +1777,8 @@ function renderMap() {
     canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
   }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.fillStyle = '#08090A'; ctx.fillRect(0, 0, w, h);
+  const blank = (MAP_BY_ID[layer] && (MAP_BY_ID[layer].clean || layer === 'topo')) ? '#D5D9C6' : ((MAP_BY_ID[layer] && (MAP_BY_ID[layer].parts || PHOTO_MAPS[layer])) ? '#2B3A2E' : '#C9CCC2');      // what shows for a moment before a picture arrives
+  ctx.fillStyle = blank; ctx.fillRect(0, 0, w, h);
   aimMap(); const turning = turnMap();
   // When the map is turned, the map pictures and trails are drawn on a square big enough to cover the screen
   // at any angle, and that square is turned. Riders, pins and names are placed afterwards so they stay upright.
@@ -1769,7 +1793,7 @@ function renderMap() {
     view.lat = ahead.lat; view.lon = ahead.lon; view.z = tiltHold.z + Math.log2(P.k);
     if (!tiltCvs[n]) tiltCvs[n] = document.createElement('canvas');
     const cv = tiltCvs[n], cw = Math.round(P.RW * tq), ch = Math.round(P.RH * tq); if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
-    ctx = cv.getContext('2d'); ctx.setTransform(tq, 0, 0, tq, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = '#08090A'; ctx.fillRect(0, 0, P.RW, P.RH);
+    ctx = cv.getContext('2d'); ctx.setTransform(tq, 0, 0, tq, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = blank; ctx.fillRect(0, 0, P.RW, P.RH);
     ctx.translate(P.RW / 2, P.RH / 2); ctx.rotate(-mapRot); ctx.translate(-vw / 2, -vh / 2); ctx.imageSmoothingEnabled = true;
   };
   if (tl) {                             // leaning: the flat map is drawn on spare sheets reaching further ahead, then laid back row by row.
@@ -1813,6 +1837,7 @@ function renderMap() {
         }
         if (parent && parent.loading) break;
       }
+      if (!filled && rec.loading && tz >= 4 && !MAP_BY_ID[lyr].over) touchTile(lyr, tz - 3, tx >> 3, ty >> 3);      // nothing to show here yet: one wide picture covers 64 of these squares and arrives first
       if (!filled) {                    // zooming out: shrink the four closer pictures we already have
         const half = size / 2;
         for (let k = 0; k < 4; k++) {
@@ -2058,7 +2083,7 @@ function dataChanged() {
     setFollow(true);
     setStatus('Found you. The map is following your position.', 'ok');
   }
-  if (follow && here) { view.lat = here.lat; view.lon = here.lon; if (view.z < 11) view.z = 13; }
+  if (follow && here) { glideTo(here); if (view.z < 11) view.z = 13; }
   renderList(); schedule();
   if (tabShows('group')) renderGroup(false);
   if (wantGroup && typeof params !== 'undefined') {
@@ -2083,6 +2108,18 @@ function noteHeading() {
   if (m < 12) return;                                   // standing still or GPS wobble: keep the last direction
   if (m < 3000) heading = bearing(headFrom, here);      // a huge jump is a fresh fix, not travel
   headFrom = { lat: here.lat, lon: here.lon };
+}
+let glide = null;
+function glideTo(here) {               // ease the map centre to a new position over about a second; big jumps just go there
+  const far = distMi({ lat: view.lat, lon: view.lon }, here) * 1609, px = far / (156543 * Math.cos(view.lat * RAD) / Math.pow(2, view.z));
+  if (px < 1.5 || px > Math.max(canvas.clientWidth, canvas.clientHeight) || fingers.size) { view.lat = here.lat; view.lon = here.lon; glide = null; return; }
+  const from = { lat: view.lat, lon: view.lon }, t0 = performance.now(), mine = glide = { to: here };
+  const step = (now) => {
+    if (glide !== mine || !follow) return;
+    const t = Math.min(1, (now - t0) / 950); view.lat = from.lat + (here.lat - from.lat) * t; view.lon = from.lon + (here.lon - from.lon) * t; schedule();
+    if (t < 1) requestAnimationFrame(step); else glide = null;
+  };
+  requestAnimationFrame(step);
 }
 function aimMap() { rotTarget = !follow ? mapRot : (headUpOn() && heading !== null ? heading * RAD : 0); }
 function turnMap() {                    // ease towards the target by the shortest way round; true while still turning
@@ -2525,6 +2562,7 @@ function startFling() {                 // a flick: the map keeps going and ease
 function northUp() { setFollow(false); mapRot = 0; rotTarget = 0; manualTilt = 0; moved(); schedule(); setStatus('North is at the top.', ''); }
 canvas.addEventListener('pointerdown', (e) => {
   wantMe = false; if (!follow) armRecenter(); stopFling();
+  if (e.isPrimary !== false && fingers.size && e.pointerType !== 'mouse') { fingers.clear(); pinch = null; drag = null; oneZoom = null; tiltByHand = false; }      // a first finger going down means no others are really down
   fingers.set(e.pointerId, canvasPoint(e));
   try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
   if (fingers.size === 1) {
@@ -3686,7 +3724,7 @@ installBtn.addEventListener('click', async () => {
 window.addEventListener('appinstalled', () => { installBtn.hidden = true; setStatus('Installed. Look for Buddy Map in your apps.', 'ok'); });
 
 window.addEventListener('resize', schedule);
-window.addEventListener('online', schedule);
+window.addEventListener('online', () => { for (const [k, v] of mem) if (v && v.img === null) mem.delete(k); schedule(); });
 setInterval(() => { renderList(); schedule(); }, 15000);
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('sw.js').catch(() => {});
