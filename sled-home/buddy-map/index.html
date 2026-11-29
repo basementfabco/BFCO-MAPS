@@ -700,6 +700,34 @@
   #statepick { flex: 1 1 200px; min-height: 64px; padding: 0 14px; font-size: 19px; font-weight: 600; background: var(--raised); color: var(--snow); border: 2px solid var(--line); border-radius: min(var(--rad), 12px); }
   #wpquick .btn { min-height: 54px; font-size: 18px; flex: 1 1 150px; padding: 4px 8px; } #wpquick { gap: 8px; } #wpquick .stitle2 { margin: 2px 0 -2px; }
   @media (max-width: 700px) { #wpquick .btn { min-height: 48px; font-size: 16px; flex: 1 1 120px; } }
+  /* Map options: a pane of frosted glass floating over the map */
+  #glasscatch { position: absolute; inset: 0; z-index: 23; } #glasscatch[hidden] { display: none; }
+  #glass { position: absolute; z-index: 24; right: 84px; top: 12px; width: min(430px, calc(100% - 110px)); max-height: calc(100% - 118px); display: flex; flex-direction: column; overflow: hidden;
+    color: #FFFFFF; border-radius: 28px; border: 1px solid rgba(255,255,255,0.34);
+    background: linear-gradient(160deg, rgba(255,255,255,0.16), rgba(40,50,62,0.22) 36%, rgba(14,18,24,0.40));
+    -webkit-backdrop-filter: blur(26px) saturate(1.7) brightness(0.62); backdrop-filter: blur(26px) saturate(1.7) brightness(0.62);
+    box-shadow: 0 18px 50px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.55), inset 0 -1px 0 rgba(255,255,255,0.10), inset 0 0 22px rgba(255,255,255,0.06);
+    opacity: 0; transform: translateY(-10px) scale(0.97); transform-origin: top right; transition: opacity 0.18s ease, transform 0.18s ease; }
+  #glass.open { opacity: 1; transform: none; } #glass[hidden] { display: none; }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { #glass { background: rgba(18,22,28,0.90); } }
+  html[data-rail="left"] #glass { right: auto; left: 84px; transform-origin: top left; }
+  @media (prefers-reduced-motion: reduce) { #glass { transition: none; } }
+  #glasshead { display: flex; align-items: center; justify-content: space-between; padding: 12px 10px 4px 22px; }
+  #glasshead b { font-size: 22px; font-weight: 800; text-shadow: 0 1px 3px rgba(0,0,0,0.45); }
+  #glassx { width: 52px; height: 52px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.3); background: rgba(255,255,255,0.14); color: #FFFFFF; display: grid; place-items: center; }
+  #glassx svg { width: 22px; height: 22px; fill: currentColor; }
+  #glassbody { overflow-y: auto; padding: 0 16px 16px; overscroll-behavior: contain; }
+  .gtitle { font-size: 14px; font-weight: 700; color: rgba(255,255,255,0.86); margin: 14px 6px 8px; text-shadow: 0 1px 2px rgba(0,0,0,0.5); }
+  .ggrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; } .gflow { display: flex; flex-wrap: wrap; gap: 8px; }
+  .gchip { min-height: 54px; padding: 6px 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.30); background: rgba(255,255,255,0.10); color: #FFFFFF; font-size: 17px; font-weight: 650; text-align: left; display: inline-flex; flex-direction: column; justify-content: center; line-height: 1.15;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.28); text-shadow: 0 1px 2px rgba(0,0,0,0.45); }
+  .ggrid .gchip { border-radius: 18px; }
+  .gchip small { font-size: 13px; font-weight: 600; opacity: 0.8; }
+  .gchip.on { background: rgba(255,255,255,0.92); color: #10151B; border-color: #FFFFFF; text-shadow: none; box-shadow: 0 4px 14px rgba(0,0,0,0.25); }
+  .gchip.on span::before { content: "\2713  "; font-weight: 900; }
+  .gchip.pr, .gmore.pr, #glassx.pr { background: rgba(255,255,255,0.55) !important; color: #10151B !important; transform: scale(0.97); }
+  .gmore { margin-top: 16px; width: 100%; min-height: 54px; border-radius: 18px; border: 1px solid rgba(255,255,255,0.3); background: rgba(0,0,0,0.22); color: #FFFFFF; font-size: 17px; font-weight: 700; }
+  @media (max-width: 700px) { #glass, html[data-rail="left"] #glass { left: 8px; right: 8px; top: auto; bottom: 96px; width: auto; max-height: 64%; transform-origin: bottom center; transform: translateY(12px) scale(0.98); } #glass.open { transform: none; } .gchip { min-height: 48px; font-size: 16px; } }
   /* LOOKS-END */
 </style>
 </head>
@@ -871,6 +899,11 @@
     <svg id="guidearrow" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 20 21l-8-4.500L4 21z"/></svg>
     <div id="guidewords"><b id="guidedist"></b><span id="guidename"></span><span id="guideturn" hidden></span></div>
     <button id="guidestop">Stop</button>
+  </div>
+  <div id="glasscatch" hidden></div>
+  <div id="glass" role="dialog" aria-label="Map options" hidden>
+    <div id="glasshead"><b>Map options</b><button id="glassx" aria-label="Close map options"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.400 17.6 19 19 17.6 13.4 12 19 6.400 17.6 5 12 10.600z"/></svg></button></div>
+    <div id="glassbody"></div>
   </div>
   <div id="onway" hidden></div>
   <div id="alertbanner" hidden><b id="alerthead"></b><span id="alerttext"></span></div>
@@ -1074,7 +1107,7 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '12.2';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '12.3';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 28, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -2554,7 +2587,7 @@ document.getElementById('menu').addEventListener('click', (e) => { if (!newLayou
 document.getElementById('menubox').addEventListener('click', (e) => { if (e.target.id === 'menubox') closeMenu(); });
 document.getElementById('mnclose').addEventListener('click', closeMenu);
 document.getElementById('mnsetup').addEventListener('click', () => { closeMenu(); openSetup(); });
-document.getElementById('mnmap').addEventListener('click', () => { closeMenu(); document.getElementById('layer').click(); });
+document.getElementById('mnmap').addEventListener('click', () => { closeMenu(); openGlass(); });
 document.getElementById('mnfit').addEventListener('click', () => { closeMenu(); document.getElementById('fit').click(); });
 document.getElementById('mnhome').addEventListener('click', () => { location.href = document.getElementById('home').href; });
 function menuLabel() { document.getElementById('menu').setAttribute('aria-label', newLayout() ? 'Menu' : 'Setup'); }
@@ -2565,7 +2598,7 @@ const RAIL = [
   { id: 'zout',    name: 'Zoom out',                  on: true },
   { id: 'ctr',     name: 'Follow me',                 on: true,  detail: 'Centers the map on you. Tap twice to switch map turning on or off.' },
   { id: 'fit',     name: 'Show the whole group',      on: false, detail: 'Zooms out until every rider is on screen.' },
-  { id: 'layer',   name: 'Choose map',                on: false, detail: 'Opens the list of maps.' },
+  { id: 'layer',   name: 'Map options',               on: true,  detail: 'Opens the see-through sheet for map type, layers and view.' },
   { id: 'rplaces', name: 'Places on or off',          on: false, detail: 'Shows or hides gas, food, lodging and the rest.' },
   { id: 'rinvite', name: 'Invite a rider',            on: false, detail: 'Shows the square code for your phone group.' },
   { id: 'rback',   name: 'Take me back to the start', on: false, detail: 'Guides you back to where this ride began.' }
@@ -2680,7 +2713,45 @@ function buildLayers() {                  // on/off switches for the extra layer
     box.appendChild(switchRow(o.name, o.detail, () => !!layersOn[o.id], (on) => { layersOn[o.id] = on; try { localStorage.setItem('buddy-layers', JSON.stringify(layersOn)); } catch (e) {} showMapHealth(); applyRail(); schedule(); }));
   }
 }
-layerBtn.addEventListener('click', () => openSetup('maps'));
+layerBtn.addEventListener('click', () => { if (newLayout()) openGlass(); else openSetup('maps'); });
+// ---------- Map options: a see-through sheet over the map. Every choice takes effect at once, with the map still in view behind it. ----------
+const glassEl = document.getElementById('glass');
+function closeGlass() { if (glassEl.hidden) return; glassEl.classList.remove('open'); document.getElementById('glasscatch').hidden = true; setTimeout(() => { glassEl.hidden = true; }, 180); }
+function openGlass() { closeMenu(); paintGlass(); glassEl.hidden = false; document.getElementById('glasscatch').hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => glassEl.classList.add('open'))); }
+function paintGlass() {
+  const body = document.getElementById('glassbody'), top = body.scrollTop; body.textContent = '';
+  const title = (words) => { const t = document.createElement('div'); t.className = 'gtitle'; t.textContent = words; body.appendChild(t); };
+  const wrap = (cls) => { const d = document.createElement('div'); d.className = cls; body.appendChild(d); return d; };
+  const chip = (box, words, on, tap, sub) => {          // a pill that is plainly on (solid, ticked) or off (clear)
+    const b = document.createElement('button'); b.className = 'gchip' + (on ? ' on' : ''); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    const w = document.createElement('span'); w.textContent = words; b.appendChild(w); if (sub) { const u = document.createElement('small'); u.textContent = sub; b.appendChild(u); }
+    b.addEventListener('click', () => { tap(); paintGlass(); schedule(); }); box.appendChild(b); return b;
+  };
+  title('Map');
+  const maps = wrap('ggrid');
+  for (const m of MAPS) chip(maps, m.name, layer === m.id, () => { if (layer !== m.id) chooseMap(m.id); });
+  title('Show on the map');
+  const lay = wrap('gflow');
+  for (const o of OVERLAYS) chip(lay, o.name, !!layersOn[o.id], () => { layersOn[o.id] = !layersOn[o.id]; try { localStorage.setItem('buddy-layers', JSON.stringify(layersOn)); } catch (e) {} showMapHealth(); applyRail(); });
+  if (layersOn.places) {
+    title('Places to show');
+    const pk = wrap('gflow');
+    for (const o of PLACE_KINDS) chip(pk, emoji(o.icon) + ' ' + o.name, !!placesOn[o.k], () => { placesOn[o.k] = !placesOn[o.k]; try { localStorage.setItem('buddy-places-on', JSON.stringify(placesOn)); } catch (e) {} });
+  }
+  title('View');
+  const vw = wrap('gflow'), flag = (key, start) => (DEF[key] === undefined ? start : DEF[key]);
+  chip(vw, 'New 3D map engine (beta)', DEF.engine === 'gl', () => setDef('engine', DEF.engine === 'gl' ? 'classic' : 'gl'));
+  if (DEF.engine === 'gl') chip(vw, '3D hills', !!DEF.gl3d, () => setDef('gl3d', !DEF.gl3d));
+  chip(vw, 'Lean the map while guiding', flag('tilt3d', true) !== false, () => setDef('tilt3d', flag('tilt3d', true) === false));
+  chip(vw, 'Name of the trail or road I am on', flag('wayName', true) !== false, () => setDef('wayName', flag('wayName', true) === false));
+  chip(vw, 'Keep names upright when the map turns', uprightNames(), () => setDef('upNames', !uprightNames()));
+  const br = flag('photoBright', 1); chip(vw, 'Brighten photo maps', br > 0, () => setDef('photoBright', (br + 1) % 3), br === 2 ? 'Brightest' : (br === 1 ? 'Brighter' : 'Off'));
+  const more = document.createElement('button'); more.className = 'gmore'; more.textContent = 'All map settings'; more.addEventListener('click', () => { closeGlass(); openSetup('mapset'); }); body.appendChild(more);
+  body.scrollTop = top;
+}
+document.getElementById('glassx').addEventListener('click', closeGlass);
+document.getElementById('glasscatch').addEventListener('pointerdown', closeGlass);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeGlass(); });
 try { const was = localStorage.getItem('buddy-map-choice'); if (was && MAP_BY_ID[was] && !MAP_BY_ID[was].over) layer = was; } catch (e) {}
 if (DEF.map && DEF.map !== 'last' && MAP_BY_ID[DEF.map] && !MAP_BY_ID[DEF.map].over) layer = DEF.map;
 async function showStorage() {
