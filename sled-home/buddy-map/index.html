@@ -437,7 +437,7 @@
   /* Message and Pin: the two things you reach for most, big and in the corner */
   html[data-skin] .rbl2 { display: inline; font-family: var(--display); font-style: var(--ital); font-size: 25px; font-weight: var(--dw); }
   .lblnew, #menubox[hidden] { display: none; } html[data-skin] .lblold { display: none; } html[data-skin] .lblnew { display: inline; }
-  html[data-skin] #home, html[data-skin] #fit, html[data-skin] #layer { display: none; }
+  html[data-skin] #home { display: none; }
   html[data-skin] { --bw: calc((100vw - 52px) / 4); }
   html[data-skin] #menu, html[data-skin] #dashbtn, html[data-skin] #msg, html[data-skin] #pin { position: fixed; bottom: max(14px, env(safe-area-inset-bottom)); z-index: 5; width: var(--bw); height: 68px; gap: 10px; padding: 0 12px; clip-path: var(--cut); border: 1px solid var(--hair); }
   html[data-skin] #menu { left: 14px; } html[data-skin] #dashbtn { left: calc(22px + var(--bw)); } html[data-skin] #pin { left: calc(30px + var(--bw) * 2); } html[data-skin] #msg { left: calc(38px + var(--bw) * 3); }
@@ -529,6 +529,24 @@
   .groupin { flex-wrap: nowrap; align-items: stretch; } .groupin .ridein { flex: 1 1 0; min-width: 0; text-transform: uppercase; } .groupin .ridein::placeholder { text-transform: none; } .groupin .gnum { flex: 0 0 132px; text-align: center; letter-spacing: 0.08em; font-variant-numeric: tabular-nums; } .groupin .btn { flex: 0 0 auto; }
   @media (max-width: 700px), (orientation: portrait) { .groupin { flex-wrap: wrap; } .groupin .gnum { flex: 0 0 110px; } .groupin .btn { flex: 1 1 100%; } }
   .badge.four { font-size: 9.5px !important; letter-spacing: -0.03em; }
+  /* Setup: one tab per window, everything open */
+  .rl { display: none; }
+  #tabs .tab { height: 58px; font-size: 21px; justify-content: flex-start; } #tabs { gap: 6px; }
+  .sechead { min-height: 0 !important; padding: 18px 2px 6px !important; background: none !important; border: 0 !important; border-bottom: 2px solid var(--blaze) !important; border-radius: 0 !important; clip-path: none !important; font-size: 27px; font-weight: 700; color: var(--snow); pointer-events: none; transform: none !important; }
+  .sechead::after { display: none; } .pane { margin-bottom: 18px; } .secbody { padding: 12px 0 4px; }
+  #jump { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 6px; } #jump[hidden] { display: none; }
+  .jumpbtn { min-height: 52px; padding: 0 16px; border-radius: min(var(--rad), 26px); background: var(--raised); border: 1px solid var(--line); color: var(--snow); font-size: 17px; font-weight: 600; }
+  .defrows { display: flex; flex-direction: column; gap: 10px; }
+  html[data-skin] .rl { display: block; font-size: 11px; font-weight: 700; line-height: 1; margin-top: 2px; letter-spacing: 0.01em; }
+  html[data-skin] #zoom .rb:not(#pin):not(#msg) { flex-direction: column; gap: 0; } html[data-skin] #zoom .rb:has(.rl) svg { width: 23px; height: 23px; }
+  html[data-skin] #zoom { flex-wrap: wrap; max-height: calc(var(--app-h, 100vh) - 110px); align-content: flex-start; }
+  html[data-rail="left"] #zoom { left: max(14px, env(safe-area-inset-left)); right: auto; top: 84px; max-height: calc(var(--app-h, 100vh) - 262px); }
+  html[data-rail="left"][data-skin] #list { right: 14px; } html[data-rail="left"][data-skin] #guidebar { left: 86px; } html[data-rail="left"][data-skin] #status { left: 86px; transform: none; }
+  @media (max-width: 700px), (orientation: portrait) {
+    #tabs { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; overflow: visible; } #tabs .tab { height: 50px; font-size: 14px; padding: 0 4px; justify-content: center; text-align: center; flex-direction: row; line-height: 1.1; white-space: normal; }
+    #tabs #closeSetup { margin: 0; height: 50px; min-height: 50px; } .sechead { font-size: 23px; } .jumpbtn { min-height: 46px; font-size: 15px; padding: 0 12px; }
+    html[data-rail="left"] #zoom { left: max(8px, env(safe-area-inset-left)); top: 66px; } html[data-rail="left"][data-skin] #list { right: 8px; } html[data-rail="left"][data-skin] #guidebar { left: 62px; }
+  }
   /* the look picker */
   #lookpick { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
   .lookcard { display: flex; align-items: center; gap: 14px; min-height: 92px; padding: 10px 14px 10px 10px; text-align: left; border-radius: min(var(--rad), 18px); background: var(--surface); border: 1px solid var(--line); color: var(--snow); }
@@ -613,11 +631,14 @@
   <div id="zoom">
     <button id="zin" class="rb" aria-label="Zoom in"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
     <button id="zout" class="rb" aria-label="Zoom out"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
-    <button id="ctr" class="rb" aria-label="Follow me"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v4M12 17.500v4M2.500 12h4M17.500 12h4"/></svg></button>
-    <button id="fit" class="rb" aria-label="Show whole group"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 19.500c.5-3.300 2.900-5 6-5s5.500 1.700 6 5"/><circle cx="17.500" cy="9" r="2.300"/><path d="M17.500 14.500c2 0 3.400 1.200 3.800 3.300"/></svg></button>
+    <button id="ctr" class="rb" aria-label="Follow me"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v4M12 17.500v4M2.500 12h4M17.500 12h4"/></svg><span class="rl">Me</span></button>
+    <button id="fit" class="rb" aria-label="Show whole group"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 19.500c.5-3.300 2.900-5 6-5s5.500 1.700 6 5"/><circle cx="17.500" cy="9" r="2.300"/><path d="M17.500 14.500c2 0 3.400 1.200 3.800 3.300"/></svg><span class="rl">Group</span></button>
     <button id="pin" class="rb" aria-label="Drop a pin where I am"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.200 7-11.500A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21z"/><path d="M12 6.500v6M9 9.500h6"/></svg><span class="rbl2">Pin</span></button>
     <button id="msg" class="rb" aria-label="Messages"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg><span class="rbl2">Message</span><span id="msgbadge" hidden></span></button>
-    <button id="layer" class="rb" aria-label="Choose map"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5 9-5z"/><path d="m3 13 9 5 9-5"/></svg></button>
+    <button id="rplaces" class="rb" aria-label="Places on or off" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 16V8h3.500a2.500 2.500 0 0 1 0 5H9"/></svg><span class="rl">Places</span></button>
+    <button id="rinvite" class="rb" aria-label="Invite a rider" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.500"/><path d="M3 20c0-3.300 2.700-6 6-6s6 2.700 6 6M18 8v6M15 11h6"/></svg><span class="rl">Invite</span></button>
+    <button id="rback" class="rb" aria-label="Take me back to the start" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span class="rl">Back</span></button>
+    <button id="layer" class="rb" aria-label="Choose map"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5 9-5z"/><path d="m3 13 9 5 9-5"/></svg><span class="rl">Maps</span></button>
   </div>
   <div id="status" hidden></div>
   <div id="credit">Map: USGS The National Map</div>
@@ -768,13 +789,17 @@
     <div id="setupbox">
       <div id="tabs">
         <div class="stitle">Setup</div>
-        <button class="tab on" data-tab="radio"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7 17 17l-5 4V3l5 4L7 17"/></svg><span>Group</span></button>
-        <button class="tab" data-tab="maps"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5 9-5z"/><path d="m3 13 9 5 9-5"/></svg><span>Map</span></button>
-        <button class="tab" data-tab="marks"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.200 7-11.500A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/></svg><span class="lg">Pins &amp; tracks</span><span class="sm">Pins</span></button>
-        <button class="tab" data-tab="defaults"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span>Settings</span></button>
+        <button class="tab" data-tab="home">Home screen</button>
+        <button class="tab on" data-tab="map">Map</button>
+        <button class="tab" data-tab="dash">Dash</button>
+        <button class="tab" data-tab="riders">Riders</button>
+        <button class="tab" data-tab="msgs">Messages</button>
+        <button class="tab" data-tab="marks">Pins + tracks</button>
+        <button class="tab" data-tab="app">App</button>
         <button id="closeSetup">Done</button>
       </div>
       <div id="panes">
+        <div id="jump"></div>
         <section class="pane" data-pane="radio">
           <h2>Mesh radio</h2>
           <div class="card"><div class="cardbig" id="linkbig">No radio connected</div><div class="small" id="linksub">Connect the mesh radio that rides with this screen.</div></div>
@@ -799,6 +824,11 @@
           <div id="grouplist" style="display: flex; flex-direction: column; gap: 10px"></div>
           <div class="row"><button id="demo" class="btn">Show demo riders</button></div>
         </section>
+        <section class="pane" data-pane="riderset" hidden>
+          <h2>Rider warnings</h2>
+          <p>Tap a button to step through its choices.</p>
+          <div class="defrows" data-rows="riders"></div>
+        </section>
         <section class="pane" data-pane="maps" hidden>
           <h2>Map to show</h2>
           <div id="picker"></div>
@@ -808,6 +838,16 @@
           <div class="row"><button id="save" class="btn go">Choose an area on the map to save for no signal</button></div>
           <div class="card"><div class="small" id="storage">Checking saved space...</div></div>
           <div class="row"><button id="clearmaps" class="btn warn">Delete saved maps</button></div>
+        </section>
+        <section class="pane" data-pane="rail" hidden>
+          <h2>Side buttons on the map</h2>
+          <p>Choose which buttons sit on the side of the map, and which side. Zoom and Follow me are the usual ones. Everything here can also be reached from Menu.</p>
+          <div id="railrows" style="display: flex; flex-direction: column; gap: 10px"></div>
+        </section>
+        <section class="pane" data-pane="mapset" hidden>
+          <h2>How the map behaves</h2>
+          <p>Tap a button to step through its choices.</p>
+          <div class="defrows" data-rows="map"></div>
         </section>
         <section class="pane" data-pane="trails" hidden>
           <h2>Trails</h2>
@@ -833,15 +873,27 @@
           <div id="crumblist" style="display: flex; flex-direction: column; gap: 10px"></div>
           <div class="row"><button id="crumbrec" class="btn">Recording: on</button><button id="crumbshare" class="btn">Send my track to the group</button><button id="crumbclear" class="btn warn">Erase all breadcrumbs</button></div>
         </section>
+        <section class="pane" data-pane="homeset" hidden>
+          <h2>Home screen</h2>
+          <p>Tap a button to step through its choices.</p>
+          <div class="defrows" data-rows="home"></div>
+        </section>
         <section class="pane" data-pane="look" hidden>
           <h2>Look</h2>
           <p>Colors, lettering and button shapes. Tap one to try it. It changes right away, on the home screen too.</p>
           <div id="lookpick"></div>
         </section>
-        <section class="pane" data-pane="defaults" hidden>
-          <h2>Start-up choices</h2>
-          <p>Tap a button to step through its choices.</p>
-          <div id="defaults" style="display: flex; flex-direction: column; gap: 10px"></div>
+        <section class="pane" data-pane="dashset" hidden>
+          <h2>Dash</h2>
+          <p>The Dash shows your speed, heading, ride numbers and the nearest riders. Open it with the Dash button on the map or the home screen.</p>
+          <div class="defrows" data-rows="dash"></div>
+          <div class="row"><button id="dashopen" class="btn go">Open the Dash</button><button id="dashreset" class="btn warn">Reset the ride numbers</button></div>
+        </section>
+        <section class="pane" data-pane="msgset" hidden>
+          <h2>Messages</h2>
+          <p>Messages go to your whole group. The quick messages are the big one-tap buttons in the Message window.</p>
+          <div class="defrows" data-rows="msgs"></div>
+          <div class="row"><button id="msgsetedit" class="btn go">Change the quick messages</button><button id="msgsetopen" class="btn">Open Messages</button></div>
         </section>
         <section class="pane" data-pane="app" hidden>
           <h2>Version and install</h2>
@@ -855,7 +907,7 @@
           <div class="card">
             <div class="small"><b>Help and support</b><br><span id="supportline"></span></div>
             <div class="small" style="margin-top: 10px"><b>Your privacy</b><br>Your position, your group, your trails and your waypoints stay on this screen and on your radios. Nothing is sent to us, with one exception you switch on yourself: if you join a Phone group, your name, position, messages and pins pass through the BFCO ride service so that group can see them, and are deleted within a day. The lettering for some looks is fetched once from Google Fonts and then kept on this screen. Map pictures and trails are fetched from the public map services below, which see the area being asked for, as any map website does.</div>
-            <div class="small" style="margin-top: 10px"><b>Map and trail credits</b><br>Topo, satellite, terrain and lidar: U.S. Geological Survey, The National Map and 3D Elevation Program. High-detail aerial: USDA NAIP. New Hampshire aerial: NH GRANIT (not for legal use). Maine aerial: Maine GeoLibrary. Maine snowmobile trails: Maine Bureau of Parks and Lands. Places, place names and other trails: &copy; OpenStreetMap contributors, openstreetmap.org/copyright. Public land: Bureau of Land Management. Forest trails: USDA Forest Service.</div>
+            <div class="small" style="margin-top: 10px"><b>Map and trail credits</b><br>Topo, satellite, terrain and lidar: U.S. Geological Survey, The National Map and 3D Elevation Program. New Hampshire aerial: NH GRANIT (not for legal use). Maine snowmobile trails: Maine Bureau of Parks and Lands. Places, place names and other trails: &copy; OpenStreetMap contributors, openstreetmap.org/copyright. Public land: Bureau of Land Management. Forest trails: USDA Forest Service.</div>
             <div class="small" style="margin-top: 10px"><b>Names</b><br>Cardo, Spotify, YouTube Music and Carpuride are trademarks of their owners. This product works with them and is not made, sponsored or endorsed by them.</div>
             <div class="small" style="margin-top: 10px"><b>Use at your own risk</b><br>Provided as is, with no warranty. Not a safety or emergency device. Maps, trails, closures and rider positions may be wrong or out of date.</div>
           </div>
@@ -885,14 +937,12 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '8.9';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '9.0';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 28, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
 //   maxZ  = closest zoom the source is worth showing at (higher = more detail)
 //   parts = a hybrid: the first map is the photo, the second is turned into white lines and names on top
-const ME = 'https://gis.maine.gov/arcgis/rest/services/imageryBaseMapsEarthCover/';
-const ME_Q = '/ImageServer/exportImage?bbox={bbox}&bboxSR=3857&imageSR=3857&size=256,256&format=jpg&bandIds=0,1,2&f=image';
 const US = 'https://basemap.nationalmap.gov/arcgis/rest/services/';
 const TILE = '/MapServer/tile/{z}/{y}/{x}';
 // Laser-surveyed ground shape, drawn on request by the USGS at any zoom (about 3 ft detail where surveys exist).
@@ -903,28 +953,15 @@ const MAPS = [
     url: US + 'USGSTopo' + TILE },
   { id: 'sat',     name: 'Satellite',             detail: 'Whole US. Aerial photos, standard detail. Fast.',          maxZ: 16, credit: 'USDA, USGS The National Map',
     url: US + 'USGSImageryOnly' + TILE },
-  { id: 'usgshyb', name: 'Hybrid topo',           detail: 'Whole US. Satellite with roads, names and contour lines.', maxZ: 16, credit: 'USGS The National Map',
-    url: US + 'USGSImageryTopo' + TILE },
-  { id: 'hybrid',  name: 'Hybrid (bold white)',   detail: 'Whole US. Satellite with thick white roads and names.',    parts: ['sat', 'topo'] },
-  { id: 'naip',    name: 'High-detail aerial',    detail: 'Whole US. About 2 ft detail, 4x Satellite. Slower.',       maxZ: 18, credit: 'USGS, USDA NAIP',
-    url: 'https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPPlus/ImageServer/exportImage?bbox={bbox}&bboxSR=3857&imageSR=3857&size=256,256&format=jpg&f=image' },
-  { id: 'naiphyb', name: 'High-detail hybrid',    detail: 'Whole US. High-detail aerial with white roads and names.', parts: ['naip', 'topo'] },
+  { id: 'hybrid',  name: 'Hybrid',                detail: 'Whole US. Satellite with white roads and names.',    parts: ['sat', 'topo'] },
   { id: 'relief',  name: 'Terrain',               detail: 'Whole US. Shaded hills and valleys, no clutter.',          maxZ: 16, credit: 'USGS 3D Elevation Program',
     url: US + 'USGSShadedReliefOnly' + TILE },
   { id: 'lidar',   name: 'Lidar terrain',         detail: 'Whole US. Bare ground from laser surveys: every bump, ditch and old road. No trees.', maxZ: 17, credit: 'USGS 3D Elevation Program',
     url: LIDAR },
   // ----- New Hampshire only -----
-  { id: 'nh6',     name: 'NH aerial 6 inch',      detail: 'All of New Hampshire, spring 2021-22. The sharpest photos here, about 8x Satellite.', maxZ: 20, credit: 'NH GRANIT',
+  { id: 'nh6',     name: 'NH aerial 6 inch',      detail: 'All of New Hampshire, spring 2021-22. The sharpest photos here, about 8 times the detail of Satellite.', maxZ: 20, credit: 'NH GRANIT',
     url: 'https://nhgeodata.unh.edu/image/rest/services/ImageServices/NH_2021_2022_6in_RGB/ImageServer/exportImage?bbox={bbox}&bboxSR=3857&imageSR=3857&size=256,256&format=jpg&bandIds=0,1,2&f=image' },
-  { id: 'nhhyb',   name: 'NH hybrid',             detail: 'NH aerial 6 inch with white roads and names.',             parts: ['nh6', 'topo'] },
-  // ----- Maine only -----
-  { id: 'me2018',  name: 'Maine aerial 2018',     detail: 'All of Maine, summer.',                                    maxZ: 18, credit: 'Maine GeoLibrary, USDA NAIP',
-    url: ME + 'orthoNaip2018ImgSvc' + ME_Q },
-  { id: 'me2022',  name: 'Maine aerial 2022',     detail: 'Parts of Maine only, spring, 18 inch detail. Highest.',    maxZ: 19, credit: 'Maine GeoLibrary',
-    url: ME + 'orthoRegional2022' + ME_Q },
-  { id: 'me2021',  name: 'Maine aerial 2021',     detail: 'Parts of Maine only, spring. Try if 2022 is blank.',       maxZ: 19, credit: 'Maine GeoLibrary',
-    url: ME + 'orthoRegional2021' + ME_Q },
-  { id: 'mehyb',   name: 'Maine hybrid',          detail: 'Maine aerial 2018 with white roads and names.',            parts: ['me2018', 'topo'] }
+  { id: 'nhhyb',   name: 'NH hybrid',             detail: 'NH aerial 6 inch with white roads and names.',             parts: ['nh6', 'topo'] }
 ];
 // EXTRA LAYERS drawn on top of whichever map is chosen. Each has its own on/off switch in Setup > Maps.
 //   blend 'multiply' = tints the map underneath;  alpha = how strong (0 to 1);  minZ = only drawn when zoomed in this far
@@ -1914,53 +1951,51 @@ document.getElementById('fit').addEventListener('click', () => {
 // ---------- Setup menu ----------
 const setupEl = document.getElementById('setup');
 let currentTab = 'radio';
-// Four tabs; each holds one or more of the old pages, and every heading in a page is a bar that opens its section.
-const TAB_OF = { radio: 'radio', group: 'radio', maps: 'maps', trails: 'maps', places: 'maps', marks: 'marks', look: 'defaults', defaults: 'defaults', app: 'defaults' };
+// One tab per window (Home screen, Map, Dash, Riders, Messages, Pins + tracks, App). Everything under a tab is open and visible:
+// nothing is rolled up. The row of buttons at the top of a tab jumps to each heading in it.
+const TAB_OF = { homeset: 'home', look: 'home', maps: 'map', rail: 'map', mapset: 'map', trails: 'map', places: 'map', dashset: 'dash', radio: 'riders', group: 'riders', riderset: 'riders', msgset: 'msgs', marks: 'marks', app: 'app' };
+const PANE_ALIAS = { defaults: 'homeset', phone: 'radio', tracks: 'marks' };
 function tabShows(name) { return !setupEl.hidden && TAB_OF[currentTab] === TAB_OF[name]; }
 (function buildSections() {
   document.querySelectorAll('.pane').forEach((pane) => {
     const kids = [...pane.children]; let body = null;
     kids.forEach((el) => {
       if (el.tagName === 'H2') {
-        const head = document.createElement('button'); head.className = 'sechead'; head.textContent = el.textContent; head.dataset.pane = pane.dataset.pane;
-        body = document.createElement('div'); body.className = 'secbody'; body.hidden = true;
+        const head = document.createElement('div'); head.className = 'sechead'; head.textContent = el.textContent; head.dataset.pane = pane.dataset.pane;
+        body = document.createElement('div'); body.className = 'secbody';
         pane.replaceChild(head, el); head.after(body);
-        head.addEventListener('click', () => openSection(head, !head.classList.contains('open')));
       } else if (body) body.appendChild(el);
     });
   });
 })();
-function openSection(head, open) {     // one section open at a time, so the page never becomes a long scroll
-  document.querySelectorAll('.sechead').forEach((h) => { const on = open && h === head; h.classList.toggle('open', on); h.nextElementSibling.hidden = !on; });
-  if (!open) return;
-  currentTab = head.dataset.pane; paintPane(currentTab);
-  const box = document.getElementById('panes'); box.scrollTop = Math.max(0, head.offsetTop - box.offsetTop - 6);
-}
+function jumpTo(head) { const box = document.getElementById('panes'); box.scrollTop = Math.max(0, head.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop - 6); }
 function paintPane(name) {
   if (name === 'group') renderGroup(true);
   if (name === 'maps') { buildPicker(); buildLayers(); showStorage(); }
-  if (name === 'defaults') buildDefaults();
+  if (name === 'homeset' || name === 'mapset' || name === 'riderset' || name === 'msgset' || name === 'dashset') buildDefaults();
+  if (name === 'rail') buildRail();
   if (name === 'look') buildLooks();
   if (name === 'places') buildPlaceKinds();
   if (name === 'marks') renderMarks();
   if (name === 'app') helperInfo();
 }
-function showTab(name, keepShut) {
-  const second = { phone: 'radio', tracks: 'marks' }[name];      // sections that sit second on their page
-  if (second) { showTab(second, true); openSection(document.querySelectorAll('.pane[data-pane="' + second + '"] .sechead')[1], true); return; }
-  if (!TAB_OF[name]) name = 'radio';
+function showTab(name) {
+  const second = name === 'phone' || name === 'tracks';      // these sit second under their heading group
+  name = PANE_ALIAS[name] || name;
+  let tab = TAB_OF[name]; if (!tab) { tab = ['home', 'map', 'dash', 'riders', 'msgs', 'marks', 'app'].indexOf(name) >= 0 ? name : 'map'; name = Object.keys(TAB_OF).find((k) => TAB_OF[k] === tab); }
   currentTab = name;
-  const tab = TAB_OF[name];
   document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('on', t.dataset.tab === tab));
   document.querySelectorAll('.pane').forEach((p) => { p.hidden = TAB_OF[p.dataset.pane] !== tab; if (!p.hidden) paintPane(p.dataset.pane); });
-  const first = document.querySelector('.pane[data-pane="' + name + '"] .sechead');
+  const heads = [...document.querySelectorAll('.pane:not([hidden]) .sechead')], jump = document.getElementById('jump'); jump.textContent = ''; jump.hidden = heads.length < 2;
+  heads.forEach((h) => { const b = document.createElement('button'); b.className = 'jumpbtn'; b.textContent = h.textContent; b.addEventListener('click', () => jumpTo(h)); jump.appendChild(b); });
+  const mine = [...document.querySelectorAll('.pane[data-pane="' + name + '"] .sechead')], target = mine[second ? 1 : 0];
   document.getElementById('panes').scrollTop = 0;
-  openSection(first, !keepShut);
+  if (target && target !== heads[0]) jumpTo(target);
   refreshChrome();
 }
 function openSetup(tab) { setupEl.hidden = false; showTab(tab || currentTab); }
 function closeSetup() { setupEl.hidden = true; statusEl.classList.remove('low'); renderList(); schedule(); }
-document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => showTab(t.dataset.tab, true)));      // a tab opens as a short list of bars; tap one to open it
+document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => showTab(t.dataset.tab)));
 document.getElementById('menu').addEventListener('click', () => openSetup());
 document.getElementById('pill').addEventListener('click', () => openSetup('radio'));
 document.getElementById('closeSetup').addEventListener('click', closeSetup);
@@ -2005,27 +2040,24 @@ showAllBtn.addEventListener('click', () => {
 // --- Defaults tab: one row per choice, grouped by section of the sled screen
 const YESNO = [[true, 'Yes'], [false, 'No']];
 const DEFAULT_ROWS = [
-  { head: 'Maps' },
-  { key: 'map',        name: 'Map shown at start',            detail: 'Which map the Maps button opens with.',            start: 'last', opts: () => [['last', 'Last one used']].concat(MAPS.map((m) => [m.id, m.name])) },
-  { key: 'startAt',    name: 'Map opens at',                  detail: 'Where I am waits for GPS, then zooms to you and follows.', start: 'me', opts: () => [['me', 'Where I am'], ['home', 'Home area'], ['last', 'Where I left off']] },
-  { action: 'home',    name: 'Home area',                     detail: () => DEF.home ? 'Set to a spot you chose.' : 'Rangeley, Maine (built in).', label: 'Choose on the map' },
-  { key: 'sharp',      name: 'Map sharpness',                 detail: 'Extra sharp uses finer map pictures: crisper, but lettering is smaller and it loads more.', start: 'auto', opts: () => [['auto', 'Automatic'], ['on', 'Extra sharp'], ['off', 'Standard']] },
-  { key: 'headUp',     name: 'Turn the map to face the way I am going', detail: 'While following you. Off keeps north at the top. Tapping the crosshair button twice also switches this.', start: true, opts: () => YESNO },
-  { key: 'upNames',    name: 'Keep names upright when the map turns', detail: 'Photo maps with white roads and names (the hybrids) show the plain photo while turned, and town, lake and place names are drawn upright from your saved Places. Lettering that is part of the Topo map picture cannot be turned.', start: true, opts: () => YESNO },
-  { key: 'recenter',   name: 'Go back to me after I touch the map', detail: 'How long the map waits after you slide or zoom it before it returns to you and follows again.', start: 10, opts: () => [[10, 'After 10 seconds'], [20, 'After 20 seconds'], [5, 'After 5 seconds'], [0, 'Never']] },
-  { key: 'follow',     name: 'Follow me when the radio connects', detail: 'Keeps the map centred on your sled.',          start: true,   opts: () => YESNO },
-  { head: 'Buddies' },
-  { key: 'buddiesFit', name: 'Open zoomed out to the whole group', detail: 'Fits every rider on screen as soon as they report in.', start: false, opts: () => YESNO },
-  { key: 'lostAlert',  name: 'Warn me when a rider drops off the map', detail: 'A pop-up and a spoken warning in your headset when a rider has not been heard from for the time below.', start: true, opts: () => YESNO },
-  { key: 'farAlert',   name: 'Warn me when a rider is far away', detail: 'A pop-up and spoken warning when someone in your group gets this far from you.', start: 2, opts: () => [[2, 'Over 2 miles'], [5, 'Over 5 miles'], [1, 'Over 1 mile'], [0, 'Never']] },
-  { key: 'speak',      name: 'Read messages and warnings out loud', detail: 'Spoken through the headset or speaker this screen plays music through.', start: true, opts: () => YESNO },
-  { key: 'showSpeed',  name: 'Show my speed on the map', detail: 'A small speed readout while you are moving.', start: true, opts: () => YESNO },
-  { key: 'stale',      name: 'Fade a rider after',            detail: 'How long with no word before a rider is greyed out.', start: 10,  opts: () => [[5, '5 minutes'], [10, '10 minutes'], [20, '20 minutes'], [30, '30 minutes']] },
-  { head: 'Music' },
-  { key: 'musicApp',   name: 'Music app to start',            detail: 'Opened by the play button when nothing is playing yet.', start: 'last', opts: () => [['last', 'Whatever played last'], ['spotify', 'Spotify'], ['ytmusic', 'YouTube Music']] },
-  { head: 'Home screen' },
-  { key: 'open',       name: 'When the screen starts, open',  detail: 'Skip the home screen and go straight to one part.', start: 'home', opts: () => [['home', 'Home screen'], ['maps', 'Maps + Buddies'], ['music', 'Music'], ['cardo', 'Cardo']] },
-  { key: 'dim',        name: 'Night dim at start',            detail: 'Darkens the home screen for night riding.',        start: 0,      opts: () => [[0, 'Off'], [1, 'Dim 1'], [2, 'Dim 2']] }
+  { g: 'map', key: 'map',        name: 'Map shown at start',            detail: 'Which map the Maps button opens with.',            start: 'last', opts: () => [['last', 'Last one used']].concat(MAPS.map((m) => [m.id, m.name])) },
+  { g: 'map', key: 'startAt',    name: 'Map opens at',                  detail: 'Where I am waits for GPS, then zooms to you and follows.', start: 'me', opts: () => [['me', 'Where I am'], ['home', 'Home area'], ['last', 'Where I left off']] },
+  { g: 'map', action: 'home',    name: 'Home area',                     detail: () => DEF.home ? 'Set to a spot you chose.' : 'Rangeley, Maine (built in).', label: 'Choose on the map' },
+  { g: 'map', key: 'sharp',      name: 'Map sharpness',                 detail: 'Extra sharp uses finer map pictures: crisper, but lettering is smaller and it loads more.', start: 'auto', opts: () => [['auto', 'Automatic'], ['on', 'Extra sharp'], ['off', 'Standard']] },
+  { g: 'map', key: 'headUp',     name: 'Turn the map to face the way I am going', detail: 'While following you. Off keeps north at the top. Tapping the crosshair button twice also switches this.', start: true, opts: () => YESNO },
+  { g: 'map', key: 'upNames',    name: 'Keep names upright when the map turns', detail: 'Photo maps with white roads and names (the hybrids) show the plain photo while turned, and town, lake and place names are drawn upright from your saved Places. Lettering that is part of the Topo map picture cannot be turned.', start: true, opts: () => YESNO },
+  { g: 'map', key: 'recenter',   name: 'Go back to me after I touch the map', detail: 'How long the map waits after you slide or zoom it before it returns to you and follows again.', start: 10, opts: () => [[10, 'After 10 seconds'], [20, 'After 20 seconds'], [5, 'After 5 seconds'], [0, 'Never']] },
+  { g: 'map', key: 'follow',     name: 'Follow me when the radio connects', detail: 'Keeps the map centred on your sled.',          start: true,   opts: () => YESNO },
+  { g: 'riders', key: 'buddiesFit', name: 'Open zoomed out to the whole group', detail: 'Fits every rider on screen as soon as they report in.', start: false, opts: () => YESNO },
+  { g: 'riders', key: 'lostAlert',  name: 'Warn me when a rider drops off the map', detail: 'A pop-up and a spoken warning in your headset when a rider has not been heard from for the time below.', start: true, opts: () => YESNO },
+  { g: 'riders', key: 'farAlert',   name: 'Warn me when a rider is far away', detail: 'A pop-up and spoken warning when someone in your group gets this far from you.', start: 2, opts: () => [[2, 'Over 2 miles'], [5, 'Over 5 miles'], [1, 'Over 1 mile'], [0, 'Never']] },
+  { g: 'msgs', key: 'speak',      name: 'Read messages and warnings out loud', detail: 'Spoken through the headset or speaker this screen plays music through.', start: true, opts: () => YESNO },
+  { g: 'map', key: 'showSpeed',  name: 'Show my speed on the map', detail: 'A small speed readout while you are moving.', start: true, opts: () => YESNO },
+  { g: 'riders', key: 'stale',      name: 'Fade a rider after',            detail: 'How long with no word before a rider is greyed out.', start: 10,  opts: () => [[5, '5 minutes'], [10, '10 minutes'], [20, '20 minutes'], [30, '30 minutes']] },
+  { g: 'home', key: 'musicApp',   name: 'Music app to start',            detail: 'Opened by the play button when nothing is playing yet.', start: 'last', opts: () => [['last', 'Whatever played last'], ['spotify', 'Spotify'], ['ytmusic', 'YouTube Music']] },
+  { g: 'home', key: 'open',       name: 'When the screen starts, open',  detail: 'Skip the home screen and go straight to one part.', start: 'home', opts: () => [['home', 'Home screen'], ['maps', 'Maps + Buddies'], ['music', 'Music'], ['cardo', 'Cardo']] },
+  { g: 'dash', key: 'dialTop',  name: 'Speed dial goes up to', detail: 'Auto uses 100 mph and switches to 160 once you pass 95.', start: 'auto', opts: () => [['auto', 'Auto'], [100, '100 mph'], [160, '160 mph']] },
+  { g: 'home', key: 'dim',        name: 'Night dim at start',            detail: 'Darkens the home screen for night riding.',        start: 0,      opts: () => [[0, 'Off'], [1, 'Dim 1'], [2, 'Dim 2']] }
 ];
 const LOOKS = [
   { id: 'blaze',     name: 'Blaze',     detail: 'BFCO orange on warm charcoal, notched corners.', ink: '#0B0907', acc: '#FF6A13', pan: '#2A221B', txt: '#FBF6F1', r: '0', c: 'polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px)' },
@@ -2051,9 +2083,49 @@ document.getElementById('mnfit').addEventListener('click', () => { closeMenu(); 
 document.getElementById('mnhome').addEventListener('click', () => { location.href = document.getElementById('home').href; });
 function menuLabel() { document.getElementById('menu').setAttribute('aria-label', newLayout() ? 'Menu' : 'Setup'); }
 menuLabel();
+// ---------- Side buttons on the map: you choose which ones show, and on which side ----------
+const RAIL = [
+  { id: 'zin',     name: 'Zoom in',                   on: true },
+  { id: 'zout',    name: 'Zoom out',                  on: true },
+  { id: 'ctr',     name: 'Follow me',                 on: true,  detail: 'Centers the map on you. Tap twice to switch map turning on or off.' },
+  { id: 'fit',     name: 'Show the whole group',      on: false, detail: 'Zooms out until every rider is on screen.' },
+  { id: 'layer',   name: 'Choose map',                on: false, detail: 'Opens the list of maps.' },
+  { id: 'rplaces', name: 'Places on or off',          on: false, detail: 'Shows or hides gas, food, lodging and the rest.' },
+  { id: 'rinvite', name: 'Invite a rider',            on: false, detail: 'Shows the square code for your phone group.' },
+  { id: 'rback',   name: 'Take me back to the start', on: false, detail: 'Guides you back to where this ride began.' }
+];
+function railOn(o) { const r = DEF.rail || {}; return o.id in r ? !!r[o.id] : o.on; }
+function applyRail() {
+  const skin = newLayout();
+  for (const o of RAIL) { const b = document.getElementById(o.id); if (b) b.hidden = skin ? !railOn(o) : o.id[0] === 'r'; }      // the Classic layout keeps its own fixed set
+  document.documentElement.setAttribute('data-rail', skin && DEF.railSide === 'left' ? 'left' : 'right');
+  document.getElementById('rplaces').classList.toggle('on', !!layersOn.places);
+}
+function buildRail() {
+  const box = document.getElementById('railrows'); box.textContent = '';
+  const row = (name, detail, label, on, tap) => {
+    const r = document.createElement('div'); r.className = 'grow'; const w = document.createElement('div'); w.style.cssText = 'flex: 1 1 0; min-width: 0; padding-left: 8px';
+    const n = document.createElement('div'); n.className = 'pname'; n.textContent = name; w.appendChild(n); if (detail) { const t = document.createElement('div'); t.className = 'pdetail'; t.textContent = detail; w.appendChild(t); }
+    const b = document.createElement('button'); b.className = 'tog wide' + (on ? ' on' : ''); b.textContent = label; b.addEventListener('click', tap); r.append(w, b); box.appendChild(r);
+  };
+  if (!newLayout()) { const note = document.createElement('p'); note.textContent = 'The Classic look keeps its own fixed buttons. Pick any other look under Home screen to choose them here.'; box.appendChild(note); return; }
+  row('Side of the screen', 'Left keeps your right hand free for the throttle.', DEF.railSide === 'left' ? 'Left' : 'Right', false, () => { setDef('railSide', DEF.railSide === 'left' ? 'right' : 'left'); applyRail(); buildRail(); schedule(); });
+  for (const o of RAIL) row(o.name, o.detail || '', railOn(o) ? 'Showing' : 'Hidden', railOn(o), () => { const r = Object.assign({}, DEF.rail || {}); r[o.id] = !railOn(o); setDef('rail', r); applyRail(); buildRail(); });
+}
+document.getElementById('rplaces').addEventListener('click', () => {
+  layersOn.places = !layersOn.places; try { localStorage.setItem('buddy-layers', JSON.stringify(layersOn)); } catch (e) {}
+  applyRail(); schedule(); setStatus(layersOn.places ? (places.length ? 'Places are showing.' : 'Places are on, but none are saved yet. Save some under Menu, Setup, Map, Places.') : 'Places are hidden.', '');
+});
+document.getElementById('rinvite').addEventListener('click', () => openInvite());
+document.getElementById('rback').addEventListener('click', () => startGuide({ kind: 'back' }));
+document.getElementById('dashopen').addEventListener('click', () => { closeSetup(); openDash(); });
+document.getElementById('dashreset').addEventListener('click', () => { if (!confirm('Reset trip distance, time and top speed to zero?')) return; ride = null; rideLast = null; rideSave(); if (guide && guide.kind === 'back') stopGuide(); schedule(); setStatus('Ride numbers reset.', 'ok'); });
+document.getElementById('msgsetedit').addEventListener('click', () => { closeSetup(); openMessages(); document.getElementById('msgedit').click(); });
+document.getElementById('msgsetopen').addEventListener('click', () => { closeSetup(); openMessages(); });
+applyRail();
 function setLook(id) {
   const name = window.sledLook ? window.sledLook(id) : id;
-  setDef('look', name); readAccent(); menuLabel(); schedule(); renderList();
+  setDef('look', name); readAccent(); menuLabel(); applyRail(); schedule(); renderList();
   if (!document.getElementById('dash').hidden) dashPaint();
   return name;
 }
@@ -2071,9 +2143,9 @@ function buildLooks() {
   }
 }
 function buildDefaults() {
-  const box = document.getElementById('defaults'); box.textContent = '';
+  const boxes = {}; document.querySelectorAll('.defrows').forEach((b) => { b.textContent = ''; boxes[b.dataset.rows] = b; });
   for (const d of DEFAULT_ROWS) {
-    if (d.head) { const h = document.createElement('div'); h.className = 'stitle'; h.style.padding = '10px 0 0'; h.textContent = d.head; box.appendChild(h); continue; }
+    const box = boxes[d.g]; if (!box) continue;
     const row = document.createElement('div'); row.className = 'grow';
     const words = document.createElement('div'); words.style.cssText = 'flex: 1 1 0; min-width: 0; padding-left: 8px';
     const n = document.createElement('div'); n.className = 'pname'; n.textContent = d.name;
@@ -2671,7 +2743,7 @@ const PLACE_KINDS = [
   { k: 'wc',      name: 'Restrooms',         icon: 0x1F6BB, off: true }
 ];
 const KIND_BY = {}; PLACE_KINDS.forEach((o, i) => { o.rank = i; KIND_BY[o.k] = o; });
-const BAKED_NAMES = { topo: 1, usgshyb: 1 }; MAPS.forEach((m) => { if (m.parts) BAKED_NAMES[m.id] = 1; });      // maps whose picture already has names printed in it
+const BAKED_NAMES = { topo: 1 }; MAPS.forEach((m) => { if (m.parts) BAKED_NAMES[m.id] = 1; });      // maps whose picture already has names printed in it
 const uprightNames = () => DEF.upNames !== false;
 let places = [], placeNames = [], placeIds = new Set(), placesOn = {};
 PLACE_KINDS.forEach((o) => { placesOn[o.k] = !o.off; });
@@ -3997,7 +4069,7 @@ function tapeBuild() {                  // the strip of compass letters across t
   }
 }
 function dialPaint(mph) {
-  const top = ride ? ride.top : 0, max = (mph !== null && mph > 95) || top > 95 ? 160 : 100;
+  const top = ride ? ride.top : 0, max = DEF.dialTop === 100 || DEF.dialTop === 160 ? DEF.dialTop : ((mph !== null && mph > 95) || top > 95 ? 160 : 100);
   if (max !== dialMax) dialTicks(max);
   const shown = mph === null ? 0 : Math.max(0, Math.min(max, mph));
   document.getElementById('dgarc').setAttribute('stroke-dasharray', (270 * shown / max).toFixed(1) + ' 360');
