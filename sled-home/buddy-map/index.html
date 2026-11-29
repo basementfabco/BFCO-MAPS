@@ -1125,7 +1125,7 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '12.4';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '12.5';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 28, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -1819,7 +1819,7 @@ function schedule() { if (!pending) { pending = true; requestAnimationFrame(() =
 const GL_SRC = ['https://cdn.jsdelivr.net/npm/maplibre-gl@5/dist/maplibre-gl', 'https://unpkg.com/maplibre-gl@5/dist/maplibre-gl'];
 function glStop(why) {
   if (GL.map) { try { GL.map.remove(); } catch (e) {} }
-  GL.on = false; GL.map = null; GL.layer = null; GL.last = null; GL.trailsKey = ''; GL.ids = null;
+  GL.on = false; GL.map = null; GL.layer = null; GL.last = null; GL.trailsKey = ''; GL.ids = null; GL.hills = null; GL.cut = 0;
   document.getElementById('glmap').hidden = true; canvas.style.background = ''; canvas.style.pointerEvents = '';
   if (why) setStatus(why, 'bad'); schedule();
 }
@@ -1838,7 +1838,7 @@ function glMake() {
       attributionControl: false, pixelRatio: Math.min(3, Math.max(2, window.devicePixelRatio || 1)), fadeDuration: 120 });
   } catch (err) { glStop('This screen cannot run the new map engine (it needs a graphics feature called WebGL), so the classic map is showing.'); return; }
   GL.map = map;
-  map.on('load', () => { try { glDress(); } catch (e) {} GL.on = true; canvas.style.background = 'transparent'; canvas.style.pointerEvents = 'none'; schedule(); });
+  map.on('load', () => { try { glDress(); } catch (e) {} glWatch(map); GL.on = true; canvas.style.background = 'transparent'; canvas.style.pointerEvents = 'none'; schedule(); });
   const take = () => {                  // the rider moved the map: the app's own idea of the view follows
     if (GL.pushing || !GL.on) return;
     const c = map.getCenter(); view.lat = c.lat; view.lon = c.lng; view.z = map.getZoom() + 1; mapRot = map.getBearing() * RAD; if (!follow) rotTarget = mapRot;
@@ -1859,6 +1859,26 @@ function glMake() {
   map.on('error', (e) => { try { console.warn('map engine:', e && e.error && e.error.message); } catch (x) {} });
   map.on('webglcontextlost', () => glStop('The graphics chip stopped the new map engine, so the classic map is showing.'));
 }
+// How finely the engine draws. Full detail looks best but costs graphics power; 3D hills cost far more. The app watches how smoothly the map
+// is moving and steps the detail down by itself, and switches 3D hills off if even that is not enough, instead of leaving a choppy map.
+function glDetail() {
+  const dpr = window.devicePixelRatio || 1, best = Math.min(3, Math.max(2, dpr)), cap = GL.hills ? Math.min(best, 1.25) : best;
+  GL.pr = Math.min(cap, GL.cut || cap); try { GL.map.setPixelRatio(GL.pr); } catch (e) {}
+}
+function glWatch(map) {
+  let last = 0, sum = 0, n = 0, slowRuns = 0;
+  map.on('render', () => {
+    const t = performance.now(), d = t - last; last = t;
+    if (!map.isMoving() || d > 500) { if (!map.isMoving()) { sum = 0; n = 0; } return; }
+    sum += d; n++;
+    if (n < 24 && sum < 1500) return;
+    const fps = 1000 * n / sum; sum = 0; n = 0; GL.fps = Math.round(fps);
+    if (fps >= 22) { slowRuns = 0; return; }
+    if (++slowRuns < 2) return; slowRuns = 0;
+    if ((GL.pr || 2) > 1.01) { GL.cut = Math.max(1, (GL.pr || 2) - 0.5); glDetail(); }                                        // first: draw less finely
+    else if (GL.hills) { setDef('gl3d', false); setStatus('3D hills were too slow on this screen, so they are switched off. The map itself stays on the new engine.', ''); if (!glassEl.hidden) paintGlass(); schedule(); }      // still slow: the hills go
+  });
+}
 function glBigger(v, k) {               // a style's lettering size, a notch up
   if (typeof v === 'number') return Math.round(v * k * 10) / 10;
   if (v && !Array.isArray(v) && Array.isArray(v.stops)) return Object.assign({}, v, { stops: v.stops.map((st) => [st[0], glBigger(st[1], k)]) });
@@ -1870,7 +1890,7 @@ function glDress() {                    // one-time polish of the stock map: sha
   const map = GL.map, layers = map.getStyle().layers;
   GL.vec = layers.map((l) => ({ id: l.id, type: l.type })); GL.firstLine = (layers.find((l) => l.type === 'line') || {}).id;
   const DEM = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
-  map.addSource('bf-dem', { type: 'raster-dem', tiles: [DEM], encoding: 'terrarium', tileSize: 256, maxzoom: 14 });
+  map.addSource('bf-dem', { type: 'raster-dem', tiles: [DEM], encoding: 'terrarium', tileSize: 512, maxzoom: 12 });      // a coarser ground shape for the 3D hills: far fewer pieces for the graphics chip to carry
   map.addSource('bf-dem2', { type: 'raster-dem', tiles: [DEM], encoding: 'terrarium', tileSize: 256, maxzoom: 11 });
   map.addLayer({ id: 'bf-hills', type: 'hillshade', source: 'bf-dem2', paint: { 'hillshade-exaggeration': 0.32, 'hillshade-shadow-color': '#4A5A4E', 'hillshade-highlight-color': '#FFFFFF', 'hillshade-accent-color': '#5C6B58' } }, GL.firstLine);
   for (const l of layers) { if (l.type !== 'symbol' || !l.layout || l.layout['text-size'] === undefined) continue; try { map.setLayoutProperty(l.id, 'text-size', glBigger(l.layout['text-size'], 1.3)); } catch (e) {} }
@@ -1958,7 +1978,7 @@ function glTick(w, h) {                 // once a frame: is the engine on, and d
   const map = GL.map;
   if (GL.layer !== layer) { try { glBase(); } catch (e) {} }
   glTrails();
-  const hills = !!DEF.gl3d; if (GL.hills !== hills) { GL.hills = hills; try { map.setTerrain(hills ? { source: 'bf-dem', exaggeration: 1.4 } : null); } catch (e) {} }
+  const hills = !!DEF.gl3d; if (GL.hills !== hills) { GL.hills = hills; try { map.setTerrain(hills ? { source: 'bf-dem', exaggeration: 1.4 } : null); } catch (e) {} glDetail(); }
   const pitch = Math.round(62 * tiltAmt), L = GL.last;
   if (!L || Math.abs(L.lat - view.lat) > 1e-7 || Math.abs(L.lon - view.lon) > 1e-7 || Math.abs(L.z - view.z) > 1e-4 || Math.abs(L.rot - mapRot) > 1e-4 || Math.abs(L.pitch - pitch) > 0.5) {
     GL.pushing = true; try { map.jumpTo({ center: [view.lon, view.lat], zoom: Math.max(0, view.z - 1), bearing: mapRot / RAD, pitch }); } catch (e) {} GL.pushing = false;

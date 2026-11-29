@@ -91,7 +91,7 @@ function start() {
     const vector = map.getStyle().layers.map((l) => ({ id: l.id, type: l.type }));
 
     // ground heights: shaded hills on the flat map, and real 3D hills when switched on
-    map.addSource('heights', { type: 'raster-dem', tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], encoding: 'terrarium', tileSize: 256, maxzoom: 14, attribution: 'Terrain: Mapzen, USGS' });
+    map.addSource('heights', { type: 'raster-dem', tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], encoding: 'terrarium', tileSize: 512, maxzoom: 12, attribution: 'Terrain: Mapzen, USGS' });
     map.addSource('heights2', { type: 'raster-dem', tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], encoding: 'terrarium', tileSize: 256, maxzoom: 11 });      // a broader height picture for the shading: smooth hills instead of speckle
     map.addLayer({ id: 'hills', type: 'hillshade', source: 'heights2', paint: { 'hillshade-exaggeration': 0.3, 'hillshade-shadow-color': '#4A5A4E', 'hillshade-highlight-color': '#FFFFFF', 'hillshade-accent-color': '#5C6B58' } }, firstLine);
 
@@ -139,6 +139,7 @@ function start() {
     $('b3d').addEventListener('click', () => {
       hills3d = !hills3d;
       try { map.setTerrain(hills3d ? { source: 'heights', exaggeration: 1.4 } : null); } catch (e) { hills3d = false; }
+      try { map.setPixelRatio(hills3d ? Math.min(1.25, fine) : (sharp ? fine : plain)); } catch (e) {}      // 3D hills cost a lot: draw them less finely
       if (hills3d && map.getPitch() < 40) map.easeTo({ pitch: 60, duration: 700 });
       $('s3d').textContent = hills3d ? 'On' : 'Off';
     });
