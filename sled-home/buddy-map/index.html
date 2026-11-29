@@ -531,10 +531,13 @@
   .badge.four { font-size: 9.5px !important; letter-spacing: -0.03em; }
   /* Setup: one tab per window, everything open */
   .rl { display: none; }
-  #tabs .tab { height: 58px; font-size: 21px; justify-content: flex-start; } #tabs { gap: 6px; }
+  #tabs .tab { height: 51px; font-size: 20px; justify-content: flex-start; } #tabs { gap: 5px; padding-top: 12px; padding-bottom: 12px; } #tabs #closeSetup { min-height: 58px; height: 58px; }
   .sechead { min-height: 0 !important; padding: 18px 2px 6px !important; background: none !important; border: 0 !important; border-bottom: 2px solid var(--blaze) !important; border-radius: 0 !important; clip-path: none !important; font-size: 27px; font-weight: 700; color: var(--snow); pointer-events: none; transform: none !important; }
   .sechead::after { display: none; } .pane { margin-bottom: 18px; } .secbody { padding: 12px 0 4px; }
   #jump { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 6px; } #jump[hidden] { display: none; }
+  .jumplab { align-self: center; font-size: 15px; font-weight: 600; color: var(--frost); padding-right: 2px; }
+  #jump { padding-bottom: 10px; border-bottom: 1px solid var(--hair); margin-bottom: 4px; }
+  .jumpbtn { min-height: 46px; border-radius: 999px !important; clip-path: none !important; font-weight: 500 !important; color: var(--frost) !important; }
   .jumpbtn { min-height: 52px; padding: 0 16px; border-radius: min(var(--rad), 26px); background: var(--raised); border: 1px solid var(--line); color: var(--snow); font-size: 17px; font-weight: 600; }
   .defrows { display: flex; flex-direction: column; gap: 10px; }
   html[data-skin] .rl { display: block; font-size: 11px; font-weight: 700; line-height: 1; margin-top: 2px; letter-spacing: 0.01em; }
@@ -543,8 +546,8 @@
   html[data-rail="left"] #zoom { left: max(14px, env(safe-area-inset-left)); right: auto; top: 84px; max-height: calc(var(--app-h, 100vh) - 262px); }
   html[data-rail="left"][data-skin] #list { right: 14px; } html[data-rail="left"][data-skin] #guidebar { left: 86px; } html[data-rail="left"][data-skin] #status { left: 86px; transform: none; }
   @media (max-width: 700px), (orientation: portrait) {
-    #tabs { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; overflow: visible; } #tabs .tab { height: 50px; font-size: 14px; padding: 0 4px; justify-content: center; text-align: center; flex-direction: row; line-height: 1.1; white-space: normal; }
-    #tabs #closeSetup { margin: 0; height: 50px; min-height: 50px; } .sechead { font-size: 23px; } .jumpbtn { min-height: 46px; font-size: 15px; padding: 0 12px; }
+    #tabs { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; overflow: visible; } #tabs .tab { height: 50px; font-size: 14px; padding: 0 4px; justify-content: center; text-align: center; flex-direction: row; line-height: 1.1; white-space: normal; }
+    #tabs .tab { height: 46px !important; } #tabs #closeSetup { margin: 0; height: 46px; min-height: 46px; } .sechead { font-size: 23px; } .jumpbtn { min-height: 46px; font-size: 15px; padding: 0 12px; }
     html[data-rail="left"] #zoom { left: max(8px, env(safe-area-inset-left)); top: 66px; } html[data-rail="left"][data-skin] #list { right: 8px; } html[data-rail="left"][data-skin] #guidebar { left: 62px; }
   }
   /* a rider who just sent a message */
@@ -855,6 +858,7 @@
       <div id="tabs">
         <div class="stitle">Setup</div>
         <button class="tab" data-tab="home">Home screen</button>
+        <button class="tab" data-tab="look">Look</button>
         <button class="tab on" data-tab="map">Map</button>
         <button class="tab" data-tab="dash">Dash</button>
         <button class="tab" data-tab="riders">Riders</button>
@@ -937,22 +941,22 @@
           <div class="row"><button id="crumbrec" class="btn">Recording: on</button><button id="crumbshare" class="btn">Send my track to the group</button><button id="crumbclear" class="btn warn">Erase all breadcrumbs</button></div>
         </section>
         <section class="pane" data-pane="homeset" hidden>
-          <h2>Home screen</h2>
+          <h2>Start-up</h2>
           <div class="defrows" data-rows="home"></div>
         </section>
         <section class="pane" data-pane="look" hidden>
-          <h2>Look</h2>
+          <h2>Choose a look</h2>
           <p>Colors, lettering and button shapes. Tap one to try it. It changes right away, on the home screen too.</p>
           <div id="lookpick"></div>
         </section>
         <section class="pane" data-pane="dashset" hidden>
-          <h2>Dash</h2>
+          <h2>Speed dial and ride numbers</h2>
           <p>The Dash shows your speed, heading, ride numbers and the nearest riders. Open it with the Dash button on the map or the home screen.</p>
           <div class="defrows" data-rows="dash"></div>
           <div class="row"><button id="dashopen" class="btn go">Open the Dash</button><button id="dashreset" class="btn warn">Reset the ride numbers</button></div>
         </section>
         <section class="pane" data-pane="msgset" hidden>
-          <h2>Messages</h2>
+          <h2>Quick messages and reading out loud</h2>
           <p>Messages go to your whole group. The quick messages are the big one-tap buttons in the Message window.</p>
           <div class="defrows" data-rows="msgs"></div>
           <div class="row"><button id="msgsetedit" class="btn go">Change the quick messages</button><button id="msgsetopen" class="btn">Open Messages</button></div>
@@ -999,7 +1003,7 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '9.5';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '9.6';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 28, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -2025,7 +2029,7 @@ const setupEl = document.getElementById('setup');
 let currentTab = 'radio';
 // One tab per window (Home screen, Map, Dash, Riders, Messages, Pins + tracks, App). Everything under a tab is open and visible:
 // nothing is rolled up. The row of buttons at the top of a tab jumps to each heading in it.
-const TAB_OF = { homeset: 'home', look: 'home', maps: 'map', rail: 'map', mapset: 'map', trails: 'map', places: 'map', dashset: 'dash', radio: 'riders', group: 'riders', riderset: 'riders', msgset: 'msgs', marks: 'marks', app: 'app' };
+const TAB_OF = { homeset: 'home', look: 'look', maps: 'map', rail: 'map', mapset: 'map', trails: 'map', places: 'map', dashset: 'dash', radio: 'riders', group: 'riders', riderset: 'riders', msgset: 'msgs', marks: 'marks', app: 'app' };
 const PANE_ALIAS = { defaults: 'homeset', phone: 'radio', tracks: 'marks' };
 function tabShows(name) { return !setupEl.hidden && TAB_OF[currentTab] === TAB_OF[name]; }
 (function buildSections() {
@@ -2055,11 +2059,12 @@ function paintPane(name) {
 function showTab(name) {
   const second = name === 'phone' || name === 'tracks';      // these sit second under their heading group
   name = PANE_ALIAS[name] || name;
-  let tab = TAB_OF[name]; if (!tab) { tab = ['home', 'map', 'dash', 'riders', 'msgs', 'marks', 'app'].indexOf(name) >= 0 ? name : 'map'; name = Object.keys(TAB_OF).find((k) => TAB_OF[k] === tab); }
+  let tab = TAB_OF[name]; if (!tab) { tab = ['home', 'look', 'map', 'dash', 'riders', 'msgs', 'marks', 'app'].indexOf(name) >= 0 ? name : 'map'; name = Object.keys(TAB_OF).find((k) => TAB_OF[k] === tab); }
   currentTab = name;
   document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('on', t.dataset.tab === tab));
   document.querySelectorAll('.pane').forEach((p) => { p.hidden = TAB_OF[p.dataset.pane] !== tab; if (!p.hidden) paintPane(p.dataset.pane); });
-  const heads = [...document.querySelectorAll('.pane:not([hidden]) .sechead')], jump = document.getElementById('jump'); jump.textContent = ''; jump.hidden = heads.length < 2;
+  const heads = [...document.querySelectorAll('.pane:not([hidden]) .sechead')], jump = document.getElementById('jump'); jump.textContent = ''; jump.hidden = heads.length < 3;      // only worth it on the long tabs
+  if (heads.length >= 3) { const lab = document.createElement('span'); lab.className = 'jumplab'; lab.textContent = 'Jump to'; jump.appendChild(lab); }
   heads.forEach((h) => { const b = document.createElement('button'); b.className = 'jumpbtn'; b.textContent = h.textContent; b.addEventListener('click', () => jumpTo(h)); jump.appendChild(b); });
   const mine = [...document.querySelectorAll('.pane[data-pane="' + name + '"] .sechead')], target = mine[second ? 1 : 0];
   document.getElementById('panes').scrollTop = 0;
@@ -2214,7 +2219,7 @@ function applyRail() {
 }
 function buildRail() {
   const box = document.getElementById('railrows'); box.textContent = '';
-  if (!newLayout()) { const note = document.createElement('p'); note.textContent = 'The Classic look keeps its own fixed buttons. Pick any other look under Home screen to choose them here.'; box.appendChild(note); return; }
+  if (!newLayout()) { const note = document.createElement('p'); note.textContent = 'The Classic look keeps its own fixed buttons. Pick any other look under the Look tab to choose them here.'; box.appendChild(note); return; }
   box.appendChild(choiceRow('Side of the screen', 'Left keeps your right hand free for the throttle.', [['right', 'Right'], ['left', 'Left']], () => (DEF.railSide === 'left' ? 'left' : 'right'), (v) => { setDef('railSide', v); applyRail(); schedule(); }));
   for (const o of RAIL) box.appendChild(switchRow(o.name, o.detail || '', () => railOn(o), (on) => { const r = Object.assign({}, DEF.rail || {}); r[o.id] = on; setDef('rail', r); applyRail(); }));
 }
