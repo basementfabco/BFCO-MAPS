@@ -553,6 +553,24 @@
   #msgbanner { cursor: pointer; border-color: var(--blaze) !important; } html[data-skin] #msgbanner { bottom: 96px; }
   #app:has(#dash:not([hidden])) #msgbanner { top: 10px; bottom: auto; border-width: 3px; } #app:has(#dash:not([hidden])) #msgbanner #msgbtext { font-size: 26px; }
   @media (max-width: 700px), (orientation: portrait) { html[data-skin] #msgbanner { bottom: 80px; } }
+  /* trail details, weather, search, route planning */
+  .sheet { position: absolute; inset: 0; z-index: 25; background: rgba(0,0,0,0.66); display: flex; align-items: center; justify-content: center; padding: 14px; } .sheet[hidden] { display: none; }
+  .sheetcard { width: min(780px, 100%); max-height: 100%; overflow-y: auto; padding: 22px; border-radius: var(--rad-lg); background: var(--solid); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px; } .sheetcard.tall { height: 100%; }
+  .sheetcard .btn { flex: 1 1 180px; min-height: 64px; font-size: 20px; } html[data-look="daylight"] .sheet { background: rgba(20,28,36,0.5); }
+  #wxlist, #searchlist { display: flex; flex-direction: column; gap: 8px; } #searchlist { flex: 1 1 0; min-height: 0; overflow-y: auto; }
+  .wxrow { display: flex; gap: 14px; padding: 12px 14px; border-radius: min(var(--rad), 14px); background: var(--surface); border: 1px solid var(--line); } .wxwhen { flex: 0 0 150px; display: flex; flex-direction: column; } .wxwhen b { font-size: 17px; } .wxwhen span { font-family: var(--display); font-size: 34px; font-weight: 700; line-height: 1.1; }
+  .wxwhat { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px; } .wxwhat b { font-size: 19px; } .wxwhat span { font-size: 15px; color: var(--frost); }
+  .wxalert { padding: 12px 14px; border-radius: min(var(--rad), 14px); background: #3A0F0B; border: 2px solid var(--bad); color: #FFE3DE; font-size: 17px; font-weight: 700; }
+  #searchkinds .btn { flex: 1 1 110px; min-height: 58px; font-size: 17px; } #searchkinds .btn.on { border-color: var(--blaze); box-shadow: inset 0 0 0 2px var(--blaze); }
+  .srow { display: flex; align-items: center; gap: 14px; min-height: 66px; padding: 8px 14px; border-radius: min(var(--rad), 14px); background: var(--surface); border: 1px solid var(--line); color: var(--snow); text-align: left; } .sicon { width: 34px; text-align: center; font-size: 24px; flex-shrink: 0; }
+  .swords { display: flex; flex-direction: column; min-width: 0; } .swords b { font-size: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .swords span { font-size: 15px; color: var(--frost); }
+  #routebar { position: absolute; left: 14px; right: 14px; bottom: 14px; z-index: 15; display: flex; align-items: center; gap: 10px; padding: 12px 14px 12px 18px; border-radius: var(--rad-lg); background: var(--solid); border: 2px solid var(--blaze); } #routebar[hidden] { display: none; }
+  #routewords { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px; } #routewords b { font-family: var(--display); font-style: var(--ital); font-size: 26px; font-weight: 700; line-height: 1.05; } #routewords span { font-size: 15px; color: var(--frost); }
+  #routebar .btn { flex: 0 0 auto; min-height: 64px; padding: 0 18px; font-size: 19px; }
+  @media (max-width: 700px), (orientation: portrait) {
+    .sheetcard { padding: 14px; } .sheetcard .btn { min-height: 56px; font-size: 17px; } .wxwhen { flex-basis: 96px; } .wxwhen span { font-size: 27px; } .wxwhat b { font-size: 17px; }
+    #routebar { left: 8px; right: 8px; bottom: max(8px, env(safe-area-inset-bottom)); flex-wrap: wrap; padding: 10px; gap: 8px; } #routewords { flex-basis: 100%; } #routebar .btn { flex: 1 1 0; min-height: 54px; font-size: 16px; padding: 0 8px; }
+  }
   /* the look picker */
   #lookpick { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
   .lookcard { display: flex; align-items: center; gap: 14px; min-height: 92px; padding: 10px 14px 10px 10px; text-align: left; border-radius: min(var(--rad), 18px); background: var(--surface); border: 1px solid var(--line); color: var(--snow); }
@@ -697,7 +715,7 @@
       <div class="cardbig" id="rtitle"></div>
       <div class="small" id="rinfo"></div>
       <div class="row"><button id="rguide" class="btn go">Guide me to them</button><button id="rgo" class="btn">Center the map on them</button><button id="rmsg" class="btn">Message the group</button></div>
-      <div class="row"><button id="rpin" class="btn">Drop a pin where they are</button><button id="rtrail" class="btn"></button></div>
+      <div class="row"><button id="rlead" class="btn">Follow as leader</button><button id="rpin" class="btn">Drop a pin where they are</button><button id="rtrail" class="btn"></button></div>
       <div class="row"><button id="ricon" class="btn">Change icon</button><button id="rname" class="btn">Change name or color</button><button id="rclose" class="btn">Close</button></div>
       <div class="iconpick" id="ricons" hidden></div>
     </div>
@@ -714,7 +732,7 @@
   <div id="invbox" hidden>
     <div id="invcard">
       <div id="invwords"><div class="cardbig">Invite a rider</div><p>Point their phone's camera at this square and tap the link that pops up. It opens the map and puts them in your group. Any phone, any sled.</p><div class="small" id="invcode"></div>
-        <div class="row"><button id="invshare" class="btn go">Send the link</button><button id="invclose" class="btn">Close</button></div></div>
+        <div class="row"><button id="invshare" class="btn go">Send the link</button><button id="invwatch" class="btn">Link to watch from home</button><button id="invclose" class="btn">Close</button></div></div>
       <canvas id="invqr" role="img" aria-label="Square code that joins your ride group"></canvas>
     </div>
   </div>
@@ -722,9 +740,33 @@
     <div id="menucard">
       <div class="cardbig">Menu</div>
       <div class="row"><button id="mnsetup" class="btn go">Setup</button><button id="mnmap" class="btn">Choose map</button></div>
+      <div class="row"><button id="mnsearch" class="btn">Search</button><button id="mnweather" class="btn">Weather</button><button id="mnroute" class="btn">Plan a route</button></div>
       <div class="row"><button id="mninvite" class="btn">Invite a rider</button><button id="mnfit" class="btn">Show the whole group</button><button id="mnhome" class="btn">Home screen</button><button id="mnfull" class="btn" hidden>Open the full app</button><button id="mnleave" class="btn warn" hidden>Leave the ride</button><button id="mnclose" class="btn">Close</button></div>
     </div>
   </div>
+  <div id="tbox" class="sheet" hidden>
+    <div class="sheetcard">
+      <div class="cardbig" id="ttitle"></div>
+      <div class="small" id="tinfo"></div>
+      <div class="row"><button id="tguide" class="btn go">Guide me to this spot</button><button id="tpin" class="btn">Drop a pin here</button><button id="tclose" class="btn">Close</button></div>
+    </div>
+  </div>
+  <div id="wxbox" class="sheet" hidden>
+    <div class="sheetcard">
+      <div class="cardbig" id="wxtitle">Weather</div>
+      <div id="wxlist"></div>
+      <div class="small" id="wxnote"></div>
+      <div class="row"><button id="wxclose" class="btn go">Close</button></div>
+    </div>
+  </div>
+  <div id="searchbox" class="sheet" hidden>
+    <div class="sheetcard tall">
+      <div class="row" style="flex-wrap: nowrap"><input class="ridein" id="searchtext" type="text" maxlength="40" placeholder="Type a name: rider, pin, place, town, trail" autocomplete="off" aria-label="Search" style="flex: 1 1 0; min-width: 0"><button id="searchclose" class="btn" style="flex: 0 0 auto">Close</button></div>
+      <div class="row" id="searchkinds"></div>
+      <div id="searchlist"></div>
+    </div>
+  </div>
+  <div id="routebar" hidden><div id="routewords"><b id="routetitle">Plan a route</b><span id="routehint"></span></div><button id="routeundo" class="btn">Undo</button><button id="routesave" class="btn go">Save</button><button id="routesend" class="btn">Save and send to group</button><button id="routecancel" class="btn">Cancel</button></div>
   <div id="pbox" hidden>
     <div id="pcard">
       <div class="cardbig" id="ptitle"></div>
@@ -943,7 +985,7 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '9.2';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '9.3';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 28, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -1068,6 +1110,7 @@ let ride = null, rideLast = null, speedMph = null, speedAt = 0, guide = null;
 try { const saved = JSON.parse(localStorage.getItem('buddy-ride-now') || 'null'); if (saved && saved.start && Date.now() / 1000 - saved.last < 4 * 3600) ride = saved; } catch (e) {}
 let radioCfg = { lora: null, region: null, channel: null, keyed: false, done: false };     // what the connected radio says about its own settings
 // phone group state (the rest of it is at the end of this file)
+let watchOnly = false; try { watchOnly = localStorage.getItem('buddy-watch') === '1'; } catch (e) {}      // watching from home: see the group, never shown on it
 const msgBubbles = new Map(), BUBBLE_SECONDS = 120; let bubbleHits = [];      // the latest message from each rider, shown on their icon
 let rideCfg = { code: '', name: '', id: '', since: '' }, rideState = 'off', rideQueue = [], rideTimer = null, rideBusy = false, rideFirst = true;
 const rideNums = new Set();            // map entries that exist only because of the phone group
@@ -1372,7 +1415,7 @@ let layer = 'topo';          // id of the map being shown, from the MAPS list
 const trails = [];          // each trail is an array of [lat, lon]
 // Trails are kept on this screen as one compact file, so they are there with no signal and load fast.
 // The same piece of trail is only ever kept once, however many times an area is searched.
-const trailKeys = new Set();
+const trailKeys = new Set(), trailByKey = new Map();
 let trailSaveTimer = null;
 function trailKey(t) {
   const a = t[0], b = t[t.length - 1], m = t[t.length >> 1], r = (v) => Math.round(v * 1e4);
@@ -1383,8 +1426,8 @@ function addTrails(list, quiet) {       // returns how many were new
   for (const t of list) {
     if (!t || t.length < 2) continue;
     const k = trailKey(t);
-    if (trailKeys.has(k)) continue;
-    trailKeys.add(k); trails.push(t); added++;
+    if (trailKeys.has(k)) { const old = trailByKey.get(k); if (old && t.nm && !old.nm) { old.nm = t.nm; old.src = t.src; added++; } continue; }      // already have it: just pick up its name
+    trailKeys.add(k); trailByKey.set(k, t); trails.push(t); added++;
   }
   if (added && !quiet) { clearTimeout(trailSaveTimer); trailSaveTimer = setTimeout(saveTrails, 600); }
   return added;
@@ -1393,7 +1436,7 @@ async function saveTrails() {
   try {
     const store = await dataStore;
     if (!store) return false;
-    const body = { v: 1, state: stateTrails, osm: osmTrails, t: trails.map((t) => { const p = new Array(t.length * 2); for (let i = 0; i < t.length; i++) { p[i * 2] = Math.round(t[i][0] * 1e5); p[i * 2 + 1] = Math.round(t[i][1] * 1e5); } return { c: t.closed ? 1 : 0, p }; }) };
+    const body = { v: 1, state: stateTrails, osm: osmTrails, t: trails.map((t) => { const p = new Array(t.length * 2); for (let i = 0; i < t.length; i++) { p[i * 2] = Math.round(t[i][0] * 1e5); p[i * 2 + 1] = Math.round(t[i][1] * 1e5); } const o = { c: t.closed ? 1 : 0, p }; if (t.nm) o.n = t.nm; if (t.src) o.s = t.src; return o; }) };
     await store.put('/__trails/all.json', new Response(JSON.stringify(body)));
     for (const req of await store.keys()) if (req.url.indexOf('/__trails/') >= 0 && req.url.slice(-9) !== '/all.json') await store.delete(req);   // older, bulkier copies
     try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
@@ -1680,6 +1723,7 @@ function renderMap() {
   if (areaShown) drawArea(toScreen);
   if (layersOn.crumbs) drawCrumbs(toScreen);
   drawGuide(toScreen);
+  drawRouting(toScreen);
   if (layersOn.places) drawPlaces(toScreen, w, h, plainPhoto || !BAKED_NAMES[layer]);
   if (layersOn.marks) drawWaypoints(toScreen, w, h);
 
@@ -1733,6 +1777,7 @@ function renderMap() {
     if (p.x < -60 || p.y < -60 || p.x > w + 60 || p.y > h + 60) return;
     const stale = !r.heard || now - r.heard > STALE_SECONDS;
     marker(p, colorOf(r), pref(r).icon ? nameOf(r).slice(0, 12) : label(r), pref(r).icon || 0, stale ? null : r.hdg, stale, false, r.hdg);
+    if (guide && guide.kind === 'lead' && guide.num === r.num) { ctx.font = '26px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(7,10,15,0.9)'; ctx.strokeText('\u2605', p.x, p.y - 44); ctx.fillStyle = '#FFD23F'; ctx.fillText('\u2605', p.x, p.y - 44); }
   });
   const here = me();
   if (heading !== null) lastHeading = heading;
@@ -1883,7 +1928,7 @@ function armRecenter() {                // after a touch stops the map following
   if (follow || !recenterSecs()) return;
   recenterTimer = setTimeout(() => {
     if (follow) return;
-    const busy = fingers.size || !setupEl.hidden || !wpBox.hidden || !document.getElementById('mebox').hidden || !document.getElementById('radiobox').hidden || !document.getElementById('rbox').hidden || !document.getElementById('msgbox').hidden || !document.getElementById('welcome').hidden || !document.getElementById('homebar').hidden || picking;
+    const busy = fingers.size || !setupEl.hidden || !wpBox.hidden || !document.getElementById('mebox').hidden || !document.getElementById('radiobox').hidden || !document.getElementById('rbox').hidden || !document.getElementById('msgbox').hidden || !document.getElementById('welcome').hidden || !document.getElementById('homebar').hidden || picking || routing;
     const here = me();
     if (busy || !here) { armRecenter(); return; }
     setFollow(true); view.lat = here.lat; view.lon = here.lon; aimMap(); schedule();
@@ -2082,7 +2127,7 @@ const LOOKS = [
 const newLayout = () => document.documentElement.hasAttribute('data-skin');
 function bottomH() { return newLayout() ? document.getElementById('msg').offsetHeight + 14 : listEl.offsetHeight; }      // room taken at the bottom of the map
 function closeMenu() { document.getElementById('menubox').hidden = true; }
-function openMenu() { document.getElementById('mnhome').hidden = document.getElementById('home').hidden; ['mnsetup', 'mnmap'].forEach((id) => { document.getElementById(id).hidden = guest; }); ['mnfull', 'mnleave'].forEach((id) => { document.getElementById(id).hidden = !guest; }); document.getElementById('mninvite').hidden = !rideOn(); document.getElementById('menubox').hidden = false; }
+function openMenu() { document.getElementById('mnhome').hidden = document.getElementById('home').hidden; ['mnsetup', 'mnmap'].forEach((id) => { document.getElementById(id).hidden = guest; }); ['mnfull', 'mnleave'].forEach((id) => { document.getElementById(id).hidden = !guest; }); document.getElementById('mninvite').hidden = !rideOn() || watchOnly; document.getElementById('mnroute').hidden = watchOnly; document.getElementById('mnleave').textContent = watchOnly ? 'Stop watching' : 'Leave the ride'; document.getElementById('menubox').hidden = false; }
 document.getElementById('menu').addEventListener('click', (e) => { if (!newLayout()) return; e.stopImmediatePropagation(); openMenu(); }, true);
 document.getElementById('menubox').addEventListener('click', (e) => { if (e.target.id === 'menubox') closeMenu(); });
 document.getElementById('mnclose').addEventListener('click', closeMenu);
@@ -2302,13 +2347,14 @@ canvas.addEventListener('pointermove', (e) => {
 const endTouch = (e) => {
   cancelHold();
   if (e.type === 'pointerup' && downAt && downAt.still && Date.now() - downAt.t < 400) {
-    if (bubbleAt(downAt.x, downAt.y)) { lastTap = 0; downAt = null; openMessages(); return; }      // a message bubble: straight to Messages
-    const who = riderAt(downAt.x, downAt.y), onMe = meAt(downAt.x, downAt.y);       // whichever is closer to the tap wins
-    const hit = who || onMe ? null : (layersOn.marks ? waypointAt(downAt.x, downAt.y) : null);
-    if (onMe && meAt.d <= riderAt.d) { lastTap = 0; openMe(); }
+    const who = routing ? null : riderAt(downAt.x, downAt.y), onMe = routing ? null : meAt(downAt.x, downAt.y);       // whichever is closer to the tap wins
+    const hit = routing || who || onMe ? null : (layersOn.marks ? waypointAt(downAt.x, downAt.y) : null);
+    if (routing) { lastTap = 0; routeTap(downAt.x, downAt.y); }                     // planning a route: every tap adds a point
+    else if (bubbleAt(downAt.x, downAt.y)) { lastTap = 0; openMessages(); }      // a message bubble: straight to Messages
+    else if (onMe && meAt.d <= riderAt.d) { lastTap = 0; openMe(); }
     else if (who) { lastTap = 0; openRider(who); }
     else if (hit) { lastTap = 0; openWaypoint(hit); }
-    else { const pl = layersOn.places ? placeAt(downAt.x, downAt.y) : null; if (pl) { lastTap = 0; openPlace(pl); } }
+    else { const pl = layersOn.places ? placeAt(downAt.x, downAt.y) : null, tr = pl ? null : (layersOn.trails ? trailAt(downAt.x, downAt.y) : null); if (pl) { lastTap = 0; openPlace(pl); } else if (tr) { lastTap = 0; openTrail(tr); } }
   }
   downAt = null;
   fingers.delete(e.pointerId);
@@ -2451,7 +2497,7 @@ fileEl.addEventListener('change', async () => {
     if (all) {
       const body = await all.json();
       stateTrails = !!body.state; osmTrails = !!body.osm;
-      addTrails(body.t.map((o) => { const t = new Array(o.p.length / 2); for (let i = 0; i < t.length; i++) t[i] = [o.p[i * 2] / 1e5, o.p[i * 2 + 1] / 1e5]; if (o.c) t.closed = true; return t; }), true);
+      addTrails(body.t.map((o) => { const t = new Array(o.p.length / 2); for (let i = 0; i < t.length; i++) t[i] = [o.p[i * 2] / 1e5, o.p[i * 2 + 1] / 1e5]; if (o.c) t.closed = true; if (o.n) t.nm = o.n; if (o.s) t.src = o.s; return t; }), true);
     } else {                            // copies saved by older versions: read them once, then keep the compact file
       let old = 0;
       for (const req of await store.keys()) {
@@ -2527,10 +2573,11 @@ function trailsFromGeojson(fc) {
     const g = f.geometry; if (!g) continue;
     const props = f.properties || {};
     const closed = Object.keys(props).some((k) => /status|open|clos/i.test(k) && /clos/i.test(String(props[k])));
+    const nameKey = Object.keys(props).find((k) => /^(trail_?name|name|trail|route_?name|label|its_?number|trail_?number)$/i.test(k) && props[k] && typeof props[k] !== 'object'), nm = nameKey ? ('' + props[nameKey]).trim().slice(0, 60) : '';
     const lines = g.type === 'LineString' ? [g.coordinates] : (g.type === 'MultiLineString' ? g.coordinates : []);
     for (const ln of lines) {
       const pts = thinLine(ln.filter((c) => isFinite(c[0]) && isFinite(c[1])).map((c) => [c[1], c[0]]));
-      if (pts.length > 1) { if (closed) pts.closed = true; out.push(pts); }
+      if (pts.length > 1) { if (closed) pts.closed = true; if (nm) pts.nm = nm; pts.src = 'the State of Maine trail map'; out.push(pts); }
     }
   }
   return out;
@@ -2539,16 +2586,16 @@ function trailsFromGeojson(fc) {
 // --- OpenStreetMap trails
 function trailsFromOverpass(data) {
   const out = [];
-  const line = (g) => { if (g && g.length > 1) out.push(g.map((p) => [p.lat, p.lon])); };
+  const line = (g, tags) => { if (!g || g.length < 2) return; const t = g.map((p) => [p.lat, p.lon]), nm = tags ? ('' + (tags.name || (tags.ref ? 'Trail ' + tags.ref : '') || '')).trim().slice(0, 60) : ''; if (nm) t.nm = nm; t.src = 'OpenStreetMap'; out.push(t); };
   for (const el of (data.elements || [])) {
-    if (el.type === 'way') line(el.geometry);
-    if (el.type === 'relation') for (const m of (el.members || [])) if (m.type === 'way') line(m.geometry);
+    if (el.type === 'way') line(el.geometry, el.tags);
+    if (el.type === 'relation') for (const m of (el.members || [])) if (m.type === 'way') line(m.geometry, el.tags);
   }
   return out;
 }
 async function osmTrailsFor(box) {
   const b = [box.s, box.w, box.n, box.e].map((v) => v.toFixed(5)).join(',');
-  const q = '[out:json][timeout:60];(relation["route"="snowmobile"](' + b + ');way["snowmobile"~"^(designated|yes|permissive)$"](' + b + '););out geom;';
+  const q = '[out:json][timeout:60];(relation["route"="snowmobile"](' + b + ');way["snowmobile"~"^(designated|yes|permissive)$"](' + b + '););out tags geom;';
   const servers = ['https://overpass.private.coffee/api/interpreter', 'https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];   // first one says commercial use is welcome
   let why = '';
   for (const sv of servers) {
@@ -2607,7 +2654,7 @@ document.getElementById('osm').addEventListener('click', () => pickArea('trails'
 
 document.getElementById('cleartrails').addEventListener('click', async () => {
   if (!confirm('Remove all trails from the map?')) return;
-  trails.length = 0; trailSheet = null; trailKeys.clear(); clearTimeout(trailSaveTimer); stateTrails = false; osmTrails = false;
+  trails.length = 0; trailSheet = null; trailKeys.clear(); trailByKey.clear(); clearTimeout(trailSaveTimer); stateTrails = false; osmTrails = false;
   try { const store = await dataStore; if (store) for (const req of await store.keys()) if (req.url.indexOf('/__trails/') >= 0) await store.delete(req); } catch (e) {}
   try { localStorage.removeItem('buddy-trails-' + PRELOAD.name); } catch (e) {}
   showMapHealth(); refreshChrome(); schedule(); setStatus('Trails removed.', '');
@@ -3500,7 +3547,7 @@ async function rideTick(extra) {
   if ((!rideOn() && !extra) || rideBusy) return;
   rideBusy = true;
   const here = me(), sending = rideQueue.slice(0, 10);
-  const body = Object.assign({ ride: rideCfg.code, id: rideCfg.id, name: rideCfg.name || 'Rider', node: myNum || 0, since: rideCfg.since, events: sending }, here ? { lat: here.lat, lon: here.lon } : {}, extra || {});
+  const body = Object.assign({ ride: rideCfg.code, id: rideCfg.id, name: rideCfg.name || 'Rider', node: myNum || 0, since: rideCfg.since, events: sending }, here && !watchOnly ? { lat: here.lat, lon: here.lon } : {}, extra || {});
   const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 9000);
   try {
     const res = await fetch(rideUrl(), { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(body), signal: stop.signal, cache: 'no-store' });
@@ -3545,7 +3592,7 @@ function rideApply(out) {
   });
   rideFirst = false; rideCfgSave(); dataChanged();
 }
-function rideStart() { clearInterval(rideTimer); if (!rideOn()) return; rideState = 'wait'; rideFirst = true; startGps(true); rideTimer = setInterval(() => { if (document.visibilityState !== 'hidden') rideTick(); }, RIDE_EVERY_MS); rideTick(); }
+function rideStart() { clearInterval(rideTimer); if (!rideOn()) return; rideState = 'wait'; rideFirst = true; if (!watchOnly) startGps(true); rideTimer = setInterval(() => { if (document.visibilityState !== 'hidden') rideTick(); }, RIDE_EVERY_MS); rideTick(); }
 function rideLeave(tell) {
   if (rideOn() && tell) rideTick({ leave: true });
   clearInterval(rideTimer); rideNums.forEach((n) => riders.delete(n)); rideNums.clear();
@@ -3569,6 +3616,7 @@ function rideJoinNow(fresh) {
   if (!name) { setStatus('Type your name first, so the others know who you are.', 'bad'); document.getElementById('ridename').focus(); return; }
   const code = groupFrom('ridecode', 'ridenum', fresh); if (!code) return;
   if (rideOn() && code !== rideCfg.code) rideLeave(true);
+  setWatch(false);
   rideCfg.code = code; rideCfg.name = name; rideCfg.since = rideCfg.since || ''; rideCfgSave(); ridePaint(); rideStart();
   setStatus(fresh ? 'Group ' + groupLabel(code) + ' started. Riders need the name and the number ' + groupParts(code).num + ', or tap Invite a rider.' : 'Joined phone group ' + groupLabel(code) + '.', 'ok');
 }
@@ -3664,6 +3712,11 @@ function openInvite() {
 }
 function closeInvite() { document.getElementById('invbox').hidden = true; }
 document.getElementById('invclose').addEventListener('click', closeInvite);
+document.getElementById('invwatch').addEventListener('click', async () => {
+  const link = watchLink();
+  try { if (navigator.share) { await navigator.share({ title: 'Watch our ride', text: 'Watch where we are on the map. You will not be shown on it.', url: link }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText('Watch our ride on the map: ' + link); setStatus('Watch link copied. Paste it into a text message to someone at home.', 'ok'); } catch (e) { setStatus(link, ''); }
+});
 document.getElementById('invbox').addEventListener('click', (e) => { if (e.target.id === 'invbox') closeInvite(); });
 document.getElementById('rideinvite').addEventListener('click', openInvite);
 document.getElementById('mninvite').addEventListener('click', openInvite);
@@ -3690,14 +3743,15 @@ document.getElementById('joingo').addEventListener('click', () => {
   const fresh = !welcomed && !rideOn() && linkState !== 'live';       // a brand-new visitor gets the simple view; an owner keeps the full app
   if (!welcomed) { welcomed = true; try { localStorage.setItem('buddy-welcomed', '1'); } catch (e) {} welcomeStep(4); }
   if (fresh) setGuest(true);
+  setWatch(false);
   if (rideOn() && code !== rideCfg.code) rideLeave(true);
   rideCfg.code = code; rideCfg.name = name; rideCfg.since = ''; rideCfgSave(); ridePaint(); rideStart();
   wantMe = true; setFollow(true); schedule();
   setStatus('You are in ride group ' + groupLabel(code) + '. Keep this page open so the others can see you.', 'ok');
 });
-document.getElementById('mnleave').addEventListener('click', () => { closeMenu(); if (!confirm('Leave the ride? The others will stop seeing you.')) return; rideLeave(true); setStatus('You left the ride. Open the invite link again to rejoin.', ''); });
+document.getElementById('mnleave').addEventListener('click', () => { closeMenu(); if (!confirm(watchOnly ? 'Stop watching this ride?' : 'Leave the ride? The others will stop seeing you.')) return; setWatch(false); rideLeave(true); setStatus('You left the ride. Open the invite link again to rejoin.', ''); });
 document.getElementById('mnfull').addEventListener('click', () => { closeMenu(); setGuest(false); setStatus('Full app is on. Setup is under Menu.', 'ok'); });
-ridePaint(); rideStart(); joinFromLink();
+ridePaint(); rideStart(); if (!watchFromLink()) joinFromLink();
 
 // ---------- Hide or remove my own pins ----------
 document.getElementById('markhidemine').addEventListener('click', () => {
@@ -3771,23 +3825,26 @@ function storeSharedTrack(tid, from, by, pts, quiet) {
   if (tabShows('marks')) renderMarks();
   if (!quiet && isNew) setStatus(by + ' sent their track. It is the dashed line; hide or erase it in Setup, Waypoints.', 'ok');
 }
-document.getElementById('crumbshare').addEventListener('click', async () => {
-  const mine = crumbs.get('me') || [];
-  if (mine.length < 2) { setStatus('There is no track of yours to send yet. It builds as you ride.', ''); return; }
+async function sendTrackPts(line, what) {        // a track or a planned route goes to the group by radio, by phone group, or both
   const viaRadio = linkState === 'live' && !!chTo, viaPhones = rideOn();
-  if (!viaRadio && !viaPhones) { setStatus('No radio connected and no phone group joined, so there is nobody to send it to. "Share as a file" still works.', 'bad'); return; }
-  const pts = thinTrack(mine, TRACK_PER_PART * TRACK_PARTS), tid = newId();
+  if (!viaRadio && !viaPhones) { setStatus(what + ' is saved, but there is no radio connected and no phone group joined, so there is nobody to send it to.', 'bad'); return; }
+  const pts = thinTrack(line, TRACK_PER_PART * TRACK_PARTS), tid = newId();
   if (viaPhones) rideSend({ k: 'track', tid, pts });
   if (viaRadio) {
     const packets = trackPackets(tid, pts);
-    setStatus('Sending your track to the group (' + packets.length + ' part' + (packets.length === 1 ? '' : 's') + ')...', '');
+    setStatus('Sending to the group (' + packets.length + ' part' + (packets.length === 1 ? '' : 's') + ')...', '');
     for (let i = 0; i < packets.length; i++) {
       chain = chain.then(() => chTo.writeValue(packets[i]));
-      try { await chain; } catch (e) { chain = Promise.resolve(); setStatus('The radio did not take the track. Check it is still connected.', 'bad'); return; }
+      try { await chain; } catch (e) { chain = Promise.resolve(); setStatus('The radio did not take it. Check it is still connected.', 'bad'); return; }
       if (i < packets.length - 1) await new Promise((r) => setTimeout(r, 4000));       // leave the radio channel free between parts
     }
   }
-  setStatus('Your track (' + fmtDist(crumbMiles(mine)) + ') was sent to the group.', 'ok');
+  setStatus(what + ' (' + fmtDist(crumbMiles(line)) + ') was sent to the group.', 'ok');
+}
+document.getElementById('crumbshare').addEventListener('click', () => {
+  const mine = crumbs.get('me') || [];
+  if (mine.length < 2) { setStatus('There is no track of yours to send yet. It builds as you ride.', ''); return; }
+  sendTrackPts(mine, 'Your track');
 });
 
 // ---------- Tap a rider on the map for options ----------
@@ -3814,10 +3871,12 @@ function openRider(r) {
   el('rtrail').hidden = !has; el('rtrail').textContent = crumbHidden.has(key) ? 'Show their trail' : 'Hide their trail';
   el('rmsg').hidden = !(linkState === 'live' || rideOn());
   el('ricons').hidden = true;
+  el('rlead').textContent = guide && guide.kind === 'lead' && guide.num === r.num ? 'Stop following' : 'Follow as leader'; el('rlead').hidden = r.lat === null;
   el('rbox').hidden = false;
 }
 function closeRider() { document.getElementById('rbox').hidden = true; riderShown = null; }
 document.getElementById('rclose').addEventListener('click', closeRider);
+document.getElementById('rlead').addEventListener('click', () => { const r = riderShown; closeRider(); setLeader(r); });
 document.getElementById('rbox').addEventListener('click', (e) => { if (e.target.id === 'rbox') closeRider(); });
 document.getElementById('rgo').addEventListener('click', () => { const r = riderShown; closeRider(); if (!r || r.lat === null) return; setFollow(false); view.lat = r.lat; view.lon = r.lon; if (view.z < 13) view.z = 14; moved(); schedule(); });
 document.getElementById('rmsg').addEventListener('click', () => { closeRider(); openMessages(); });
@@ -4003,9 +4062,15 @@ document.getElementById('meend').addEventListener('click', () => {
 });
 
 // ---------- Guide me to a rider, a pin, home, or back the way I came ----------
-function startGuide(g) { guide = g; guide.told = false; setFollow(true); const here = me(); if (here) { view.lat = here.lat; view.lon = here.lon; } guidePaint(); schedule(); setStatus('Guiding you to ' + guideName() + '. The arrow shows which way to go.', 'ok'); }
+function startGuide(g) {
+  guide = g; guide.told = false; setFollow(true); const here = me(); if (here) { view.lat = here.lat; view.lon = here.lon; }
+  if (g.kind === 'back') setStatus('Guiding you to ' + guideName() + '. The arrow shows which way to go.', 'ok');
+  else if (g.kind === 'lead') { planRoute(false); setStatus('Following ' + guideName() + '. The line is the trail they left, and the arrow points along it.', 'ok'); if (DEF.speak !== false) speak('Following ' + guideName()); }
+  else planRoute(true);
+  guidePaint(); schedule();
+}
 function stopGuide() { guide = null; document.getElementById('guidebar').hidden = true; schedule(); }
-function guideName() { if (!guide) return ''; if (guide.kind === 'rider') { const r = riders.get(guide.num); return r ? nameOf(r) : 'rider'; } if (guide.kind === 'pin') { const w = waypoints.find((x) => x.id === guide.id); return w ? w.name : 'pin'; } if (guide.kind === 'spot') return guide.name || 'that place'; return guide.kind === 'home' ? 'home area' : 'where you started'; }
+function guideName() { if (!guide) return ''; if (guide.kind === 'rider' || guide.kind === 'lead') { const r = riders.get(guide.num); return r ? nameOf(r) : 'rider'; } if (guide.kind === 'pin') { const w = waypoints.find((x) => x.id === guide.id); return w ? w.name : 'pin'; } if (guide.kind === 'spot') return guide.name || 'that place'; return guide.kind === 'home' ? 'home area' : 'where you started'; }
 function backPath() {                   // my own track, from where I am now back to where the ride began
   const pts = ridePoints(), here = me(); if (pts.length < 2 || !here) return null;
   let best = pts.length - 1, bestD = Infinity;
@@ -4018,21 +4083,28 @@ function backPath() {                   // my own track, from where I am now bac
 function guideTarget() {                // { lat, lon, miles, path? } or null when the target has gone
   if (!guide) return null; const here = me(); if (!here) return null;
   if (guide.kind === 'back') { const b = backPath(); return b ? { lat: b.aim.lat, lon: b.aim.lon, miles: b.left, path: b.pts, end: b.start } : null; }
-  let t = null;
-  if (guide.kind === 'rider') { const r = riders.get(guide.num); if (r && r.lat !== null) t = r; }
-  else if (guide.kind === 'pin') t = waypoints.find((x) => x.id === guide.id) || null;
-  else if (guide.kind === 'home' && DEF.home) t = DEF.home;
-  else if (guide.kind === 'spot') t = guide;
-  return t ? { lat: t.lat, lon: t.lon, miles: distMi(here, t), end: t } : null;
+  if (guide.kind === 'lead') { const lp = leadPath(); if (lp) return lp; }
+  const t = guideEnd(); if (!t) return null;
+  const since = Date.now() - (guide.planned || 0);
+  if (guide.route && distMi(t, guide.route.end) > 0.15 && since > 20000) planRoute(false);        // the rider being followed has moved on: plan again
+  if (!guide.route && since > 45000) planRoute(false);                                             // no trail route yet: look again now and then
+  if (guide.route) {
+    const pr = routeProgress();
+    if (pr.off > 0.2 && since > 15000) planRoute(false);                                          // wandered off the route: plan again from here
+    else return { lat: pr.aim.lat, lon: pr.aim.lon, miles: pr.left, path: pr.path, end: t };
+    if (guide.route) { const p2 = routeProgress(); return { lat: p2.aim.lat, lon: p2.aim.lon, miles: p2.left, path: p2.path, end: t }; }
+  }
+  return { lat: t.lat, lon: t.lon, miles: distMi(here, t), end: t };
 }
 function guidePaint() {
   const bar = document.getElementById('guidebar'); if (!guide) { if (!bar.hidden) bar.hidden = true; return; }
   const t = guideTarget(), here = me();
   if (!t || !here) { document.getElementById('guidedist').textContent = '--'; document.getElementById('guidename').textContent = 'Waiting for a position'; bar.hidden = false; return; }
   document.getElementById('guidedist').textContent = fmtDist(t.miles);
-  document.getElementById('guidename').textContent = (guide.kind === 'back' ? 'Back to ' : 'To ') + guideName();
+  document.getElementById('guidename').textContent = guide.kind === 'lead' ? 'Following ' + guideName() : (guide.kind === 'back' ? 'Back to ' : 'To ') + guideName() + (guide.kind === 'back' ? '' : (guide.route ? ' \u00b7 on trails' : ' \u00b7 straight line'));
   document.getElementById('guidearrow').style.transform = 'rotate(' + Math.round(bearing(here, t) - mapRot / RAD) + 'deg)';
   bar.hidden = false;
+  if (guide.kind === 'lead') return;
   if (distMi(here, t.end) * 1609 < 40 && !guide.told) { guide.told = true; setStatus('You have arrived at ' + guideName() + '.', 'ok'); if (DEF.speak !== false) speak('You have arrived at ' + guideName()); if (guide.kind !== 'rider') stopGuide(); }
   else if (distMi(here, t.end) * 1609 > 120) guide.told = false;
 }
@@ -4058,6 +4130,259 @@ document.getElementById('wpguide').addEventListener('click', () => { const wp = 
 document.getElementById('meback').addEventListener('click', () => { closeMe(); startGuide({ kind: 'back' }); });
 document.getElementById('mehome').addEventListener('click', () => { closeMe(); startGuide({ kind: 'home' }); });
 setInterval(() => { if (guide) guidePaint(); }, 3000);
+
+// ---------- Routes along the saved trails: "Guide me to" follows trails where it can, and says so when it cannot ----------
+let trailGraph = null, trailGraphFor = -1;
+function trailNet() {                    // the saved trails as a web of points joined by the trail between them; rebuilt only when trails change
+  if (trailGraph && trailGraphFor === trails.length) return trailGraph;
+  const ids = new Map(), lat = [], lon = [], adj = [], grid = new Map();
+  const cellOf = (la, lo) => Math.round(la * 400) + ':' + Math.round(lo * 400);
+  const node = (p) => {
+    const k = Math.round(p[0] * 1e4) + ',' + Math.round(p[1] * 1e4); let i = ids.get(k);
+    if (i === undefined) { i = lat.length; ids.set(k, i); lat.push(p[0]); lon.push(p[1]); adj.push([]); const c = cellOf(p[0], p[1]); const g = grid.get(c); if (g) g.push(i); else grid.set(c, [i]); }
+    return i;
+  };
+  const link = (a, b) => { if (a === b) return; const d = distMi({ lat: lat[a], lon: lon[a] }, { lat: lat[b], lon: lon[b] }); adj[a].push(b, d); adj[b].push(a, d); };
+  const ends = [];
+  for (const t of trails) { if (t.closed || t.length < 2) continue; let prev = -1; for (const p of t) { const i = node(p); if (prev >= 0) link(prev, i); prev = i; } ends.push(node(t[0]), prev); }
+  const G = { lat, lon, adj, grid, cellOf };
+  for (const e of ends) {                // a trail that stops just short of another one (about 100 ft) is joined to it
+    const near = nearNode(G, { lat: lat[e], lon: lon[e] }, 0.02, e);
+    if (near >= 0 && adj[e].indexOf(near) < 0) link(e, near);
+  }
+  trailGraph = G; trailGraphFor = trails.length; return G;
+}
+function nearNode(G, pt, maxMi, skip) {
+  const reach = Math.ceil(maxMi / 0.17) + 1, ca = Math.round(pt.lat * 400), co = Math.round(pt.lon * 400); let best = -1, bestD = maxMi;
+  for (let a = ca - reach; a <= ca + reach; a++) for (let o = co - reach * 2; o <= co + reach * 2; o++) {
+    const g = G.grid.get(a + ':' + o); if (!g) continue;
+    for (const i of g) { if (i === skip || (skip !== undefined && G.adj[skip].indexOf(i) >= 0)) continue; const d = distMi(pt, { lat: G.lat[i], lon: G.lon[i] }); if (d < bestD) { bestD = d; best = i; } }
+  }
+  return best;
+}
+function trailRoute(from, to) {          // shortest way along saved trails; null when the trails do not join the two places
+  if (!trails.length) return null;
+  const G = trailNet(), a = nearNode(G, from, 0.75), b = nearNode(G, to, 0.75); if (a < 0 || b < 0) return null;
+  const n = G.lat.length, dist = new Float64Array(n).fill(Infinity), prev = new Int32Array(n).fill(-1), heap = [a], hd = [0]; dist[a] = 0; let seen = 0;
+  const push = (i, d) => { let k = heap.length; heap.push(i); hd.push(d); while (k > 0) { const p = (k - 1) >> 1; if (hd[p] <= d) break; heap[k] = heap[p]; hd[k] = hd[p]; k = p; } heap[k] = i; hd[k] = d; };
+  const pop = () => { const top = heap[0], li = heap.pop(), ld = hd.pop(); const m = heap.length; if (m) { let k = 0; for (;;) { let c = k * 2 + 1; if (c >= m) break; if (c + 1 < m && hd[c + 1] < hd[c]) c++; if (hd[c] >= ld) break; heap[k] = heap[c]; hd[k] = hd[c]; k = c; } heap[k] = li; hd[k] = ld; } return top; };
+  while (heap.length) {
+    const d0 = hd[0], u = pop(); if (d0 > dist[u]) continue; if (u === b) break; if (++seen > 600000) return null;
+    const e = G.adj[u]; for (let k = 0; k < e.length; k += 2) { const v = e[k], nd = d0 + e[k + 1]; if (nd < dist[v]) { dist[v] = nd; prev[v] = u; push(v, nd); } }
+  }
+  if (dist[b] === Infinity) return null;
+  const pts = []; for (let i = b; i >= 0; i = prev[i]) { pts.push([G.lat[i], G.lon[i]]); if (i === a) break; }      // listed from the far end back to the start
+  return { pts, miles: dist[b], lead: distMi(from, { lat: G.lat[a], lon: G.lon[a] }), tail: distMi({ lat: G.lat[b], lon: G.lon[b] }, to) };
+}
+function guideEnd() {                    // where the guidance is headed, wherever that is right now
+  if (!guide) return null;
+  if (guide.kind === 'rider' || guide.kind === 'lead') { const r = riders.get(guide.num); return r && r.lat !== null ? r : null; }
+  if (guide.kind === 'pin') return waypoints.find((x) => x.id === guide.id) || null;
+  if (guide.kind === 'home') return DEF.home || null;
+  if (guide.kind === 'spot') return guide;
+  return null;
+}
+function planRoute(tell) {
+  if (!guide || guide.kind === 'back') return;
+  const here = me(), end = guideEnd(); guide.planned = Date.now();
+  if (!here || !end) { guide.route = null; return; }
+  const r = trailRoute(here, end), who = guideName();
+  if (r && r.miles > 0.05) {
+    const path = [[end.lat, end.lon]].concat(r.pts), off = r.lead + r.tail;
+    guide.route = { path, end: { lat: end.lat, lon: end.lon }, off, trail: r.miles };
+    if (tell) { const words = 'Route to ' + who + ': ' + fmtDist(r.miles) + ' on trails' + (off > 0.15 ? ', plus about ' + fmtDist(off) + ' that is not on a saved trail and may be road or open ground.' : '.'); setStatus(words, off > 0.15 ? '' : 'ok'); if (DEF.speak !== false) speak(off > 0.15 ? 'Route to ' + who + ' follows trails, but part of it is off trail and may be road.' : 'Route to ' + who + ' follows trails.'); }
+  } else {
+    guide.route = null;
+    if (tell) { const words = (trails.length ? 'No saved trail joins you to ' + who : 'No trails are saved on this screen') + ', so this is a straight line. It may cross paved roads, water or closed land. Save trails for this area under Menu, Setup, Map, Trails.'; setStatus(words, 'bad'); if (DEF.speak !== false) speak('No trail route to ' + who + '. Showing a straight line that may cross roads.'); }
+  }
+}
+function routeProgress() {               // where I am along the planned route: what is left, and a point a little ahead to aim at
+  const rt = guide.route, here = me(), p = rt.path; let best = p.length - 1, bestD = Infinity;
+  for (let i = p.length - 1; i >= 0; i--) { const d = distMi(here, { lat: p[i][0], lon: p[i][1] }); if (d < bestD) { bestD = d; best = i; } }
+  let left = bestD; for (let i = best; i > 0; i--) left += distMi({ lat: p[i][0], lon: p[i][1] }, { lat: p[i - 1][0], lon: p[i - 1][1] });
+  let aim = best, run = 0; while (aim > 0 && run < 0.1) { run += distMi({ lat: p[aim][0], lon: p[aim][1] }, { lat: p[aim - 1][0], lon: p[aim - 1][1] }); aim--; }
+  return { off: bestD, left, aim: { lat: p[aim][0], lon: p[aim][1] }, path: p.slice(0, best + 1) };
+}
+function leadPath() {                    // follow the leader: their own breadcrumb trail, from the nearest point of it to where they are now
+  const pts = crumbs.get('' + guide.num) || [], here = me(), r = riders.get(guide.num); if (pts.length < 2 || !here || !r || r.lat === null) return null;
+  let best = pts.length - 1, bestD = Infinity; for (let i = pts.length - 1; i >= 0; i--) { const d = distMi(here, { lat: pts[i][0], lon: pts[i][1] }); if (d < bestD) { bestD = d; best = i; } }
+  if (bestD > 0.3) return null;         // not on their trail yet: head for it another way
+  const ahead = pts.slice(best).map((q) => [q[0], q[1]]); ahead.push([r.lat, r.lon]);
+  let left = bestD; for (let i = 1; i < ahead.length; i++) left += distMi({ lat: ahead[i - 1][0], lon: ahead[i - 1][1] }, { lat: ahead[i][0], lon: ahead[i][1] });
+  let aim = 0, run = 0; while (aim < ahead.length - 1 && run < 0.1) { run += distMi({ lat: ahead[aim][0], lon: ahead[aim][1] }, { lat: ahead[aim + 1][0], lon: ahead[aim + 1][1] }); aim++; }
+  return { lat: ahead[aim][0], lon: ahead[aim][1], miles: left, path: ahead.slice().reverse(), end: r };
+}
+
+// ---------- Follow the leader ----------
+function setLeader(r) {
+  if (guide && guide.kind === 'lead' && (!r || guide.num === r.num)) { stopGuide(); setStatus('Stopped following.', ''); return; }
+  if (!r) return;
+  startGuide({ kind: 'lead', num: r.num });
+}
+
+// ---------- Tap a trail for its details ----------
+function trailAt(px, py) {
+  if (!trails.length) return null;
+  const ll = latLonAt(px, py), q = project(ll.lat, ll.lon, 0), qx = q.x / 256, qy = q.y / 256, tol = 20 / (256 * Math.pow(2, view.z)); let best = null, bestD = tol;
+  for (const t of trails) {
+    const m = t._m || prepTrail(t); if (qx < m.x0 - tol || qx > m.x1 + tol || qy < m.y0 - tol || qy > m.y1 + tol) continue;
+    const xs = m.xs, ys = m.ys;
+    for (let i = 1; i < xs.length; i++) {
+      const ax = xs[i - 1], ay = ys[i - 1], dx = xs[i] - ax, dy = ys[i] - ay, len = dx * dx + dy * dy; let u = len ? ((qx - ax) * dx + (qy - ay) * dy) / len : 0; u = Math.max(0, Math.min(1, u));
+      const d = Math.hypot(qx - (ax + u * dx), qy - (ay + u * dy)); if (d < bestD) { bestD = d; best = t; }
+    }
+  }
+  return best ? { t: best, lat: ll.lat, lon: ll.lon } : null;
+}
+let trailShown = null;
+function openTrail(hit) {
+  trailShown = hit; const t = hit.t, here = me(); let mi = 0; for (let i = 1; i < t.length; i++) mi += distMi({ lat: t[i - 1][0], lon: t[i - 1][1] }, { lat: t[i][0], lon: t[i][1] });
+  document.getElementById('ttitle').textContent = t.nm || 'Snowmobile trail';
+  const bits = [t.closed ? 'Marked closed' : 'Marked open', 'this piece is ' + fmtDist(mi)]; if (here) bits.push(fmtDist(distMi(here, hit)) + ' ' + compass(bearing(here, hit)) + ' of you'); if (t.src) bits.push('from ' + t.src);
+  document.getElementById('tinfo').textContent = bits.join(' · ') + '.' + (t.nm ? '' : ' No name came with this trail. Trails saved before this update have no names: choose the area again under Setup, Map, Trails to add them.') + ' Trail data can be out of date: obey signs and closures on the ground.';
+  document.getElementById('tbox').hidden = false;
+}
+function closeTrail() { document.getElementById('tbox').hidden = true; trailShown = null; }
+document.getElementById('tclose').addEventListener('click', closeTrail);
+document.getElementById('tbox').addEventListener('click', (e) => { if (e.target.id === 'tbox') closeTrail(); });
+document.getElementById('tguide').addEventListener('click', () => { const h = trailShown; closeTrail(); if (h) startGuide({ kind: 'spot', lat: h.lat, lon: h.lon, name: h.t.nm || 'that spot on the trail' }); });
+document.getElementById('tpin').addEventListener('click', () => { const h = trailShown; closeTrail(); if (h) openNewWaypoint(h.lat, h.lon); });
+
+// ---------- Plan a route: tap points on the map; each leg follows saved trails where it can ----------
+let routing = null;                     // { pts: [{lat, lon}], legs: [[[lat, lon], ...]], offLegs }
+function routeLine() { const out = []; if (!routing) return out; routing.legs.forEach((leg) => leg.forEach((p) => out.push(p))); return out; }
+function routePaint() {
+  const line = routeLine(), mi = line.length > 1 ? crumbMiles(line) : 0, n = routing.pts.length;
+  document.getElementById('routetitle').textContent = n < 2 ? 'Plan a route' : 'Route: ' + fmtDist(mi);
+  document.getElementById('routehint').textContent = n === 0 ? 'Tap the map where the route starts.' : (n === 1 ? 'Now tap the next point. Each leg follows saved trails where it can.' : (routing.offLegs ? routing.offLegs + ' leg' + (routing.offLegs === 1 ? ' is a' : 's are') + ' straight line' + (routing.offLegs === 1 ? '' : 's') + ': no saved trail joins those points, so it may be road or open ground.' : 'All on saved trails. Keep tapping to add more, or save it.'));
+  document.getElementById('routesave').hidden = document.getElementById('routesend').hidden = n < 2; document.getElementById('routeundo').hidden = n < 1;
+  schedule();
+}
+function startRouting() {
+  closeMenu(); closeSetup(); if (!document.getElementById('dash').hidden) closeDash();
+  routing = { pts: [], legs: [], offLegs: 0 }; setFollow(false); clearTimeout(recenterTimer);
+  document.getElementById('app').classList.add('picking'); document.getElementById('routebar').hidden = false; routePaint();
+}
+function endRouting() { routing = null; document.getElementById('routebar').hidden = true; document.getElementById('app').classList.remove('picking'); armRecenter(); schedule(); }
+function routeTap(px, py) {
+  const ll = latLonAt(px, py), pt = { lat: ll.lat, lon: ll.lon }, prev = routing.pts[routing.pts.length - 1];
+  if (prev) {
+    const r = trailRoute(prev, pt);
+    if (r && r.miles > 0.03 && r.lead < 0.3 && r.tail < 0.3) routing.legs.push([[prev.lat, prev.lon]].concat(r.pts.slice().reverse(), [[pt.lat, pt.lon]]).map((p) => Object.assign(p, { on: 1 })));
+    else { routing.legs.push([[prev.lat, prev.lon], [pt.lat, pt.lon]]); routing.offLegs++; }
+  }
+  routing.pts.push(pt); routePaint();
+}
+function drawRouting(toScreen) {
+  if (!routing) return; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  routing.legs.forEach((leg) => { const path = new Path2D(); leg.forEach((p, i) => { const s = toScreen(p[0], p[1]); if (i) path.lineTo(s.x, s.y); else path.moveTo(s.x, s.y); });
+    const on = leg.length > 2; ctx.setLineDash(on ? [] : [10, 10]); ctx.strokeStyle = 'rgba(7,10,15,0.8)'; ctx.lineWidth = 9; ctx.stroke(path); ctx.strokeStyle = on ? '#FFFFFF' : '#FFD27A'; ctx.lineWidth = 4.5; ctx.stroke(path); });
+  ctx.setLineDash([]);
+  routing.pts.forEach((p, i) => { const s = toScreen(p.lat, p.lon); ctx.beginPath(); ctx.arc(s.x, s.y, 13, 0, Math.PI * 2); ctx.fillStyle = 'rgba(7,10,15,0.9)'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = ACC; ctx.stroke(); ctx.fillStyle = '#FFFFFF'; ctx.font = '700 14px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('' + (i + 1), s.x, s.y + 1); });
+}
+document.getElementById('routeundo').addEventListener('click', () => { if (!routing || !routing.pts.length) return; routing.pts.pop(); const leg = routing.legs.pop(); if (leg && leg.length === 2) routing.offLegs--; routePaint(); });
+document.getElementById('routecancel').addEventListener('click', endRouting);
+function saveRoute(send) {
+  const line = routeLine(); if (line.length < 2) return;
+  const tid = newId(), key = 'shared:' + tid, now = Math.floor(Date.now() / 1000), d = new Date(), pts = line.map((p) => [p[0], p[1]]);
+  crumbs.set(key, pts.map((p, i) => [p[0], p[1], now + i]));
+  crumbMeta[key] = { name: 'My route, ' + fmtDist(crumbMiles(pts)) + ', ' + d.toLocaleDateString([], { month: 'short', day: 'numeric' }) + ' ' + d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }), from: myNum || 0, t: now };
+  crumbSaveMeta(); crumbsDirty = true; saveCrumbs(); endRouting();
+  if (send) sendTrackPts(pts, 'Your route'); else setStatus('Route saved. It is the dashed line; find it under Menu, Setup, Pins + tracks.', 'ok');
+}
+document.getElementById('routesave').addEventListener('click', () => saveRoute(false));
+document.getElementById('routesend').addEventListener('click', () => saveRoute(true));
+
+// ---------- Watch from home: a link that shows the group on a map without putting the watcher on it ----------
+function setWatch(on) { watchOnly = on; try { if (on) localStorage.setItem('buddy-watch', '1'); else localStorage.removeItem('buddy-watch'); } catch (e) {} }
+function watchLink() { return location.origin + location.pathname.replace(/index\.html$/, '') + '?watch=' + rideCfg.code; }
+function watchFromLink() {
+  let code = ''; try { code = (params.get('watch') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 24); } catch (e) {}
+  if (code.length < 6) return false;
+  try { history.replaceState(null, '', location.pathname); } catch (e) {}
+  if (!welcomed) { welcomed = true; try { localStorage.setItem('buddy-welcomed', '1'); } catch (e) {} welcomeStep(4); }
+  setWatch(true); setGuest(true);
+  if (rideOn() && code !== rideCfg.code) rideLeave(true);
+  rideCfg.code = code; rideCfg.name = rideCfg.name || 'Home'; rideCfg.since = ''; rideCfgSave(); ridePaint(); rideStart();
+  wantMe = false; wantGroup = true; setFollow(false);
+  setStatus('Watching ride group ' + groupLabel(code) + '. Riders show when their phone has signal. You are not shown on the map. Positions can be late or wrong: this is not a safety device.', 'ok');
+  return true;
+}
+
+// ---------- Weather: the forecast for where you are, from the National Weather Service (US only) ----------
+let wxBusy = false;
+function wxShow(data, note) {
+  const box = document.getElementById('wxlist'); box.textContent = '';
+  (data.alerts || []).forEach((a) => { const d = document.createElement('div'); d.className = 'wxalert'; d.textContent = a; box.appendChild(d); });
+  (data.periods || []).forEach((p) => {
+    const row = document.createElement('div'); row.className = 'wxrow'; const l = document.createElement('div'), r = document.createElement('div'); l.className = 'wxwhen'; r.className = 'wxwhat';
+    const n = document.createElement('b'); n.textContent = p.name; const t = document.createElement('span'); t.textContent = p.temp; l.append(n, t);
+    const s = document.createElement('b'); s.textContent = p.short; const w = document.createElement('span'); w.textContent = 'Wind ' + p.wind + (p.detail ? '. ' + p.detail : ''); r.append(s, w);
+    row.append(l, r); box.appendChild(row);
+  });
+  document.getElementById('wxnote').textContent = note;
+}
+async function openWeather() {
+  closeMenu(); document.getElementById('wxbox').hidden = false;
+  const here = me() || { lat: view.lat, lon: view.lon }, mine = !!me(); let saved = null; try { saved = JSON.parse(localStorage.getItem('buddy-wx') || 'null'); } catch (e) {}
+  const age = saved ? Math.round((Date.now() - saved.t) / 60000) : null, ageWords = (m) => m < 60 ? m + ' min ago' : Math.round(m / 60) + ' h ago';
+  document.getElementById('wxtitle').textContent = 'Weather ' + (mine ? 'where you are' : 'at the middle of the map');
+  if (saved && distMi(here, saved) < 15) wxShow(saved, 'National Weather Service, fetched ' + ageWords(age) + '. Checking for newer...'); else { document.getElementById('wxlist').textContent = ''; document.getElementById('wxnote').textContent = 'Getting the forecast...'; }
+  if (!navigator.onLine) { document.getElementById('wxnote').textContent = saved && distMi(here, saved) < 15 ? 'No signal. This is the forecast saved ' + ageWords(age) + '.' : 'No signal, and no forecast is saved for this area. Check it before you leave cell coverage.'; return; }
+  if (wxBusy) return; wxBusy = true;
+  try {
+    const get = async (u) => { const r = await fetch(u, { headers: { Accept: 'application/geo+json' } }); if (!r.ok) throw new Error('' + r.status); return r.json(); };
+    const pt = await get('https://api.weather.gov/points/' + here.lat.toFixed(4) + ',' + here.lon.toFixed(4));
+    const fc = await get(pt.properties.forecast); let alerts = [];
+    try { const al = await get('https://api.weather.gov/alerts/active?point=' + here.lat.toFixed(4) + ',' + here.lon.toFixed(4)); alerts = (al.features || []).slice(0, 3).map((f) => f.properties.headline || f.properties.event).filter(Boolean); } catch (e) {}
+    const data = { t: Date.now(), lat: here.lat, lon: here.lon, alerts, periods: (fc.properties.periods || []).slice(0, 6).map((p) => ({ name: p.name, temp: p.temperature + '°' + p.temperatureUnit, wind: (p.windSpeed || '') + ' ' + (p.windDirection || ''), short: p.shortForecast, detail: (p.probabilityOfPrecipitation && p.probabilityOfPrecipitation.value ? p.probabilityOfPrecipitation.value + '% chance of snow or rain' : '') })) };
+    try { localStorage.setItem('buddy-wx', JSON.stringify(data)); } catch (e) {}
+    wxShow(data, 'National Weather Service, fetched just now. It is saved on this screen for when you lose signal.');
+  } catch (e) {
+    document.getElementById('wxnote').textContent = e && e.message === '404' ? 'The National Weather Service only covers the United States, and has no forecast for this spot.' : 'Could not get the forecast just now.' + (saved && distMi(here, saved) < 15 ? ' Showing the one saved ' + ageWords(age) + '.' : '');
+  }
+  wxBusy = false;
+}
+document.getElementById('wxclose').addEventListener('click', () => { document.getElementById('wxbox').hidden = true; });
+document.getElementById('wxbox').addEventListener('click', (e) => { if (e.target.id === 'wxbox') document.getElementById('wxbox').hidden = true; });
+
+// ---------- Search: riders, pins, saved places, town and lake names, and named trails. Works with no signal. ----------
+function searchRun(q, kind) {
+  const here = me() || { lat: view.lat, lon: view.lon }, out = [], want = q.trim().toLowerCase();
+  const add = (name, sub, icon, lat, lon, open, rank) => { if (lat === null || lat === undefined) return; out.push({ name, sub, icon, lat, lon, open, rank, d: distMi(here, { lat, lon }) }); };
+  const hit = (s) => { if (!want) return -1; const i = ('' + s).toLowerCase().indexOf(want); return i < 0 ? -1 : (i === 0 ? 0 : 1); };
+  if (kind) { places.forEach((o) => { if (o.k === kind) add(o.n || KIND_BY[o.k].name, KIND_BY[o.k].name, emoji(KIND_BY[o.k].icon), o.lat, o.lon, () => openPlace(o), 0); }); }
+  else if (want) {
+    riders.forEach((r) => { if (r.num !== myNum && inGroup(r)) { const h = hit(nameOf(r)); if (h >= 0) add(nameOf(r), 'Rider', '●', r.lat, r.lon, () => openRider(r), h); } });
+    waypoints.forEach((w) => { const h = hit(w.name || 'Pin'); if (h >= 0) add(w.name || 'Pin', 'Pin', w.icon ? emoji(w.icon) : '◆', w.lat, w.lon, () => openWaypoint(w), h); });
+    places.forEach((o) => { const h = Math.max(hit(o.n), o.n ? -1 : hit(KIND_BY[o.k].name)), h2 = hit(KIND_BY[o.k].name); const best = h >= 0 ? h : (h2 >= 0 ? 2 : -1); if (best >= 0) add(o.n || KIND_BY[o.k].name, KIND_BY[o.k].name, emoji(KIND_BY[o.k].icon), o.lat, o.lon, () => openPlace(o), best); });
+    placeNames.forEach((o) => { const h = hit(o.n); if (h >= 0) add(o.n, o.r <= 3 ? 'Town or village' : (o.r === 4 ? 'Peak' : 'Lake or pond'), '⌂', o.lat, o.lon, null, h); });
+    const seenTrail = new Set(); trails.forEach((t) => { if (!t.nm || seenTrail.has(t.nm)) return; const h = hit(t.nm); if (h < 0) return; seenTrail.add(t.nm); const m = t[t.length >> 1]; add(t.nm, 'Trail', '≈', m[0], m[1], null, h); });
+  }
+  out.sort((a, b) => a.rank - b.rank || a.d - b.d); return out.slice(0, 40);
+}
+function searchPaint(kind) {
+  const q = document.getElementById('searchtext').value, list = searchRun(q, kind), box = document.getElementById('searchlist'), here = me() || { lat: view.lat, lon: view.lon }; box.textContent = '';
+  document.querySelectorAll('#searchkinds button').forEach((b) => b.classList.toggle('on', b.dataset.k === kind));
+  if (!list.length) { const d = document.createElement('div'); d.className = 'small'; d.textContent = kind ? 'None of those are saved on this screen. Save places for this area under Setup, Map, Places.' : (q.trim() ? 'Nothing saved on this screen matches. Search looks through your riders, pins, saved places, saved names and named trails.' : 'Tap a button for the nearest of that kind, or type a name.'); box.appendChild(d); return; }
+  list.forEach((o) => {
+    const b = document.createElement('button'); b.className = 'srow'; const ic = document.createElement('span'); ic.className = 'sicon'; ic.textContent = o.icon;
+    const w = document.createElement('span'); w.className = 'swords'; const n = document.createElement('b'); n.textContent = o.name; const s = document.createElement('span'); s.textContent = o.sub + ' · ' + fmtDist(o.d) + ' ' + compass(bearing(here, o)); w.append(n, s);
+    b.append(ic, w); b.addEventListener('click', () => { document.getElementById('searchbox').hidden = true; setFollow(false); view.lat = o.lat; view.lon = o.lon; if (view.z < 14) view.z = 14; moved(); schedule(); if (o.open) o.open(); else setStatus(o.name + ' is in the middle of the map.', ''); });
+    box.appendChild(b);
+  });
+}
+function openSearch() {
+  closeMenu(); const kinds = document.getElementById('searchkinds');
+  if (!kinds.firstChild) ['gas', 'food', 'stay', 'hut', 'park', 'med', 'fix'].forEach((k) => { const b = document.createElement('button'); b.className = 'btn'; b.dataset.k = k; b.textContent = emoji(KIND_BY[k].icon) + ' ' + KIND_BY[k].name.split(' ')[0]; b.addEventListener('click', () => { document.getElementById('searchtext').value = ''; searchPaint(k); }); kinds.appendChild(b); });
+  document.getElementById('searchtext').value = ''; searchPaint(''); document.getElementById('searchbox').hidden = false;
+}
+document.getElementById('searchtext').addEventListener('input', () => searchPaint(''));
+document.getElementById('searchclose').addEventListener('click', () => { document.getElementById('searchbox').hidden = true; });
+document.getElementById('searchbox').addEventListener('click', (e) => { if (e.target.id === 'searchbox') document.getElementById('searchbox').hidden = true; });
+document.getElementById('mnsearch').addEventListener('click', openSearch);
+document.getElementById('mnweather').addEventListener('click', openWeather);
+document.getElementById('mnroute').addEventListener('click', startRouting);
 
 // ---------- Dash: speed, heading, ride numbers and the nearest riders in very large type ----------
 const DARROW = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 20 21l-8-4.500L4 21z"/></svg>';
