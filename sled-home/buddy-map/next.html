@@ -37,6 +37,7 @@
   <button id="b3d">3D hills<small id="s3d">Off</small></button>
   <button id="bfollow">Follow me<small id="sfollow">Off</small></button>
   <button id="btrails">My saved trails<small id="strails">Checking...</small></button>
+  <button id="bsharp">Detail<small id="ssharp">High</small></button>
 </div>
 <div id="note" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5/dist/maplibre-gl.js"></script>
@@ -60,6 +61,10 @@ function start() {
     return;
   }
   window.bfmap = map;
+  // Draw at least twice as fine as a plain screen needs: lines and shading come out clean instead of grainy, most of all with 3D hills on.
+  const fine = Math.min(3, Math.max(2, window.devicePixelRatio || 1)), plain = window.devicePixelRatio || 1; let sharp = true;
+  try { map.setPixelRatio(fine); } catch (e) {}
+  $('bsharp').addEventListener('click', () => { sharp = !sharp; try { map.setPixelRatio(sharp ? fine : plain); } catch (e) {} $('ssharp').textContent = sharp ? 'High' : 'Normal (faster)'; });
   map.addControl(new maplibregl.NavigationControl({ visualizePitch: true, showZoom: true, showCompass: true }), 'top-right');
   map.addControl(new maplibregl.ScaleControl({ unit: 'imperial', maxWidth: 140 }), 'bottom-left');
   const geo = new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true }, trackUserLocation: true, showUserHeading: true, showAccuracyCircle: false });
@@ -87,8 +92,18 @@ function start() {
 
     // ground heights: shaded hills on the flat map, and real 3D hills when switched on
     map.addSource('heights', { type: 'raster-dem', tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], encoding: 'terrarium', tileSize: 256, maxzoom: 14, attribution: 'Terrain: Mapzen, USGS' });
-    map.addSource('heights2', { type: 'raster-dem', tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], encoding: 'terrarium', tileSize: 256, maxzoom: 14 });
-    map.addLayer({ id: 'hills', type: 'hillshade', source: 'heights2', paint: { 'hillshade-exaggeration': 0.45, 'hillshade-shadow-color': '#3B4A3F', 'hillshade-highlight-color': '#FFFFFF', 'hillshade-accent-color': '#5C6B58' } }, firstLine);
+    map.addSource('heights2', { type: 'raster-dem', tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], encoding: 'terrarium', tileSize: 256, maxzoom: 11 });      // a broader height picture for the shading: smooth hills instead of speckle
+    map.addLayer({ id: 'hills', type: 'hillshade', source: 'heights2', paint: { 'hillshade-exaggeration': 0.3, 'hillshade-shadow-color': '#4A5A4E', 'hillshade-highlight-color': '#FFFFFF', 'hillshade-accent-color': '#5C6B58' } }, firstLine);
+
+    // names a size up, so they read at arm's length on a sled screen
+    const bigger = (v, k) => {
+      if (typeof v === 'number') return Math.round(v * k * 10) / 10;
+      if (v && !Array.isArray(v) && Array.isArray(v.stops)) return Object.assign({}, v, { stops: v.stops.map((st) => [st[0], bigger(st[1], k)]) });
+      if (Array.isArray(v) && (v[0] === 'interpolate' || v[0] === 'interpolate-hcl' || v[0] === 'interpolate-lab')) return v.map((x, i) => (i >= 4 && i % 2 === 0 ? bigger(x, k) : x));
+      if (Array.isArray(v) && v[0] === 'step') return v.map((x, i) => (i === 2 || (i >= 4 && i % 2 === 0) ? bigger(x, k) : x));
+      return v;
+    };
+    for (const l of map.getStyle().layers) { if (l.type !== 'symbol' || !l.layout || l.layout['text-size'] === undefined) continue; try { map.setLayoutProperty(l.id, 'text-size', bigger(l.layout['text-size'], 1.3)); } catch (e) {} }
 
     // the picture maps the app already uses, shown inside the new engine
     const US = 'https://basemap.nationalmap.gov/arcgis/rest/services/';
