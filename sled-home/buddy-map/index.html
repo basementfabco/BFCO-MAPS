@@ -1403,7 +1403,7 @@ html[data-perf="light"] #setup { background: rgba(4,6,9,0.9) !important; }
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '14.1';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '14.2';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 28, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -3238,7 +3238,7 @@ function paintBack() {
   for (const id of ['glassx', 'mnclose']) { const b = document.getElementById(id); const t = b && b.querySelector('.backword'); if (t && t.textContent !== where) { t.textContent = where; b.setAttribute('aria-label', where); } }
 }
 new MutationObserver(() => { if (!backQueued) { backQueued = true; requestAnimationFrame(paintBack); } }).observe(document.getElementById('app'), { attributes: true, attributeFilter: ['hidden'], subtree: true });
-function closeGlass() { if (glassMode === 'routes' && routePick) { routePick = null; armRecenter(); schedule(); } if (glassEl.hidden) return; glassEl.classList.remove('open'); document.getElementById('glasscatch').hidden = true; setTimeout(() => { glassEl.hidden = true; }, 180); }
+function closeGlass() { if (glassMode === 'routes' && routePick) { routePick = null; armRecenter(); schedule(); } if (glassEl.hidden) return; glassEl.classList.remove('open'); document.getElementById('glasscatch').hidden = true; setTimeout(() => { if (!glassEl.classList.contains('open')) glassEl.hidden = true; }, 180); }      // unless another sheet opened meanwhile (Navigate to them: buddy sheet closes, route choices open)
 let glassMode = 'map';
 function openGlass(mode) { if (glassMode === 'routes' && mode !== 'routes' && routePick) routePick = null; glassMode = mode || 'map'; glassEl.dataset.mode = glassMode; closeMenu(); paintGlass(); glassEl.hidden = false; document.getElementById('glasscatch').hidden = glassMode === 'routes'; requestAnimationFrame(() => requestAnimationFrame(() => glassEl.classList.add('open'))); }
 function paintRoutes(body) {          // the ways to get there, side by side, with the choices that shape them
@@ -5677,12 +5677,13 @@ function onWayPaint() {                   // the name of what you are riding on,
 // Routes are costed so a trail always wins when there is one: unpaved roads count 1.6 times their length, paved ones 3 times.
 const ROAD_COST = [1, 1.6, 3];
 let trailGraph = null, trailGraphFor = '';
+const cellKey = (c, o) => c * 200000 + o;      // one number per grid cell (about 0.17 mi square)
 function trailNet() {                    // trails and roads as one web of points; rebuilt only when either changes
   const stamp = trails.length + ':' + roads.length; if (trailGraph && trailGraphFor === stamp) return trailGraph;
   const ids = new Map(), lat = [], lon = [], adj = [], grid = new Map(), onTrail = [];
   const node = (la, lo) => {
-    const k = Math.round(la * 1e4) + ',' + Math.round(lo * 1e4); let i = ids.get(k);
-    if (i === undefined) { i = lat.length; ids.set(k, i); lat.push(la); lon.push(lo); adj.push([]); onTrail.push(0); const c = Math.round(la * 400) + ':' + Math.round(lo * 400); const g = grid.get(c); if (g) g.push(i); else grid.set(c, [i]); }
+    const k = Math.round(la * 1e4) * 4e6 + Math.round(lo * 1e4) + 2e6; let i = ids.get(k);      // number keys: far quicker than text keys for a whole state's trails
+    if (i === undefined) { i = lat.length; ids.set(k, i); lat.push(la); lon.push(lo); adj.push([]); onTrail.push(0); const c = cellKey(Math.round(la * 400), Math.round(lo * 400)); const g = grid.get(c); if (g) g.push(i); else grid.set(c, [i]); }
     return i;
   };
   const link = (a, b, kind) => { if (a === b) return; const d = distMi({ lat: lat[a], lon: lon[a] }, { lat: lat[b], lon: lon[b] }); adj[a].push(b, d, kind); adj[b].push(a, d, kind); };
@@ -5692,31 +5693,52 @@ function trailNet() {                    // trails and roads as one web of point
     let prev = -1;
     for (const p of r) { const i = node(p[0], p[1]); if (prev >= 0 && prev !== i) { link(prev, i, r.k || 2);
         const c0 = Math.round(Math.min(lat[prev], lat[i]) * 400), c1 = Math.round(Math.max(lat[prev], lat[i]) * 400), o0 = Math.round(Math.min(lon[prev], lon[i]) * 400), o1 = Math.round(Math.max(lon[prev], lon[i]) * 400);
-        if ((c1 - c0 + 1) * (o1 - o0 + 1) <= 800) for (let c = c0; c <= c1; c++) for (let o = o0; o <= o1; o++) { const key = c + ':' + o, g = roadCells.get(key); if (g) g.push(prev, i, r.k || 2); else roadCells.set(key, [prev, i, r.k || 2]); } }
+        if ((c1 - c0 + 1) * (o1 - o0 + 1) <= 800) for (let c = c0; c <= c1; c++) for (let o = o0; o <= o1; o++) { const key = cellKey(c, o), g = roadCells.get(key); if (g) g.push(prev, i, r.k || 2); else roadCells.set(key, [prev, i, r.k || 2]); } }
       prev = i; }
   }
   const G = { lat, lon, adj, grid, onTrail };
-  for (const e of ends) { const near = nearNode(G, { lat: lat[e], lon: lon[e] }, 0.02, e); if (near >= 0 && adj[e].indexOf(near) < 0) link(e, near, 0); }      // a trail that stops just short of another is joined to it
-  // where a trail crosses a road, the two are joined at the crossing so a route can turn from one onto the other
+  for (const e of ends) { const near = nearNode(G, { lat: lat[e], lon: lon[e] }, 0.04, e); if (near >= 0 && adj[e].indexOf(near) < 0) link(e, near, 0); }      // a trail that stops just short of another (up to about 200 ft) is joined to it
+  // trails go into the same lookup as roads, so a trail crossing another trail is joined too (state trail data and map data
+  // often draw two trails crossing without a shared point: before, a route could not turn there)
+  for (let k = 0; k < trailSegs.length; k += 2) { const a = trailSegs[k], b = trailSegs[k + 1];
+    const c0 = Math.round(Math.min(lat[a], lat[b]) * 400), c1 = Math.round(Math.max(lat[a], lat[b]) * 400), o0 = Math.round(Math.min(lon[a], lon[b]) * 400), o1 = Math.round(Math.max(lon[a], lon[b]) * 400);
+    if ((c1 - c0 + 1) * (o1 - o0 + 1) <= 200) for (let c = c0; c <= c1; c++) for (let o = o0; o <= o1; o++) { const key = cellKey(c, o), g = roadCells.get(key); if (g) g.push(a, b, 0); else roadCells.set(key, [a, b, 0]); } }
+  // where a trail crosses a road or another trail, the two are joined at the crossing so a route can turn from one onto the other
   for (let k = 0; k < trailSegs.length; k += 2) {
     const a = trailSegs[k], b = trailSegs[k + 1], ay = lat[a], ax = lon[a], by = lat[b], bx = lon[b];
     const c0 = Math.round(Math.min(ay, by) * 400), c1 = Math.round(Math.max(ay, by) * 400), o0 = Math.round(Math.min(ax, bx) * 400), o1 = Math.round(Math.max(ax, bx) * 400); if ((c1 - c0 + 1) * (o1 - o0 + 1) > 200) continue;
     for (let c = c0; c <= c1; c++) for (let o = o0; o <= o1; o++) {
-      const g = roadCells.get(c + ':' + o); if (!g) continue;
+      const g = roadCells.get(cellKey(c, o)); if (!g) continue;
       for (let m = 0; m < g.length; m += 3) {
-        const p = g[m], q = g[m + 1]; if (p === a || p === b || q === a || q === b) continue;
+        const p = g[m], q = g[m + 1]; if (p === a || p === b || q === a || q === b) continue; if (g[m + 2] === 0 && (p < a || (p === a && q < b))) continue;      // each trail pair once
         const py = lat[p], px = lon[p], qy = lat[q], qx = lon[q], d = (bx - ax) * (qy - py) - (by - ay) * (qx - px); if (Math.abs(d) < 1e-14) continue;
         const u = ((px - ax) * (qy - py) - (py - ay) * (qx - px)) / d, v = ((px - ax) * (by - ay) - (py - ay) * (bx - ax)) / d; if (u < 0 || u > 1 || v < 0 || v > 1) continue;
         const x = node(ay + u * (by - ay), ax + u * (bx - ax)); onTrail[x] = 1; link(x, a, 0); link(x, b, 0); link(x, p, g[m + 2]); link(x, q, g[m + 2]);
       }
     }
   }
+  // number the separate pieces (a stub of trail that touches nothing else is its own piece)
+  const comp = new Int32Array(lat.length).fill(-1); let nc = 0;
+  for (let s0 = 0; s0 < lat.length; s0++) { if (comp[s0] >= 0) continue; const st = [s0]; comp[s0] = nc; while (st.length) { const u = st.pop(), e = adj[u]; for (let k = 0; k < e.length; k += 3) if (comp[e[k]] < 0) { comp[e[k]] = nc; st.push(e[k]); } } nc++; }
+  G.comp = comp;
   trailGraph = G; trailGraphFor = stamp; return G;
+}
+function nearNodes(G, pt, maxMi, limit) {      // the closest points within maxMi, nearest first
+  const reach = Math.ceil(maxMi / 0.17) + 1, ca = Math.round(pt.lat * 400), co = Math.round(pt.lon * 400), out = [];
+  for (let a = ca - reach; a <= ca + reach; a++) for (let o = co - reach * 2; o <= co + reach * 2; o++) { const g = G.grid.get(cellKey(a, o)); if (!g) continue; for (const i of g) { const d = distMi(pt, { lat: G.lat[i], lon: G.lon[i] }); if (d <= maxMi) out.push([i, d]); } }
+  out.sort((x, y) => x[1] - y[1]); return out.slice(0, limit || 60);
+}
+function routeEnds(G, from, to) {      // where to join and leave the trails: close to both places, on pieces that connect (a trail first when one is close)
+  const A = nearNodes(G, from, 1.5, 60), B = nearNodes(G, to, 1.5, 60); let best = null, bestS = Infinity;
+  const bias = (i, d) => d + (G.onTrail[i] ? 0 : 0.08);      // a trail is worth walking a few hundred feet more to reach
+  const firstOf = new Map(); for (const [i, d] of A) { const c = G.comp[i]; if (!firstOf.has(c)) firstOf.set(c, []); if (firstOf.get(c).length < 6) firstOf.get(c).push([i, d]); }
+  for (const [j, dj] of B) { const as = firstOf.get(G.comp[j]); if (!as) continue; for (const [i, di] of as) { const sc = bias(i, di) + bias(j, dj); if (sc < bestS) { bestS = sc; best = [i, j]; } } }
+  return best;
 }
 function nearNode(G, pt, maxMi, skip, trailOnly) {
   const reach = Math.ceil(maxMi / 0.17) + 1, ca = Math.round(pt.lat * 400), co = Math.round(pt.lon * 400); let best = -1, bestD = maxMi;
   for (let a = ca - reach; a <= ca + reach; a++) for (let o = co - reach * 2; o <= co + reach * 2; o++) {
-    const g = G.grid.get(a + ':' + o); if (!g) continue;
+    const g = G.grid.get(cellKey(a, o)); if (!g) continue;
     for (const i of g) { if (i === skip || (trailOnly && !G.onTrail[i]) || (skip !== undefined && G.adj[skip].indexOf(i) >= 0)) continue; const d = distMi(pt, { lat: G.lat[i], lon: G.lon[i] }); if (d < bestD) { bestD = d; best = i; } }
   }
   return best;
@@ -5725,8 +5747,8 @@ function trailRoute(from, to, w, pen) {  // the best way along saved trails and 
   // w: cost of one mile on [trail, unpaved road, plowed road] (navWeights gives them from the rider's choices)
   // pen: points to steer away from (used to find other ways to go), each costing PEN_ALT times more to ride through
   if (!trails.length && !roads.length) return null; w = w || navWeights(navPrefs());
-  const G = trailNet(), pick = (pt) => { const t = nearNode(G, pt, 0.3, undefined, true); return t >= 0 ? t : nearNode(G, pt, 0.75); };      // start and end on a trail when one is close
-  const a = pick(from), b = pick(to); if (a < 0 || b < 0) return null;
+  const G = trailNet(), ends = routeEnds(G, from, to); if (!ends) return null;
+  const a = ends[0], b = ends[1];
   const n = G.lat.length, cost = new Float64Array(n).fill(Infinity), prev = new Int32Array(n).fill(-1), prevKind = new Uint8Array(n), prevLen = new Float32Array(n), heap = [a], hd = [0]; cost[a] = 0; let seen = 0;
   const push = (i, d) => { let k = heap.length; heap.push(i); hd.push(d); while (k > 0) { const p = (k - 1) >> 1; if (hd[p] <= d) break; heap[k] = heap[p]; hd[k] = hd[p]; k = p; } heap[k] = i; hd[k] = d; };
   const pop = () => { const top = heap[0], li = heap.pop(), ld = hd.pop(); const m = heap.length; if (m) { let k = 0; for (;;) { let c = k * 2 + 1; if (c >= m) break; if (c + 1 < m && hd[c + 1] < hd[c]) c++; if (hd[c] >= ld) break; heap[k] = heap[c]; hd[k] = hd[c]; k = c; } heap[k] = li; hd[k] = ld; } return top; };
