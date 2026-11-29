@@ -1071,7 +1071,7 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '10.5';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '10.6';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 28, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -1097,8 +1097,8 @@ const MAPS = [
   { id: 'nh6',     name: 'NH aerial 6 inch',      detail: 'All of New Hampshire, spring 2021-22. The sharpest photos here, about 8 times the detail of Satellite.', maxZ: 20, credit: 'NH GRANIT',
     url: 'https://nhgeodata.unh.edu/image/rest/services/ImageServices/NH_2021_2022_6in_RGB/ImageServer/exportImage?bbox={bbox}&bboxSR=3857&imageSR=3857&size=256,256&format=jpg&bandIds=0,1,2&f=image' },
   { id: 'nhhyb',   name: 'NH hybrid',             detail: 'NH aerial 6 inch with roads and names. Sharpest inside your saved riding area.', parts: ['nh6', 'topo'] },
-  { id: 'me',      name: 'Maine aerial',          detail: 'All of Maine. The state\'s sharpest photos for each area, so detail varies: best near towns, less in the deep woods.', maxZ: 19, credit: 'Maine GeoLibrary',
-    url: 'https://gis.maine.gov/image/rest/services/Regional/orthoRegional/ImageServer/exportImage?bbox={bbox}&bboxSR=3857&imageSR=3857&size=256,256&format=jpg&bandIds=0,1,2&f=image' },
+  { id: 'me',      name: 'Maine aerial',          detail: 'All of Maine, summer 2018, about 2 feet of ground per dot everywhere, deep woods included. Sharper than Satellite when zoomed in.', maxZ: 18, credit: 'Maine GeoLibrary, USDA NAIP',
+    url: 'https://gis.maine.gov/image/rest/services/NAIP/orthoNaip2018/ImageServer/exportImage?bbox={bbox}&bboxSR=3857&imageSR=3857&size=256,256&format=jpg&bandIds=0,1,2&f=image' },
   { id: 'mehyb',   name: 'Maine hybrid',          detail: 'Maine aerial with roads and names. Sharpest inside your saved riding area.', parts: ['me', 'topo'] }
 ];
 // EXTRA LAYERS drawn on top of whichever map is chosen. Each has its own on/off switch in Setup > Maps.
