@@ -3155,7 +3155,7 @@ function layBars() {
   if (row.length) { const edge = 6, gap = 4, wide = (W - edge * 2 - gap * (row.length - 1)) / row.length;
     row.forEach((b, k) => { b.style.position = 'fixed'; b.style.left = Math.round(edge + k * (wide + gap)) + 'px'; b.style.bottom = 'max(8px, env(safe-area-inset-bottom))'; b.style.width = Math.round(wide) + 'px'; b.style.height = '60px'; b.style.zIndex = '5'; b.classList.add('inrow'); b.classList.toggle('tight', wide < 50); }); }
   // the Carpuride puts its own round side-panel button over the bottom right corner: on a sled screen the tools bar stops short of it
-  const sysGap = !row.length && place !== 'left' && /sled screen|sled or car screen|Sled Helper/.test(PERF.why) ? 84 : 0;
+  const sysGap = !row.length && place !== 'left' && /sled screen,|sled screen$|Sled Helper/.test(PERF.why) ? 84 : 0;      // only the Carpuride itself (by name, or with Sled Helper on it), not every small tablet
   if (skin) { const room = H - 22 - (row.length ? 78 : 8) - (place === 'left' ? 72 : 0) - sysGap, tall = Math.max(38, Math.min(upright ? 48 : 58, Math.floor(room / Math.max(1, col.length)) - 8)); for (const b of col) { b.style.height = tall + 'px'; b.classList.toggle('tight', tall < 46); } }
   document.documentElement.toggleAttribute('data-nobar', skin && !row.length); document.documentElement.toggleAttribute('data-botrow', !!row.length);
   // the rider strip along the top must stop short of whatever buttons sit in the top right corner (on small screens there can be two columns)
