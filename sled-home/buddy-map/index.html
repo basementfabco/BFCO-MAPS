@@ -515,6 +515,11 @@
   #guidebar[hidden] { display: none; }
   #guidearrow { width: 52px; height: 52px; color: var(--blaze); flex-shrink: 0; transition: transform 0.25s; }
   #guidewords { display: flex; flex-direction: column; min-width: 0; } #guidedist small { font-size: 0.5em; font-weight: 600; opacity: 0.85; letter-spacing: 0; } #guidedist { font-family: var(--display); font-size: 34px; font-weight: 700; line-height: 1; } #guidename { font-size: 15px; color: var(--frost); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #guidegm { min-height: 56px; padding: 0 12px; border-radius: 10px; background: var(--raised); border: 1px solid var(--line); color: var(--snow); font-size: 15px; font-weight: 700; white-space: nowrap; }
+  #guidegm .gms { display: none; } #guidedist { white-space: nowrap; }
+  #guidewords { overflow: hidden; } #guidegm { flex: none; }
+  @media (max-width: 700px) { #guidegm { padding: 0 8px; font-size: 13px; } #guidegm .gml { display: none; } #guidegm .gms { display: inline; } #guidedist small { display: none; } }
+  html[data-skin] #guidegm { background: rgba(0,0,0,0.24); border: 0; color: inherit; border-radius: var(--rad-chip); min-height: 50px; }
   #guidestop { min-height: 56px; padding: 0 16px; border-radius: 10px; background: var(--raised); border: 1px solid var(--line); color: var(--snow); font-size: 17px; font-weight: 700; }
   #app:has(#guidebar:not([hidden])) #status { top: 176px; }
   #alertbanner { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 33; width: min(700px, calc(100% - 28px)); padding: 20px 22px; border-radius: 16px; background: #1A0D0B; border: 3px solid var(--bad); box-shadow: 0 16px 50px rgba(0,0,0,0.7); cursor: pointer; display: flex; flex-direction: column; gap: 6px; text-align: center; }
@@ -1178,7 +1183,7 @@ html[data-perf="light"] #setup { background: rgba(4,6,9,0.9) !important; }
   <div id="guidebar" hidden>
     <svg id="guidearrow" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 20 21l-8-4.500L4 21z"/></svg>
     <div id="guidewords"><b id="guidedist"></b><span id="guidename"></span><span id="guideturn" hidden></span></div>
-    <button id="guidestop">Stop</button>
+    <button id="guidegm" hidden aria-label="Open this trip in Google Maps"><span class="gml">Google Maps</span><span class="gms">G Maps</span></button><button id="guidestop">Stop</button>
   </div>
   <button id="findhud" hidden></button>
   <button id="menutab" aria-label="Open the menu"><span>M</span><span>E</span><span>N</span><span>U</span></button>
@@ -1411,7 +1416,7 @@ html[data-perf="light"] #setup { background: rgba(4,6,9,0.9) !important; }
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '14.4';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '14.5';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 28, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -3349,6 +3354,11 @@ function paintRoutes(body) {          // the ways to get there, side by side, wi
   chip(by, 'Fastest', p.mode === 'fastest', () => setDef('navMode', 'fastest'), 'Least time');
   if (!p.road) chip(by, 'Most trail', p.mode === 'trails', () => setDef('navMode', 'trails'), 'Stay on trails');
   chip(by, 'Shortest', p.mode === 'shortest', () => setDef('navMode', 'shortest'), 'Fewest miles');
+  if (p.road) {
+    const gm = document.createElement('button'); gm.className = 'btn'; gm.style.cssText = 'width:100%;min-height:56px;margin-top:10px'; gm.textContent = 'Open in Google Maps';
+    gm.addEventListener('click', () => { window.open('https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=' + rp.end.lat.toFixed(6) + ',' + rp.end.lon.toFixed(6), '_blank'); });
+    body.appendChild(gm);
+  }
   if (p.road) { const n = document.createElement('div'); n.className = 'small rtnote'; n.textContent = 'This screen is on a ' + VEH_BY[DEF.vehicle].name.toLowerCase() + ', so routes use roads and stay off snowmobile trails. Change the vehicle under Setup, Map.'; body.appendChild(n); return; }
   title('Avoid');
   const av = wrap('gflow');
@@ -5556,7 +5566,12 @@ document.getElementById('meend').addEventListener('click', () => {
 // Where to go is picked: show the ways to get there first, then start. Following a leader or going back the way you came need no choice.
 var routePick = null;                   // var so it exists from the start; { g, list, sel, prefs } while the routes are being compared
 function startGuide(g, chosen) {
-  if (!chosen && (g.kind === 'pin' || g.kind === 'spot' || g.kind === 'home' || g.kind === 'rider') && (trails.length || roads.length)) { if (openRoutePick(g)) return; }
+  const pickable = g.kind === 'pin' || g.kind === 'spot' || g.kind === 'home' || g.kind === 'rider';
+  if (!chosen && pickable && (trails.length || roads.length)) { if (openRoutePick(g)) return; }
+  if (!chosen && pickable && navigator.onLine && !g.fetched) {                    // nothing saved joins up: fetch the way, then offer the routes
+    g.fetched = true; const here = me(), was = guide; guide = g; const end = guideEnd(); guide = was;
+    if (here && end) routeFetch(here, end).then((ok) => { if (ok && guide === g) { guide = null; guidePaint(); document.getElementById('status').hidden = true; startGuide(g); } });      // the straight-line bar and its warning go; the route choices come up
+  }
   guide = g; guide.told = false; guide.prefs = chosen ? chosen.prefs : navPrefs(); setFollow(true); const here = me(); if (here) { view.lat = here.lat; view.lon = here.lon; if (DEF.tilt3d !== false && view.z < 15.5) view.z = 15.5; }
   if (g.kind === 'back') setStatus('Guiding you to ' + guideName() + '. The arrow shows which way to go.', 'ok');
   else if (g.kind === 'lead') { planRoute(false); setStatus('Following ' + guideName() + '. The line is the trail they left, and the arrow points along it.', 'ok'); if (DEF.speak !== false) speak('Following ' + guideName()); }
@@ -5629,6 +5644,7 @@ function guidePaint() {
   const bar = document.getElementById('guidebar'); if (!guide) { if (!bar.hidden) bar.hidden = true; return; }
   const t = guideTarget(), here = me();
   if (!t || !here) { document.getElementById('guidedist').textContent = '--'; document.getElementById('guidename').textContent = 'Waiting for a position'; bar.hidden = false; return; }
+  document.getElementById('guidegm').hidden = !(guide.prefs || navPrefs()).road || guide.kind === 'lead' || guide.kind === 'back';      // in a truck: hand the drive to Google Maps
   const mins = guideMinutes(t, here), gd = document.getElementById('guidedist');
   gd.textContent = mins !== null ? fmtMins(mins) : fmtDist(t.miles);
   if (mins !== null) { const sm = document.createElement('small'); sm.textContent = ' ' + fmtDist(t.miles); gd.appendChild(sm); }
@@ -5644,7 +5660,7 @@ function guideMinutes(t, here) {        // time left, from the kind of ground st
   if (!guide || !t || guide.kind === 'lead') return null;
   const p = guide.prefs || navPrefs(), sp = navSpeeds(p); let m = 0;
   if (t.path && t.path.length > 1) { for (let i = 0; i < t.path.length - 1; i++) m += distMi({ lat: t.path[i][0], lon: t.path[i][1] }, { lat: t.path[i + 1][0], lon: t.path[i + 1][1] }) / sp[kindOf(t.path[i][2])] * 60; m += distMi(here, { lat: t.path[t.path.length - 1][0], lon: t.path[t.path.length - 1][1] }) / sp[0] * 60; }
-  else m = t.miles / (sp[0] * 0.6) * 60;
+  else m = t.miles * 1.3 / (p.road ? 40 : sp[0] * 0.6) * 60;      // no route: the real way is longer than the straight line
   // your pace: riding faster or slower than the usual speed for this ground, learned as you go
   if (speedMph !== null && speedMph > 5 && Date.now() / 1000 - speedAt < 15) { const want = sp[t.path && t.path.length ? kindOf(t.path[t.path.length - 1][2]) : 0]; guide.pace = Math.max(0.5, Math.min(1.6, (guide.pace || 1) * 0.97 + (speedMph / want) * 0.03)); }
   return m / (guide.pace || 1);
@@ -5898,7 +5914,7 @@ function roadsFromOverpass(data) {
   for (const el of (data.elements || [])) {
     if (el.type !== 'way' || !el.geometry || el.geometry.length < 2) continue; const t = el.tags || {};
     if (t.access === 'private' || t.access === 'no') continue;
-    const r = el.geometry.map((p) => [p.lat, p.lon]); r.k = t.highway === 'track' || soft.test(t.surface || '') ? 1 : 2; r.c = /^(primary|secondary)$/.test(t.highway) ? 0 : (t.highway === 'tertiary' ? 1 : 2); r.nm = String(t.name || '').slice(0, 40); r.rf = String(t.ref || '').split(';')[0].trim().slice(0, 12); out.push(r);
+    const r = el.geometry.map((p) => [p.lat, p.lon]); r.k = t.highway === 'track' || soft.test(t.surface || '') ? 1 : 2; r.c = /^(motorway|trunk|primary|secondary)(_link)?$/.test(t.highway) ? 0 : (/^tertiary(_link)?$/.test(t.highway) ? 1 : 2); r.nm = String(t.name || '').slice(0, 40); r.rf = String(t.ref || '').split(';')[0].trim().slice(0, 12); out.push(r);
   }
   return out;
 }
@@ -6027,6 +6043,28 @@ async function findRoads(box, quiet) {   // returns words describing what happen
   const w = (fresh ? 'Added ' + fresh.toLocaleString() + ' road pieces' : 'The roads here were already saved') + (failed ? ', but ' + failed + ' of ' + total + ' parts did not load: choose the area again to fill them in' : '') + (kept ? '' : ', and they could not be saved on this screen') + '. Routes can now use roads where no trail goes, and will say how much is road.';
   if (!quiet) setStatus(w, kept && !failed ? 'ok' : 'bad'); return w;
 }
+// ---------- Getting the way on the spot ----------
+// Like the big map apps: when nothing saved joins you to where you are going and there is signal, the roads (and on a sled the trails)
+// between the two are fetched there and then, kept for next time, and the route worked out again. Main roads across the whole stretch,
+// every small road near each end (so it can get you out of a driveway and into theirs).
+const routeFetched = new Set();
+async function routeFetch(from, to) {
+  if (!navigator.onLine) return false;
+  const key = [from.lat, from.lon, to.lat, to.lon].map((v) => v.toFixed(2)).join(','); if (routeFetched.has(key)) return false; routeFetched.add(key);
+  const pad = Math.max(0.05, Math.abs(from.lat - to.lat) * 0.15, Math.abs(from.lon - to.lon) * 0.15);
+  const box = { s: Math.min(from.lat, to.lat) - pad, n: Math.max(from.lat, to.lat) + pad, w: Math.min(from.lon, to.lon) - pad * 1.4, e: Math.max(from.lon, to.lon) + pad * 1.4 };
+  const sqMi = (box.n - box.s) * 69 * (box.e - box.w) * 69 * Math.cos((box.n + box.s) / 2 * RAD);
+  const bb = (b) => [b.s, b.w, b.n, b.e].map((v) => v.toFixed(5)).join(',');
+  const main = sqMi > 6000 ? 'motorway|motorway_link|trunk|trunk_link|primary|primary_link' : 'motorway|motorway_link|trunk|trunk_link|primary|primary_link|secondary|secondary_link|tertiary|tertiary_link|unclassified';
+  const near = (p) => ({ s: p.lat - 0.03, n: p.lat + 0.03, w: p.lon - 0.04, e: p.lon + 0.04 });
+  const q = '[out:json][timeout:40];(way["highway"~"^(' + main + ')$"](' + bb(box) + ');way["highway"~"^(residential|unclassified|service|track)$"](' + bb(near(from)) + ');way["highway"~"^(residential|unclassified|service|track)$"](' + bb(near(to)) + '););out tags geom;';
+  setStatus('Nothing saved joins you there: getting the ' + (navPrefs().road ? 'roads' : 'roads and trails') + ' in between...', '');
+  let got = 0;
+  try { got = addRoads(roadsFromOverpass(await overpass(q, 45))); } catch (e) {}
+  if (!navPrefs().road && sqMi < 3000) { try { await findTrails(box, 'between you and there'); } catch (e) {} }
+  if (got) { await saveRoads(); trailGraph = null; }
+  return got > 0 || !navPrefs().road;
+}
 async function findTrailsAndRoads(box, where) { await findTrails(box, where); const said = document.getElementById('status').textContent, w = await findRoads(box, true); if (w) setStatus(said + ' ' + w, 'ok'); }
 function guideEnd() {                    // where the guidance is headed, wherever that is right now
   if (!guide) return null;
@@ -6054,7 +6092,7 @@ function planRoute(tell) {
   } else {
     guide.route = null;
     if (guide.rerouting) { guide.rerouting = false; setStatus('You are off the route and no saved trail is close. The arrow points straight to ' + who + '.', 'bad'); if (DEF.speak !== false) speak('Off route'); }
-    if (tell) { const words = (trails.length || roads.length ? 'No saved trail or road joins you to ' + who : 'No trails or roads are saved on this screen') + ', so this is a straight line. It may cross paved roads, water or closed land. Save trails and roads for this area under Menu, Setup, Map, Trails.'; setStatus(words, 'bad'); if (DEF.speak !== false) speak('No route to ' + who + '. Showing a straight line.'); }
+    if (tell) { const words = (trails.length || roads.length ? 'No saved trail or road joins you to ' + who : 'No trails or roads are saved on this screen') + ', so this is a straight line. It may cross paved roads, water or closed land. Save this area with signal (Menu, Save my riding area for no signal), or get closer to a saved trail.'; setStatus(words, 'bad'); if (DEF.speak !== false) speak('No route to ' + who + '. Showing a straight line.'); }
   }
 }
 function routeProgress() {               // where I am along the planned route: what is left, and a point a little ahead to aim at
@@ -6494,6 +6532,7 @@ async function sleepNow() {
   // no Sled Helper: the screen goes off at Android's own screen timeout
 }
 document.getElementById('slstay').addEventListener('click', () => sleepCancel());
+document.getElementById('guidegm').addEventListener('click', () => { const e = guideEnd(); if (e) window.open('https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=' + e.lat.toFixed(6) + ',' + e.lon.toFixed(6), '_blank'); });
 var rideWatchSynced = '';
 async function rideWatchSync() {        // tell Sled Helper (if it is on this tablet) whether to wake the screen when the sled moves
   const want = sleepMins() ? '1' : '0'; if (rideWatchSynced === want) return;
