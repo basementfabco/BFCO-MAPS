@@ -970,6 +970,17 @@ html[data-perf="light"] #setup { background: rgba(4,6,9,0.9) !important; }
 .rtnote { margin-top: 10px; opacity: 0.75; line-height: 1.4; }
 .rttag.slow { background: none; border: 1px solid rgba(255,255,255,0.3); font-weight: 600; } .rtcard.on .rttag.slow { background: none; color: inherit; }
 @media (max-width: 700px) and (orientation: portrait) { #glass[data-mode="routes"] { max-height: 50%; } }
+/* tidy menus */
+#menucard .twin { display: none !important; }
+#helperonly[hidden], #helpermenu[hidden] { display: none !important; }
+.railgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; }
+.railgrid .choice { min-height: 52px; justify-content: flex-start; padding: 0 14px; text-align: left; }
+details.fold { border: 1px solid rgba(255,255,255,0.18); border-radius: 12px; padding: 0 14px; margin: 10px 0; }
+details.fold > summary { min-height: 56px; display: flex; align-items: center; font-size: 18px; font-weight: 700; cursor: pointer; list-style: none; }
+details.fold > summary::-webkit-details-marker { display: none; }
+details.fold > summary::after { content: '\25BE'; margin-left: auto; opacity: 0.7; }
+details.fold[open] > summary::after { content: '\25B4'; }
+details.fold[open] { padding-bottom: 14px; }
   /* LOOKS-END */
 </style>
 </head>
@@ -1355,9 +1366,9 @@ html[data-perf="light"] #setup { background: rgba(4,6,9,0.9) !important; }
           <h2>Choose a look</h2>
           <p>Colors, lettering and button shapes. Tap one to try it. It changes right away, on the home screen too.</p>
           <div id="lookpick"></div>
-          <h2>Mix and match</h2>
+          <details class="fold"><summary>Customize colors and button shapes</summary>
           <p>Start from a look above, then change the pieces. Picking a look again puts everything back to that look.</p>
-          <div id="mixrows"></div>
+          <div id="mixrows"></div></details>
         </section>
         <section class="pane" data-pane="dashset" hidden>
           <h2>Speed dial and ride numbers</h2>
@@ -1374,22 +1385,21 @@ html[data-perf="light"] #setup { background: rgba(4,6,9,0.9) !important; }
         <section class="pane" data-pane="app" hidden>
           <h2>Version and install</h2>
           <div class="card"><div class="cardbig" id="version"></div><div class="small">The number goes up with every update, so you can tell which one is running.</div></div>
-          <div class="card"><div class="small"><b>New map engine (test)</b><br>A trial of the kind of map the big map apps use: smooth zoom, turn and lean, real 3D hills, and names that stay sharp. It needs internet and does not have riders, pins or guidance yet. Nothing in this app changes when you try it.</div><div class="row" style="margin-top: 10px"><a class="btn" href="next.html" style="text-decoration: none; display: inline-flex; align-items: center; justify-content: center">Try the new map engine</a></div></div>
           <div class="row"><button id="install" class="btn">Install as app</button><button id="awake" class="btn">Keep the screen awake</button></div>
           <h2>Learn the app</h2>
           <div class="row"><button id="settour" class="btn">Show me around</button><button id="setwizard" class="btn">Run the setup steps again</button></div>
           <h2>Sled screen and helper</h2>
-          <div class="row"><button id="stockhome" class="btn">Open the Carpuride's own home screen</button><button id="homechooser" class="btn">Choose which home screen it starts in</button></div>
+          <div class="row" id="helperonly"><button id="stockhome" class="btn">Open the tablet's own home screen</button><button id="homechooser" class="btn">Choose which home screen it starts in</button></div>
           <div class="row"><button id="helpermenu" class="btn">Open the Sled Helper menu</button><a id="helperget" class="btn" href="https://github.com/basementfabco/BFCO-MAPS/releases/latest/download/sled-helper.apk" style="display: flex; align-items: center; justify-content: center">Download Sled Helper</a></div>
           <div class="small" id="helperinfo"></div>
           <h2>About and help</h2>
-          <div class="card">
-            <div class="small"><b>Help and support</b><br><span id="supportline"></span></div>
-            <div class="small" style="margin-top: 10px"><b>Your privacy</b><br>Your position, your group, your trails and your waypoints stay on this screen and on your radios. Nothing is sent to us, with one exception you switch on yourself: if you join a Phone group, your name, position, messages and pins pass through the BFCO ride service so that group can see them, and are deleted within a day. The lettering for some looks is fetched once from Google Fonts and then kept on this screen. Map pictures and trails are fetched from the public map services below, which see the area being asked for, as any map website does.</div>
+          <div class="small"><b>Help and support</b><br><span id="supportline"></span></div>
+          <details class="fold"><summary>Privacy, credits and legal</summary>
+            <div class="small" style="margin-top: 4px"><b>Your privacy</b><br>Your position, your group, your trails and your waypoints stay on this screen and on your radios. Nothing is sent to us, with one exception you switch on yourself: if you join a Phone group, your name, position, messages and pins pass through the BFCO ride service so that group can see them, and are deleted within a day. The lettering for some looks is fetched once from Google Fonts and then kept on this screen. Map pictures and trails are fetched from the public map services below, which see the area being asked for, as any map website does.</div>
             <div class="small" style="margin-top: 10px"><b>Map and trail credits</b><br>Topo, satellite, terrain and lidar: U.S. Geological Survey, The National Map and 3D Elevation Program. New Hampshire aerial: NH GRANIT (not for legal use). Maine aerial: Maine GeoLibrary. Maine snowmobile trails: Maine Bureau of Parks and Lands. Places, place names, roads and other trails: &copy; OpenStreetMap contributors, openstreetmap.org/copyright. Public land: Bureau of Land Management. Forest trails: USDA Forest Service.</div>
             <div class="small" style="margin-top: 10px"><b>Names</b><br>Cardo, Spotify, YouTube Music and Carpuride are trademarks of their owners. This product works with them and is not made, sponsored or endorsed by them.</div>
             <div class="small" style="margin-top: 10px"><b>Use at your own risk</b><br>Provided as is, with no warranty. Not a safety or emergency device. Maps, trails, closures and rider positions may be wrong or out of date.</div>
-          </div>
+          </details>
           <div class="row"><button id="supportcopy" class="btn">Show details for support</button><button id="newowner" class="btn warn">Reset for a new owner</button></div>
           <pre id="supporttext" hidden style="white-space: pre-wrap; font: 13px/1.4 monospace; color: var(--frost); margin: 0; -webkit-user-select: text; user-select: text"></pre>
           <div class="card" id="installhelp" hidden><div class="cardbig">Install from the browser menu</div><div class="small" id="installhow"></div></div>
@@ -1416,7 +1426,7 @@ html[data-perf="light"] #setup { background: rgba(4,6,9,0.9) !important; }
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '14.5';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '14.6';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 28, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -3111,7 +3121,7 @@ const DEFAULT_ROWS = [
   { g: 'home', key: 'open',       name: 'When the screen starts, open',  detail: 'Skip the home screen and go straight to one part.', start: 'home', opts: () => [['home', 'Home screen'], ['maps', 'Map'], ['music', 'Music'], ['cardo', 'Cardo']] },
   { g: 'dash', key: 'dialTop',  name: 'Speed dial goes up to', detail: 'Auto uses 100 mph and switches to 160 once you pass 95.', start: 'auto', opts: () => [['auto', 'Auto'], [100, '100 mph'], [160, '160 mph']] },
   { g: 'home', key: 'awake',    name: 'Keep the screen awake', detail: 'Stops this screen dimming or locking while the app is open.', start: true, opts: () => YESNO },
-  { g: 'home', key: 'parkSleep', name: 'Sleep when parked, wake when moving', detail: () => 'After you have been stopped and nobody has touched the screen for this long, it goes to sleep to save battery. ' + (rideWatchSynced === '1' ? 'Sled Helper wakes it and opens the map as soon as the sled moves.' : 'Install Sled Helper on this tablet and it also wakes the screen and opens the map as soon as the sled moves. Without it, wake the screen yourself.'), start: 5, opts: () => [['Off', 0], ['2 min', 2], ['5 min', 5], ['10 min', 10], ['20 min', 20]] },
+  { g: 'home', key: 'parkSleep', name: 'Sleep when parked, wake when moving', detail: () => 'After you have been stopped and nobody has touched the screen for this long, it goes to sleep to save battery. ' + (rideWatchSynced === '1' ? 'Sled Helper wakes it and opens the map as soon as the sled moves.' : 'Install Sled Helper on this tablet and it also wakes the screen and opens the map as soon as the sled moves. Without it, wake the screen yourself.'), start: 5, opts: () => [[0, 'Off'], [2, '2 min'], [5, '5 min'], [10, '10 min'], [20, '20 min']] },
   { g: 'home', key: 'dim',        name: 'Night dim at start',            detail: 'Darkens the home screen for night riding.',        start: 0,      opts: () => [[0, 'Off'], [1, 'Dim 1'], [2, 'Dim 2']] }
 ];
 const LOOKS = [
@@ -3130,7 +3140,7 @@ function bottomH() { return !newLayout() ? listEl.offsetHeight : (document.docum
 let menuTimer = 0;
 function closeMenu() { const box = document.getElementById('menubox'); if (box.hidden) return; box.classList.remove('open'); clearTimeout(menuTimer); menuTimer = setTimeout(() => { box.hidden = true; }, 220); }
 function openMenu() { document.getElementById('mnhome').hidden = document.getElementById('home').hidden; ['mnsetup', 'mnmap'].forEach((id) => { document.getElementById(id).hidden = guest; }); ['mnfull', 'mnleave'].forEach((id) => { document.getElementById(id).hidden = !guest; }); document.getElementById('mninvite').hidden = !rideOn() || watchOnly; document.getElementById('mnroute').hidden = watchOnly; document.getElementById('mnleave').textContent = watchOnly ? 'Stop watching' : 'Leave the ride'; document.getElementById('mnstop').hidden = !guide; document.getElementById('mngohome').hidden = !DEF.home || watchOnly; document.getElementById('mnback').hidden = watchOnly || ridePoints().length < 3; ['mnnav', 'mnpin', 'mnarea', 'mnmsg'].forEach((id) => { document.getElementById(id).hidden = watchOnly || (guest && id === 'mnarea'); });
-  const box = document.getElementById('menubox'); clearTimeout(menuTimer); box.hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => box.classList.add('open'))); }
+  menuTidy(); const box = document.getElementById('menubox'); clearTimeout(menuTimer); box.hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => box.classList.add('open'))); }
 document.getElementById('mnnav').addEventListener('click', () => openSearch());
 document.getElementById('mngohome').addEventListener('click', () => { closeMenu(); startGuide({ kind: 'home' }); });
 document.getElementById('mnback').addEventListener('click', () => { closeMenu(); startGuide({ kind: 'back' }); });
@@ -3197,7 +3207,12 @@ function buildRail() {
   const box = document.getElementById('railrows'); box.textContent = '';
   if (!newLayout()) { const note = document.createElement('p'); note.textContent = 'The Classic look keeps its own fixed buttons. Pick any other look under the Look and feel tab to choose them here.'; box.appendChild(note); return; }
   box.appendChild(choiceRow('Where the tools bar sits', 'Automatic puts it down the right edge on a wide screen and along the bottom on an upright phone. Left edge keeps your right hand free for the throttle.', [['auto', 'Automatic'], ['right', 'Right edge'], ['left', 'Left edge'], ['bottom', 'Along the bottom']], () => railPlace(), (v) => { setDef('railSide', v); applyRail(); buildRail(); schedule(); }));
-  for (const o of RAIL) box.appendChild(switchRow(o.name, o.detail || '', () => railOn(o), (on) => { const r = Object.assign({}, DEF.rail || {}); r[o.id] = on; setDef('rail', r); applyRail(); }));
+  const t = document.createElement('div'); t.className = 'stitle2'; t.textContent = 'Buttons on the tools bar (tap to add or take off)'; box.appendChild(t);
+  const grid = document.createElement('div'); grid.className = 'railgrid'; box.appendChild(grid);
+  for (const o of RAIL) {
+    const b = document.createElement('button'), on = railOn(o); b.className = 'choice' + (on ? ' on' : ''); b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.textContent = o.name; if (o.detail) b.title = o.detail;
+    b.addEventListener('click', () => { const r = Object.assign({}, DEF.rail || {}); r[o.id] = !railOn(o); setDef('rail', r); applyRail(); buildRail(); }); grid.appendChild(b);
+  }
 }
 document.getElementById('rplaces').addEventListener('click', () => {
   layersOn.places = !layersOn.places; try { localStorage.setItem('buddy-layers', JSON.stringify(layersOn)); } catch (e) {}
@@ -3210,6 +3225,12 @@ document.getElementById('dashreset').addEventListener('click', () => { if (!conf
 document.getElementById('msgsetedit').addEventListener('click', () => { closeSetup(); openMessages(); document.getElementById('msgedit').click(); });
 document.getElementById('msgsetopen').addEventListener('click', () => { closeSetup(); openMessages(); });
 applyRail(); awakeApply();
+function menuTidy() {                  // a menu item that does the same as a button showing on the tools bar is left out; section titles with nothing under them go too
+  const onBar = (id) => { const o = RAIL.find((x) => x.id === id); const el = document.getElementById(id); return !!(o && railOn(o) && newLayout() && el && !el.hidden && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden'); };
+  const twin = { mnmap: 'layer', mnmsg: 'rmsgs', mnfit: 'fit', mninvite: 'rinvite' };
+  for (const k in twin) { const el = document.getElementById(k); if (el && !el.dataset.keep) el.classList.toggle('twin', onBar(twin[k])); }
+  document.querySelectorAll('#menucard .drsec').forEach((h) => { let n = h.nextElementSibling, any = false; while (n && !n.classList.contains('drsec')) { if (n.classList.contains('dritem') && !n.hidden && !n.classList.contains('twin')) any = true; n = n.nextElementSibling; } h.classList.toggle('twin', !any); });
+}
 function lookChanged() { readAccent(); menuLabel(); applyRail(); try { buildDefaults(); } catch (e) {} schedule(); renderList(); if (!document.getElementById('dash').hidden) dashPaint(); }
 function setLook(id) {      // picking a whole look also puts the mixed pieces back to that look
   if (window.sledMix) window.sledMix({});
@@ -3369,6 +3390,7 @@ function paintRoutes(body) {          // the ways to get there, side by side, wi
   [25, 30, 35, 40, 45].forEach((v) => chip(sp, v + ' mph', p.speed === v, () => setDef('navSpeed', v)));
   const note = document.createElement('div'); note.className = 'small rtnote'; note.textContent = 'Times use this speed on trails, a little less on woods roads, and adjust to how fast you actually ride once you are moving. Routes use the trails and roads saved on this screen.'; body.appendChild(note);
 }
+var glassMore = false;                  // the Maps sheet's "More options" is open
 function paintGlass() {
   const body = document.getElementById('glassbody'), top = body.scrollTop; body.textContent = '';
   document.getElementById('glassback').hidden = !/^buddy:/.test(glassMode);
@@ -3384,10 +3406,22 @@ function paintGlass() {
   };
   title('Map');
   const maps = wrap('ggrid');
-  for (const m of MAPS) chip(maps, m.name, layer === m.id, () => { if (layer !== m.id) chooseMap(m.id); });
+  // state photo maps only where they cover (or when one is already chosen)
+  const REGION = { nh6: [42.6, 45.4, -72.7, -70.5], nhhyb: [42.6, 45.4, -72.7, -70.5], me: [42.9, 47.6, -71.2, -66.8], mehyb: [42.9, 47.6, -71.2, -66.8] };
+  const fits = (m) => { const b = REGION[m.id]; return !b || layer === m.id || (view.lat > b[0] && view.lat < b[1] && view.lon > b[2] && view.lon < b[3]); };
+  for (const m of MAPS) if (fits(m)) chip(maps, m.name, layer === m.id, () => { if (layer !== m.id) chooseMap(m.id); });
   title('Show on the map');
   const lay = wrap('gflow');
   for (const o of OVERLAYS) chip(lay, o.name, !!layersOn[o.id], () => { layersOn[o.id] = !layersOn[o.id]; try { localStorage.setItem('buddy-layers', JSON.stringify(layersOn)); } catch (e) {} showMapHealth(); applyRail(); });
+  title('Light');
+  const ml = DEF.mapLight || 'auto', lt = wrap('gflow'), now = mapStyleNow();
+  chip(lt, 'Automatic', ml === 'auto', () => setDef('mapLight', 'auto'), 'Now ' + (now === 'sun' ? 'Sunlight' : 'Night'));
+  chip(lt, 'Sunlight', ml === 'sun', () => setDef('mapLight', 'sun'));
+  chip(lt, 'Night', ml === 'night', () => setDef('mapLight', 'night'));
+  chip(lt, 'Standard', ml === 'plain', () => setDef('mapLight', 'plain'));
+  const moreBtn = document.createElement('button'); moreBtn.className = 'gmore'; moreBtn.textContent = glassMore ? 'Fewer options' : 'More options'; moreBtn.setAttribute('aria-expanded', glassMore ? 'true' : 'false');
+  moreBtn.addEventListener('click', () => { glassMore = !glassMore; paintGlass(); }); body.appendChild(moreBtn);
+  if (!glassMore) { body.scrollTop = top; return; }
   if (layersOn.places) {
     title('Places to show');
     const pk = wrap('gflow');
@@ -3401,18 +3435,12 @@ function paintGlass() {
   chip(vw, 'Name of the trail or road I am on', flag('wayName', true) !== false, () => setDef('wayName', flag('wayName', true) === false));
   chip(vw, 'Keep names upright when the map turns', uprightNames(), () => setDef('upNames', !uprightNames()));
   const br = flag('photoBright', 1); chip(vw, 'Brighten photo maps', br > 0, () => setDef('photoBright', (br + 1) % 3), br === 2 ? 'Brightest' : (br === 1 ? 'Brighter' : 'Off'));
-  title('Light');
-  const ml = DEF.mapLight || 'auto', lt = wrap('gflow'), now = mapStyleNow();
-  chip(lt, 'Automatic', ml === 'auto', () => setDef('mapLight', 'auto'), 'Now: ' + (now === 'sun' ? 'Sunlight' : 'Night') + ' (switches at sunrise and sunset)');
-  chip(lt, 'Sunlight', ml === 'sun', () => setDef('mapLight', 'sun'), 'Strong colors, thick trails: for glare off snow');
-  chip(lt, 'Night', ml === 'night', () => setDef('mapLight', 'night'), 'Dark map, bright trails');
-  chip(lt, 'Standard', ml === 'plain', () => setDef('mapLight', 'plain'), 'The plain map');
   title('Smoothness');
   const pf = DEF.perf || 'auto', sm = wrap('gflow');
   chip(sm, 'Automatic', pf === 'auto', () => { setDef('perf', 'auto'); paintGlass(); }, pf === 'auto' ? (PERF.light ? 'Smoothest for this screen' : 'Sharpest for this screen') : '');
   chip(sm, 'Smoothest', pf === 'light', () => { setDef('perf', 'light'); paintGlass(); }, 'For sled screens and older tablets');
   chip(sm, 'Sharpest', pf === 'full', () => { setDef('perf', 'full'); paintGlass(); }, 'For newer phones and tablets');
-  const more = document.createElement('button'); more.className = 'gmore'; more.textContent = 'All map settings'; more.addEventListener('click', () => { closeGlass(); openSetup('mapset'); }); body.appendChild(more);
+  const more = document.createElement('button'); more.className = 'gmore'; more.textContent = 'Map settings in Setup'; more.addEventListener('click', () => { closeGlass(); openSetup('mapset'); }); body.appendChild(more);
   body.scrollTop = top;
 }
 document.getElementById('glassx').addEventListener('click', closeGlass);
@@ -4549,8 +4577,9 @@ async function helperInfo() {            // which Sled Helper is running, and wh
     (latest ? (have === latest ? ' That is the newest.' : ' The newest is ' + latest + '.') : '') + ' The button downloads it; open the downloaded file to install.';
   link.textContent = have ? (latest && have !== latest ? 'Update Sled Helper' : 'Download Sled Helper again') : 'Get Sled Helper';
   link.classList.toggle('go', !have || (!!latest && have !== latest));
+  document.getElementById('helperonly').hidden = !have; document.getElementById('helpermenu').hidden = !have;      // buttons that need Sled Helper only show with it
 }
-document.getElementById('stockhome').addEventListener('click', () => helperOpen('what=home', "Opening the Carpuride's home screen"));
+document.getElementById('stockhome').addEventListener('click', () => helperOpen('what=home', "Opening the tablet's own home screen"));
 document.getElementById('homechooser').addEventListener('click', () => helperOpen('what=homechooser', 'Choosing the home screen'));
 document.getElementById('helpermenu').addEventListener('click', () => helperOpen('what=menu', 'Opening the Sled Helper menu'));
 
