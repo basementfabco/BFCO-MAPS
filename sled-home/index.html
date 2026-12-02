@@ -56,7 +56,7 @@
     } catch (e) {}
   });
   // pressed feedback: mark the button the moment it is touched, and keep the mark a beat after the finger lifts
-  var PRESS = 'button, a.tile, .tile, .barbtn, .btn, .rb, #pill, .rider, .drider, .tab, .tog, .pick, .lookcard, [role="button"]', held = null, off = 0;
+  var PRESS = 'button, a.tile, .tile, .barbtn, .btn, .rb, .navhome, .navback, .setpage, #pill, .rider, .drider, .tog, .pick, .lookcard, [role="button"]', held = null, off = 0;
   function lift() { var h = held; held = null; if (h) off = setTimeout(function () { h.classList.remove('pr'); }, 170); }
   document.addEventListener('pointerdown', function (e) {
     var t = e.target && e.target.closest ? e.target.closest(PRESS) : null; if (!t || t.disabled) return;
@@ -321,7 +321,7 @@
   html .tile.pr, html .lookcard.pr, html .rider.pr, html .drider.pr, html .pick.pr, html .tog.pr, html .grow.pr { background: var(--raised) !important; color: var(--snow) !important; box-shadow: inset 0 0 0 4px var(--blaze) !important; transform: scale(0.98); filter: brightness(1.2); }
   html .tile.pr *, html .lookcard.pr *, html .rider.pr *, html .drider.pr *, html .pick.pr *, html .tog.pr * { color: unset !important; }
   html .tile.main.pr { background-color: #08090A !important; filter: brightness(1.5); }
-  html .btn.go.pr, html #closeSetup.pr, html .on.pr, html .btn.warn.pr { filter: brightness(0.7); }
+  html .btn.go.pr, html .on.pr, html .btn.warn.pr { filter: brightness(0.7); }
   /* ===== Home screen in the chosen look ===== */
   html[data-skin] .tile { border-radius: var(--rad-lg); clip-path: var(--cut); }
   html[data-skin] .big, html[data-skin] #time { font-style: var(--ital); font-weight: var(--dw); }
@@ -349,7 +349,7 @@
     <a class="barbtn" id="allapps" href="apps/index.html">All apps</a>
     <button class="barbtn" id="dimBtn">Night dim</button>
     <button class="barbtn" id="lockBtn">Lock touch</button>
-    <a class="barbtn" id="setBtn" href="buddy-map/index.html?home=1&setup=homeset">Settings</a>
+    <a class="barbtn" id="setBtn" href="buddy-map/index.html?home=1&setup=list">Settings</a>
   </div>
   <div id="foot"></div>
 </div>
@@ -375,7 +375,7 @@
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const HOME_VERSION = '4.0';
+const HOME_VERSION = '4.1';
 // The four big buttons. "link" is where each one goes.
 //   A web address or folder opens that page (the Maps and Buddies buttons open the Buddy Map app).
 //   app:<package name> opens an app installed on the screen (the package name is on the app's Play Store page address, after "id=").
@@ -687,7 +687,7 @@ function homeTour() {
     { el: '#allapps', title: 'All apps', text: 'Every other app on this screen.' },
     { el: '#dimBtn', title: 'Night dim', text: 'Darkens the screen for night riding. Tap again to brighten.' },
     { el: '#lockBtn', title: 'Lock touch', text: 'Stops snow, bumps and gloves from pressing things by accident. To unlock, <b>press and hold anywhere for 2 seconds</b>.' },
-    { el: '#setBtn', title: 'Settings', text: 'Every setting: the home screen, the map, the dash, your riders and radio, the look, and updates.' },
+    { el: '#setBtn', title: 'Settings', text: 'Every setting in one list: riders and radio, the map, the dash and messages, this screen, and updates. Every window has a Home button in the top left corner to come back here.' },
     { el: '#helpBtn', title: 'Come back any time', text: 'Tap <b>How to use</b> to see this again.', hideCount: true },
   ];
   SledTour.run(steps, { name: 'Home screen', doneWord: 'Done', onEnd: () => { try { localStorage.setItem('sled-home-toured', '1'); } catch (e) {} } });

@@ -56,7 +56,7 @@
     } catch (e) {}
   });
   // pressed feedback: mark the button the moment it is touched, and keep the mark a beat after the finger lifts
-  var PRESS = 'button, a.tile, .tile, .barbtn, .btn, .rb, #pill, .rider, .drider, .tab, .tog, .pick, .lookcard, [role="button"]', held = null, off = 0;
+  var PRESS = 'button, a.tile, .tile, .barbtn, .btn, .rb, .navhome, .navback, .setpage, #pill, .rider, .drider, .tog, .pick, .lookcard, [role="button"]', held = null, off = 0;
   function lift() { var h = held; held = null; if (h) off = setTimeout(function () { h.classList.remove('pr'); }, 170); }
   document.addEventListener('pointerdown', function (e) {
     var t = e.target && e.target.closest ? e.target.closest(PRESS) : null; if (!t || t.disabled) return;
@@ -248,12 +248,8 @@
   /* setup */
   #setup { position: absolute; inset: 0; z-index: 20; background: rgba(4,6,9,0.72); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); display: flex; padding: 14px; }
   #setupbox { flex: 1 1 0; min-width: 0; display: flex; border-radius: 26px; background: var(--solid); border: 1px solid var(--line); overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,0.6); }
-  #tabs { width: 236px; flex-shrink: 0; display: flex; flex-direction: column; gap: 8px; padding: 18px 14px; background: #0C1219; border-right: 1px solid var(--line); }
+
   .stitle { font-size: 13px; font-weight: 800; letter-spacing: 2.5px; text-transform: uppercase; color: var(--dim); padding: 4px 10px 10px; }
-  .tab { height: 62px; display: flex; align-items: center; gap: 14px; padding: 0 16px; border-radius: 16px; background: transparent; font-size: 20px; font-weight: 700; text-align: left; color: var(--dim); }
-  .tab svg { width: 26px; height: 26px; flex-shrink: 0; }
-  .tab.on { background: var(--card); color: var(--text); box-shadow: inset 4px 0 0 var(--accent); }
-  #closeSetup { margin-top: auto; height: 66px; border-radius: 18px; font-size: 21px; font-weight: 800; background: linear-gradient(145deg, var(--accent2), var(--accent)); color: #0B0F14; }
   #panes { flex: 1 1 0; min-width: 0; overflow-y: auto; padding: 22px 24px 28px; }
   .pane { display: flex; flex-direction: column; gap: 14px; }
   .pane h2 { margin: 0; font-size: 30px; font-weight: 800; letter-spacing: -0.5px; }
@@ -333,12 +329,7 @@
     #credit { bottom: 84px; right: 8px; max-width: 70%; font-size: 10px; }
     #setup { padding: 0; } #setupbox { flex-direction: column; border-radius: 0; border: 0; }
     #panes .stitle { display: block; }
-    #tabs { width: auto; flex-direction: row; align-items: center; gap: 6px; padding: max(8px, env(safe-area-inset-top)) 8px 8px; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--line); scrollbar-width: none; }
-    #tabs::-webkit-scrollbar { display: none; }
     .stitle { display: none; }
-    .tab { height: 46px; padding: 0 13px; font-size: 15px; gap: 8px; flex-shrink: 0; border-radius: 13px; } .tab svg { width: 20px; height: 20px; }
-    .tab.on { box-shadow: inset 0 -3px 0 var(--accent); }
-    #closeSetup { margin: 0 0 0 auto; height: 46px; padding: 0 18px; font-size: 16px; flex-shrink: 0; border-radius: 13px; }
     #panes { padding: 16px 14px max(20px, env(safe-area-inset-bottom)); }
     .pane h2 { font-size: 24px; } .btn { min-height: 54px; font-size: 16px; flex-basis: 150px; }
     .cardbig { font-size: 20px; } .tog { width: 104px; font-size: 15px; } .tog.wide { width: 150px; font-size: 14px; } .swatch { width: 46px; height: 46px; } .grow input { font-size: 16px; }
@@ -381,11 +372,8 @@
   /* setup */
   #setup { background: rgba(0,0,0,0.74); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
   #setupbox { border-radius: 16px; background: var(--solid); border: 1px solid var(--line); box-shadow: 0 24px 60px rgba(0,0,0,0.55); }
-  #tabs { width: 224px; gap: 4px; padding: 16px 12px; background: var(--surface); border-right: 1px solid var(--hair); }
+
   .stitle { font-size: 15px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--frost); }
-  .tab { height: 56px; border-radius: 10px; font-size: 19px; font-weight: 500; gap: 13px; padding: 0 14px; } .tab svg { stroke-width: 1.8; }
-  .tab.on { background: var(--raised); color: var(--snow); font-weight: 600; box-shadow: inset 3px 0 0 var(--blaze); }
-  #closeSetup { height: 60px; border-radius: 12px; background: var(--blaze); color: #111; font-size: 20px; font-weight: 700; }
   #panes { padding: 24px 28px 30px; }
   .pane { gap: 14px; }
   .pane h2 { font-family: var(--display); font-size: 38px; font-weight: 700; letter-spacing: -0.3px; line-height: 1; }
@@ -418,10 +406,8 @@
     #pill { height: 50px; padding: 0 14px 0 12px; font-size: 15px; } #status { top: 70px; }
     .rider { padding: 7px 12px 7px 7px; border-radius: 12px; } .badge { width: 42px; height: 42px; }
     .name { font-size: 18px; } .dist { font-size: 21px; }
-    #setupbox { border-radius: 0; } #tabs { width: auto; padding: max(8px, env(safe-area-inset-top)) 8px 8px; border-right: 0; border-bottom: 1px solid var(--hair); }
+    #setupbox { border-radius: 0; }
     #panes .stitle { display: block; }
-    .tab { height: 44px; font-size: 15px; padding: 0 12px; } .tab.on { box-shadow: inset 0 -3px 0 var(--blaze); }
-    #closeSetup { height: 44px; font-size: 16px; border-radius: 10px; }
     #panes { padding: 18px 14px max(20px, env(safe-area-inset-bottom)); }
     .pane h2 { font-size: 30px; } .cardbig { font-size: 22px; } .btn { min-height: 54px; font-size: 16px; }
   }
@@ -453,7 +439,7 @@
   #msgbox { position: absolute; inset: 0; z-index: 26; background: rgba(0,0,0,0.7); display: flex; align-items: stretch; justify-content: center; padding: 10px; }
   #msgbox[hidden] { display: none; }
   #msgcard { width: min(980px, 100%); max-height: 100%; overflow-y: auto; padding: 16px; border-radius: 16px; background: var(--solid); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px; }
-  .msghead { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .msghead .btn { min-height: 60px; min-width: 120px; font-size: 19px; }
+
   #msgmain, #msgeditor { display: flex; flex-direction: column; gap: 12px; } #msgeditor[hidden], #msgmain[hidden] { display: none; }
   #msgquick { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
   #msgquick button { min-height: 86px; padding: 8px 12px; border-radius: 12px; background: var(--raised); border: 1px solid var(--line); color: var(--snow); font-family: var(--display); font-size: 25px; font-weight: 700; line-height: 1.1; overflow-wrap: anywhere; }
@@ -468,7 +454,7 @@
   @media (max-width: 700px) {
     #msgbox { padding: 0; } #msgcard { border-radius: 0; border: 0; padding: max(12px, env(safe-area-inset-top)) 12px 12px; }
     #msgquick { grid-template-columns: 1fr 1fr; gap: 8px; } #msgquick button { min-height: 76px; font-size: 21px; }
-    #msgbtext { font-size: 24px; } .msghead .btn { min-height: 52px; }
+    #msgbtext { font-size: 24px; }
   }
   .ridein { width: 100%; height: 60px; padding: 0 14px; border-radius: 10px; background: var(--ink); border: 1px solid var(--line); color: var(--snow); font-size: 20px; font-weight: 600; user-select: text; -webkit-user-select: text; }
   #ridecode { text-transform: uppercase; letter-spacing: 0.06em; } #ridecode::placeholder { text-transform: none; letter-spacing: 0; }
@@ -479,9 +465,6 @@
   #rcard { width: min(760px, 100%); max-height: 100%; overflow-y: auto; padding: 22px; border-radius: 16px; background: var(--solid); border: 1px solid var(--line); box-shadow: 0 20px 60px rgba(0,0,0,0.6); display: flex; flex-direction: column; gap: 12px; }
   #rcard .btn { flex: 1 1 200px; min-height: 64px; font-size: 18px; }
   /* ---- Setup, reworked for gloves: four big tabs, each a short list of sections that open one at a time ---- */
-  #tabs .stitle { display: none; } #tabs .tab .sm { display: none; }
-  #tabs { gap: 8px; } .tab { height: 76px; font-size: 21px; } .tab svg { width: 28px; height: 28px; }
-  #closeSetup { min-height: 72px; font-size: 21px; }
   .pane { gap: 10px; } .pane + .pane { margin-top: 10px; }
   .sechead { width: 100%; min-height: 76px; display: flex; align-items: center; gap: 14px; padding: 0 20px; border-radius: 12px; background: var(--raised); border: 1px solid var(--line); color: var(--snow); font-family: var(--display); font-size: 27px; font-weight: 700; text-align: left; }
   .sechead::after { content: ""; margin-left: auto; width: 13px; height: 13px; border-right: 3px solid var(--frost); border-bottom: 3px solid var(--frost); transform: rotate(45deg) translate(-3px, -3px); flex-shrink: 0; }
@@ -493,12 +476,9 @@
   #setup .pname { font-size: 20px; } #setup .pdetail { font-size: 15px; }
   #setup .grow input, .ridein { height: 62px; font-size: 20px; }
   @media (max-width: 700px) {
-    #tabs { overflow: visible; gap: 6px; } #tabs .tab { flex: 1 1 0; min-width: 0; height: 64px; flex-direction: column; justify-content: center; gap: 3px; padding: 0 2px; font-size: 13px; text-align: center; } #tabs .tab svg { width: 24px; height: 24px; }
-    #tabs .tab span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-    #closeSetup { min-height: 64px; font-size: 17px; }
     .sechead { min-height: 68px; font-size: 22px; padding: 0 16px; }
     #setup .btn { min-height: 62px; font-size: 17px; } #setup .tog { width: 118px; min-height: 58px; font-size: 16px; } #setup .tog.wide { width: 160px; }
-    #setup .swatch { width: 50px; height: 50px; } #tabs .tab .lg { display: none; } #tabs .tab .sm { display: inline; }
+    #setup .swatch { width: 50px; height: 50px; }
     #marklist .grow, #crumblist .grow { flex-wrap: wrap; } #marklist .grow > div:nth-child(2), #crumblist .grow > div:nth-child(2) { flex: 1 1 calc(100% - 70px) !important; } #marklist .grow .tog, #crumblist .grow .tog { flex: 1 1 0; width: auto !important; }
   }
   #radiobox { position: absolute; inset: 0; z-index: 27; background: rgba(0,0,0,0.72); display: flex; align-items: center; justify-content: center; padding: 12px; }
@@ -536,7 +516,7 @@
   #dashbtn { width: auto; padding: 0 14px 0 12px; gap: 8px; }
   #app:has(#dash:not([hidden])) #status { top: auto; bottom: 104px; z-index: 34; }
   #dash { position: absolute; inset: 0; z-index: 20; background: #000; color: var(--snow); padding: 18px 22px; display: grid; gap: 14px;
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); grid-template-rows: auto auto 1fr auto; grid-template-areas: "speed stats" "head stats" "riders riders" "btns btns"; }
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); grid-template-rows: auto auto auto 1fr auto; grid-template-areas: "nav nav" "speed stats" "head stats" "riders riders" "btns btns"; }
   #dash[hidden] { display: none; }
   #dspeed { grid-area: speed; display: flex; align-items: baseline; gap: 14px; line-height: 0.82; }
   #dmph { font-family: var(--display); font-size: clamp(120px, 34vh, 250px); font-weight: 700; letter-spacing: -4px; font-variant-numeric: tabular-nums; } #dspeed span { font-size: 30px; color: var(--frost); font-weight: 600; }
@@ -554,7 +534,7 @@
   #dmsgn { position: absolute; right: 10px; top: 8px; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 12px; background: var(--blaze); color: #111; font-size: 14px; font-weight: 800; line-height: 24px; }
   @media (max-width: 700px) {
     #dashbtn { padding: 0 9px; } #dashbtn .rblabel { display: none; }
-    #dash { padding: max(12px, env(safe-area-inset-top)) 12px 12px; gap: 10px; grid-template-columns: 1fr; grid-template-rows: auto auto auto 1fr auto; grid-template-areas: "speed" "head" "stats" "riders" "btns"; }
+    #dash { padding: max(12px, env(safe-area-inset-top)) 12px 12px; gap: 10px; grid-template-columns: 1fr; grid-template-rows: auto auto auto auto 1fr auto; grid-template-areas: "nav" "speed" "head" "stats" "riders" "btns"; }
     #dmph { font-size: clamp(110px, 22vh, 190px); } #dstats { grid-template-columns: 1fr 1fr 1fr; } #dstats b { font-size: 27px; } #dstats span { font-size: 13px; } #dstats div { padding: 9px 10px; }
     #driders { flex-direction: column; } .drider b { font-size: 27px; } #dbtns { flex-wrap: wrap; } #dbtns .btn { flex: 1 1 40%; min-height: 62px; font-size: 18px; } #dguide { padding: 6px 10px; gap: 8px; } #dgarrow { width: 38px; height: 38px; } #dguide b { font-size: 28px; } #dhead b { font-size: 30px; } #dneedle { width: 46px; height: 46px; }
     #dstats b { white-space: nowrap; font-size: 24px; }
@@ -595,7 +575,7 @@
   html .tile.pr, html .lookcard.pr, html .rider.pr, html .drider.pr, html .pick.pr, html .tog.pr, html .grow.pr { background: var(--raised) !important; color: var(--snow) !important; box-shadow: inset 0 0 0 4px var(--blaze) !important; transform: scale(0.98); filter: brightness(1.2); }
   html .tile.pr *, html .lookcard.pr *, html .rider.pr *, html .drider.pr *, html .pick.pr *, html .tog.pr * { color: unset !important; }
   html .tile.main.pr { background-color: #08090A !important; filter: brightness(1.5); }
-  html .btn.go.pr, html #closeSetup.pr, html .on.pr, html .btn.warn.pr { filter: brightness(0.7); }
+  html .btn.go.pr, html .on.pr, html .btn.warn.pr { filter: brightness(0.7); }
   /* ===== New layout (every look except Classic): the map fills the screen and the controls float on it ===== */
   #dtape, #dgauge, .rbl2, #lookpick:empty { display: none; }
   html[data-skin] body { font-family: var(--body); }
@@ -614,7 +594,7 @@
   /* Message and Pin: the two things you reach for most, big and in the corner */
   html[data-skin] .rbl2 { display: inline; font-family: var(--display); font-style: var(--ital); font-size: 25px; font-weight: var(--dw); }
   .lblnew, #menubox[hidden] { display: none; } html[data-skin] .lblold { display: none; } html[data-skin] .lblnew { display: inline; }
-  html[data-skin] #home { display: none; }
+
   html[data-skin] { --bw: calc((100vw - 52px) / 4); }
   html[data-skin] #menu, html[data-skin] #dashbtn, html[data-skin] #msg, html[data-skin] #pin { position: fixed; bottom: max(14px, env(safe-area-inset-bottom)); z-index: 5; width: var(--bw); height: 68px; gap: 10px; padding: 0 12px; clip-path: var(--cut); border: 1px solid var(--hair); }
   html[data-skin] #menu { left: 14px; } html[data-skin] #dashbtn { left: calc(22px + var(--bw)); } html[data-skin] #pin { left: calc(30px + var(--bw) * 2); } html[data-skin] #msg { left: calc(38px + var(--bw) * 3); }
@@ -626,10 +606,7 @@
     display: flex; flex-direction: column; transform: translateX(-102%); transition: transform 0.2s ease-out; overscroll-behavior: contain; }
   #menubox.open #menucard { transform: none; }
   @media (prefers-reduced-motion: reduce) { #menubox, #menucard { transition: none; } }
-  #drhead { display: flex; align-items: center; justify-content: space-between; padding: 14px 10px 10px 20px; position: sticky; top: 0; background: var(--solid); z-index: 1; }
-  #drhead b { font-family: var(--display, inherit); font-style: var(--ital); font-size: 26px; font-weight: 800; color: var(--snow); letter-spacing: 0.01em; }
-  .drx { width: 56px; height: 56px; display: grid; place-items: center; background: transparent; border: 0; color: var(--frost); border-radius: 50%; }
-  .drx svg, .dritem svg, .drsearch svg { width: 26px; height: 26px; fill: currentColor; flex: 0 0 26px; }
+    .dritem svg, .drsearch svg { width: 26px; height: 26px; fill: currentColor; flex: 0 0 26px; }
   .drsearch { margin: 2px 14px 6px; min-height: 60px; display: flex; align-items: center; gap: 14px; padding: 0 18px; background: var(--raised); border: 2px solid var(--line); border-radius: min(var(--rad), 30px); color: var(--frost); font-size: 18px; font-weight: 600; text-align: left; }
   .drsec { padding: 16px 22px 6px; font-size: 14px; font-weight: 700; color: var(--frost); border-top: 1px solid var(--hair); margin-top: 8px; }
   .drsearch + .drsec { border-top: 0; margin-top: 0; }
@@ -669,17 +646,13 @@
   html[data-skin] #alerttext { color: #F3F4F5; }
   /* sheets and Setup */
   html[data-skin] #setupbox, html[data-skin] #wpcard, html[data-skin] #rcard, html[data-skin] #mecard, html[data-skin] #radiocardbox, html[data-skin] #msgcard, html[data-skin] #welcard { border-radius: var(--rad-lg); }
-  html[data-skin] .btn, html[data-skin] .tab, html[data-skin] .sechead, html[data-skin] #closeSetup, html[data-skin] #msgquick button, html[data-skin] #regionpick button { border-radius: min(var(--rad), 34px); clip-path: var(--cut-sm); }
+  html[data-skin] .btn, html[data-skin] .sechead, html[data-skin] #msgquick button, html[data-skin] #regionpick button { border-radius: min(var(--rad), 34px); clip-path: var(--cut-sm); }
   html[data-skin] .card, html[data-skin] .pick, html[data-skin] .grow, html[data-skin] .tog, html[data-skin] .wpicon, html[data-skin] .iconpick button, html[data-skin] #mestats div, html[data-skin] .msgrow { border-radius: min(var(--rad), 18px); }
   html[data-skin] .grow input, html[data-skin] #wpname, html[data-skin] .ridein, html[data-skin] #msgtext, html[data-skin] #msglines { border-radius: min(var(--rad), 14px); }
   html[data-skin] .btn { font-family: var(--display); font-style: var(--ital); font-weight: var(--dw); letter-spacing: 0.01em; }
   html[data-skin] #setup .btn, html[data-skin] #radiocardbox .btn { font-size: 22px; } html[data-skin] #rcard .btn, html[data-skin] #mecard .btn, html[data-skin] #wpcard .btn { font-size: 21px; }
-  html[data-skin] .btn.go, html[data-skin] #closeSetup { background: var(--blaze); color: var(--onacc); }
+  html[data-skin] .btn.go { background: var(--blaze); color: var(--onacc); }
   html[data-skin] .btn.go:active { background: var(--blaze); filter: brightness(0.88); }
-  html[data-skin] #closeSetup, html[data-skin] .tab { font-family: var(--display); font-style: var(--ital); font-weight: var(--dw); }
-  html[data-skin] .tab { font-size: 24px; } html[data-skin] #closeSetup { font-size: 24px; }
-  html[data-skin] #tabs .tab { clip-path: none; border-radius: min(var(--rad), 8px); }
-  html[data-skin] .tab.on { background: var(--raised); box-shadow: inset 5px 0 0 var(--blaze); }
   html[data-skin] .sechead, html[data-skin] .cardbig, html[data-skin] .pane h2, html[data-skin] #alerthead, html[data-skin] #msgquick button, html[data-skin] #mestats b { font-style: var(--ital); font-weight: var(--dw); }
   html[data-skin] .sechead { padding: 0 24px; }
   html[data-skin] #msgquick button:active { background: var(--blaze); color: var(--onacc); }
@@ -724,14 +697,9 @@
   .badge.four { font-size: 9.5px !important; letter-spacing: -0.03em; }
   /* Setup: one tab per window, everything open */
   .rl { display: none; }
-  #tabs .tab { height: 51px; font-size: 20px; justify-content: flex-start; } #tabs { gap: 5px; padding-top: 12px; padding-bottom: 12px; } #tabs #closeSetup { min-height: 58px; height: 58px; }
+
   .sechead { min-height: 0 !important; padding: 18px 2px 6px !important; background: none !important; border: 0 !important; border-bottom: 2px solid var(--blaze) !important; border-radius: 0 !important; clip-path: none !important; font-size: 27px; font-weight: 700; color: var(--snow); pointer-events: none; transform: none !important; }
   .sechead::after { display: none; } .pane { margin-bottom: 18px; } .secbody { padding: 12px 0 4px; }
-  #jump { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 6px; } #jump[hidden] { display: none; }
-  .jumplab { align-self: center; font-size: 15px; font-weight: 600; color: var(--frost); padding-right: 2px; }
-  #jump { padding-bottom: 10px; border-bottom: 1px solid var(--hair); margin-bottom: 4px; }
-  .jumpbtn { min-height: 46px; border-radius: 999px !important; clip-path: none !important; font-weight: 500 !important; color: var(--frost) !important; }
-  .jumpbtn { min-height: 52px; padding: 0 16px; border-radius: min(var(--rad), 26px); background: var(--raised); border: 1px solid var(--line); color: var(--snow); font-size: 17px; font-weight: 600; }
   .defrows { display: flex; flex-direction: column; gap: 10px; }
   html[data-skin] .rl { display: block; font-size: 11px; font-weight: 700; line-height: 1; margin-top: 2px; letter-spacing: 0.01em; }
   html[data-skin] #zoom .rb:not(#pin):not(#msg) { flex-direction: column; gap: 0; } html[data-skin] #zoom .rb:has(.rl) svg { width: 23px; height: 23px; }
@@ -739,8 +707,8 @@
   html[data-rail="left"] #zoom { left: max(14px, env(safe-area-inset-left)); right: auto; top: 84px; max-height: calc(var(--app-h, 100vh) - 262px); }
   html[data-rail="left"][data-skin] #list { right: 14px; } html[data-rail="left"][data-skin] #guidebar { left: 86px; } html[data-rail="left"][data-skin] #status { left: 86px; transform: none; }
   @media (max-width: 700px), (orientation: portrait) {
-    #tabs { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; overflow: visible; } #tabs .tab { height: 50px; font-size: 14px; padding: 0 4px; justify-content: center; text-align: center; flex-direction: row; line-height: 1.1; white-space: normal; }
-    #tabs .tab { height: 46px !important; } #tabs #closeSetup { margin: 0; height: 46px; min-height: 46px; } .sechead { font-size: 23px; } .jumpbtn { min-height: 46px; font-size: 15px; padding: 0 12px; }
+
+  .sechead { font-size: 23px; }
     html[data-rail="left"] #zoom { left: max(8px, env(safe-area-inset-left)); top: 66px; } html[data-rail="left"][data-skin] #list { right: 8px; } html[data-rail="left"][data-skin] #guidebar { left: 62px; }
   }
   /* a rider who just sent a message */
@@ -794,8 +762,8 @@
   .lookprev u { position: absolute; left: 10px; bottom: 14px; width: 20px; height: 4px; background: var(--lt); border-radius: 2px; }
   .lookcard .pname { font-size: 21px; font-weight: 700; } .lookcard .pdetail { font-size: 14.5px; color: var(--frost); line-height: 1.3; }
   /* ===== Dash: a real gauge ===== */
-  html[data-skin] #dash { background: var(--ink); padding: 12px 20px 14px; gap: 10px 26px; grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr); grid-template-rows: 52px minmax(0, 1fr) auto auto auto;
-    grid-template-areas: "tape tape" "speed stats" "speed guide" "riders riders" "btns btns"; }
+  html[data-skin] #dash { background: var(--ink); padding: 12px 20px 14px; gap: 10px 26px; grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr); grid-template-rows: auto 52px minmax(0, 1fr) auto auto auto;
+    grid-template-areas: "nav nav" "tape tape" "speed stats" "speed guide" "riders riders" "btns btns"; }
   html[data-skin] #dhead, html[data-skin] #dmph, html[data-skin] #dspeed > span { display: none; }
   html[data-skin] #dtape { display: block; grid-area: tape; position: relative; overflow: hidden; border-bottom: 1px solid var(--hair);
     -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 18%, #000 82%, transparent 100%); mask-image: linear-gradient(90deg, transparent 0, #000 18%, #000 82%, transparent 100%); }
@@ -836,17 +804,17 @@
     :where(html[data-skin]) #app:has(#setup:not([hidden])) #status, :where(html[data-skin]) #app:has(#wpbox:not([hidden])) #status, :where(html[data-skin]) #app:has(#msgbox:not([hidden])) #status { top: auto; bottom: 22px; }
     :where(html[data-skin]) #app:has(#dash:not([hidden])) #status { top: auto; bottom: 100px; }
     html[data-skin] #setupbox, html[data-skin] #msgcard, html[data-skin] #radiocardbox { border-radius: 0; }
-    html[data-skin] .tab { font-size: 15px; clip-path: none; border-radius: min(var(--rad), 12px); } html[data-skin] .tab.on { box-shadow: inset 0 -3px 0 var(--blaze); }
-    html[data-skin] #closeSetup { font-size: 19px; } html[data-skin] #setup .btn, html[data-skin] #radiocardbox .btn { font-size: 19px; }
-    html[data-skin] #dash { padding: max(10px, env(safe-area-inset-top)) 12px 12px; gap: 8px; grid-template-columns: minmax(0, 1fr); grid-template-rows: 46px minmax(170px, 1fr) auto auto auto auto;
-      grid-template-areas: "tape" "speed" "guide" "stats" "riders" "btns"; }
+
+  html[data-skin] #setup .btn, html[data-skin] #radiocardbox .btn { font-size: 19px; }
+    html[data-skin] #dash { padding: max(10px, env(safe-area-inset-top)) 12px 12px; gap: 8px; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 46px minmax(170px, 1fr) auto auto auto auto;
+      grid-template-areas: "nav" "tape" "speed" "guide" "stats" "riders" "btns"; }
     html[data-skin] #dstats b { font-size: 27px; } html[data-skin] #dstats span { font-size: 13px; } html[data-skin] #dstats div { padding: 7px 4px 7px 12px; }
     html[data-skin] #dbtns .btn { min-height: 60px; font-size: 20px; } #dtapein span { font-size: 23px; } #dtapein span.c { font-size: 26px; }
     #lookpick { grid-template-columns: 1fr; }
   }
   /* Daylight: dark words on light panels, for bright sun */
   html[data-colors="daylight"] #setup, html[data-colors="daylight"] #wpbox, html[data-colors="daylight"] #rbox, html[data-colors="daylight"] #mebox, html[data-colors="daylight"] #msgbox, html[data-colors="daylight"] #radiobox, html[data-colors="daylight"] #welcome { background: rgba(20,28,36,0.5); }
-  html[data-colors="daylight"] #tabs { background: var(--raised); }
+
   html[data-colors="daylight"] .drider svg { filter: drop-shadow(0 0 1.5px rgba(0,0,0,0.8)); } html[data-colors="daylight"] .badge { box-shadow: 0 0 0 1px rgba(0,0,0,0.4); }
   html[data-colors="daylight"] .rb, html[data-colors="daylight"] #pill, html[data-colors="daylight"] .rider { box-shadow: 0 2px 10px rgba(0,0,0,0.25); }
   html[data-colors="daylight"] .tog.on { background: rgba(21,128,61,0.12); border-color: var(--ok); }
@@ -875,10 +843,6 @@
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { #glass { background: rgba(18,22,28,0.90); } }
   html[data-rail="left"] #glass { right: auto; left: 84px; transform-origin: top left; }
   @media (prefers-reduced-motion: reduce) { #glass { transition: none; } }
-  #glasshead { display: flex; align-items: center; justify-content: space-between; padding: 12px 10px 4px 22px; }
-  #glasshead b { font-size: 22px; font-weight: 800; text-shadow: 0 1px 3px rgba(0,0,0,0.45); }
-  #glassx { width: 52px; height: 52px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.3); background: rgba(255,255,255,0.14); color: #FFFFFF; display: grid; place-items: center; }
-  #glassx svg { width: 22px; height: 22px; fill: currentColor; }
   #glassbody { overflow-y: auto; padding: 0 16px 16px; overscroll-behavior: contain; }
   .gtitle { font-size: 14px; font-weight: 700; color: rgba(255,255,255,0.86); margin: 14px 6px 8px; text-shadow: 0 1px 2px rgba(0,0,0,0.5); }
   .ggrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; } .gflow { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -888,12 +852,10 @@
   .gchip small { font-size: 13px; font-weight: 600; opacity: 0.8; }
   .gchip.on { background: rgba(255,255,255,0.92); color: #10151B; border-color: #FFFFFF; text-shadow: none; box-shadow: 0 4px 14px rgba(0,0,0,0.25); }
   .gchip.on span::before { content: "\2713  "; font-weight: 900; }
-  .gchip.pr, .gmore.pr, #glassx.pr { background: rgba(255,255,255,0.55) !important; color: #10151B !important; transform: scale(0.97); }
+  .gchip.pr, .gmore.pr { background: rgba(255,255,255,0.55) !important; color: #10151B !important; transform: scale(0.97); }
   .gmore { margin-top: 16px; width: 100%; min-height: 54px; border-radius: 18px; border: 1px solid rgba(255,255,255,0.3); background: rgba(0,0,0,0.22); color: #FFFFFF; font-size: 17px; font-weight: 700; }
   @media (max-width: 700px) and (orientation: portrait) { #glass, html[data-rail="left"] #glass { left: 8px; right: 8px; top: auto; bottom: 96px; width: auto; max-height: 64%; transform-origin: bottom center; transform: translateY(12px) scale(0.98); } #glass.open { transform: none; } .gchip { min-height: 48px; font-size: 16px; } }
   .rb { position: relative; } .railbadge { position: absolute; left: 4px; top: 4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: #E5484D; color: #FFFFFF; font-size: 12px; font-weight: 800; line-height: 20px; text-align: center; font-family: var(--body, inherit); } .railbadge[hidden] { display: none; }
-  #glassback { width: 48px; height: 48px; margin: 0 4px 0 -12px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.3); background: rgba(255,255,255,0.14); color: #FFFFFF; display: grid; place-items: center; flex: 0 0 48px; } #glassback[hidden] { display: none; } #glassback svg { width: 24px; height: 24px; fill: currentColor; }
-  #glasshead b { flex: 1 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .gbud { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 68px; margin-top: 8px; padding: 8px 16px 8px 10px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.30); background: rgba(255,255,255,0.10); color: #FFFFFF; text-align: left; box-shadow: inset 0 1px 0 rgba(255,255,255,0.28); text-shadow: 0 1px 2px rgba(0,0,0,0.45); }
   .gbud.flat { border: 0; background: transparent; box-shadow: none; padding-left: 4px; margin-top: 2px; } .gbud.on { border-color: #FFFFFF; background: rgba(255,255,255,0.24); }
   .gbud i { flex: 0 0 48px; width: 48px; height: 48px; border-radius: 50%; border: 3px solid #FFFFFF; display: grid; place-items: center; font-style: normal; font-size: 14px; font-weight: 800; color: #FFFFFF; text-shadow: 0 1px 2px rgba(0,0,0,0.6); box-shadow: 0 2px 8px rgba(0,0,0,0.3); overflow: hidden; }
@@ -942,12 +904,8 @@
   @media (prefers-reduced-motion: reduce) { #okflash.go { animation: none; } }
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { #okflash { background: rgba(14,70,40,0.95); } }
   /* "Return to map" pills where an X used to be */
-  .backpill { width: auto !important; min-width: 52px; padding: 0 16px 0 12px !important; border-radius: 999px !important; display: inline-flex !important; align-items: center; gap: 8px; font-size: 16px; font-weight: 750; white-space: nowrap; }
-  .backpill svg { width: 18px !important; height: 18px !important; order: -1; }
-  #mnclose.backpill { height: 48px; border: 1px solid var(--line); color: var(--snow); background: var(--raised); }
-
 /* Smoothest mode (sled screens and modest hardware): no frosted-glass blur. A blur over a moving map is recomputed every frame,
-   which a budget graphics chip cannot keep up with. Same layout, solid tinted backgrounds instead. */
+    which a budget graphics chip cannot keep up with. Same layout, solid tinted backgrounds instead. */
 html[data-perf="light"] #glass, html[data-perf="light"] #findhud, html[data-perf="light"] #menutab, html[data-perf="light"] #okflash, html[data-perf="light"] #setup {
   -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 html[data-perf="light"] #glass { background: rgba(18,22,28,0.93) !important; }
@@ -981,6 +939,53 @@ details.fold > summary::-webkit-details-marker { display: none; }
 details.fold > summary::after { content: '\25BE'; margin-left: auto; opacity: 0.7; }
 details.fold[open] > summary::after { content: '\25B4'; }
 details.fold[open] { padding-bottom: 14px; }
+/* ---------- The bar on top of every window: Home in the corner, then Back (it says where), then the window's name ---------- */
+.navbar { display: flex; align-items: center; gap: 10px; min-height: 58px; margin: 0 0 12px; flex: 0 0 auto; }
+.navhome, .navback { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 56px; min-width: 56px; padding: 0 18px 0 14px; border-radius: min(var(--rad, 12px), 28px); font-size: 19px; font-weight: 700; clip-path: none !important; }
+.navhome { background: var(--blaze, var(--accent)); color: var(--onacc, #111); border: 0; }
+.navback { background: var(--raised, rgba(255,255,255,0.08)); color: var(--snow, #fff); border: 1px solid var(--line, rgba(255,255,255,0.2)); }
+.navhome svg, .navback svg { width: 24px; height: 24px; fill: currentColor; flex: 0 0 24px; }
+.navhome[hidden], .navback[hidden] { display: none !important; }
+.navtitle { flex: 1 1 auto; min-width: 0; font-size: 22px; font-weight: 800; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--snow, #fff); margin: 0; }
+#glass > .navbar { padding: 12px 14px 0; margin: 0 0 10px; }
+#menucard > .navbar { position: sticky; top: 0; z-index: 1; padding: 12px 12px 10px; margin: 0; background: var(--solid); }
+#dash > .navbar { grid-area: nav; margin: 0; }
+/* Home on the map: the same button, in the same top left corner; the radio button and the rider strip move over for it */
+#topbar > #home { height: 58px; min-height: 58px; padding: 0 18px 0 14px; border-left: 0 !important; }
+html[data-skin][data-homebtn] #topbar { max-width: 330px; } html[data-skin][data-homebtn] #list { left: 340px; }
+@media (max-width: 700px), (orientation: portrait) {
+  #topbar > #home { height: 48px; min-height: 48px; width: 48px; min-width: 48px; padding: 0; } #topbar > #home span { display: none; }
+  html[data-skin][data-homebtn] #topbar { max-width: 178px; } html[data-skin][data-homebtn] #list { left: 186px; }
+}
+@media (max-width: 700px) and (orientation: portrait), (max-height: 420px) {
+  .navbar { min-height: 52px; gap: 8px; margin-bottom: 10px; } .navhome, .navback { min-height: 50px; min-width: 50px; padding: 0 14px 0 10px; font-size: 17px; } .navtitle { font-size: 19px; }
+}
+/* ---------- Setup: the list of settings pages, then one page at a time ---------- */
+#setupbox { flex-direction: column; }
+#setupbox > .navbar { padding: 14px 20px 0; margin: 0 0 4px; }
+#setlist, #panes { flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 8px 20px 24px; overscroll-behavior: contain; }
+#setlist[hidden], #panes[hidden] { display: none; }
+.setgroup { font-size: 16px; font-weight: 700; color: var(--frost, #aab); margin: 18px 2px 8px; } .setgroup:first-child { margin-top: 2px; }
+.setgrid2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 10px; }
+.setpage { position: relative; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 4px; min-height: 76px; padding: 12px 46px 12px 18px; text-align: left; border-radius: min(var(--rad, 12px), 20px); background: var(--raised, rgba(255,255,255,0.06)); border: 1px solid var(--line, rgba(255,255,255,0.18)); color: var(--snow, #fff); clip-path: none !important; }
+.setpage b { font-size: 20px; font-weight: 700; } .setpage span { font-size: 15px; line-height: 1.3; color: var(--frost, #aab); }
+.setpage::after { content: ''; position: absolute; right: 20px; top: 50%; width: 10px; height: 10px; border-top: 3px solid currentColor; border-right: 3px solid currentColor; transform: translateY(-50%) rotate(45deg); opacity: 0.55; }
+.sechead.sameasname { display: none; }
+@media (max-width: 700px) and (orientation: portrait), (max-height: 420px) {
+  #setupbox > .navbar { padding: max(10px, env(safe-area-inset-top)) 12px 0; } #setlist, #panes { padding: 6px 12px max(20px, env(safe-area-inset-bottom)); }
+  .setgrid2 { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; } .setpage { min-height: 64px; padding: 10px 40px 10px 14px; } .setpage b { font-size: 18px; } .setpage span { font-size: 14px; }
+}
+/* the Dash on a short landscape screen (the Carpuride): dial beside the numbers, and the bar beside the compass so nothing runs off the bottom */
+@media (orientation: landscape) and (max-height: 460px) {
+  html[data-skin] #dash { padding: 8px 12px 10px; gap: 6px 14px; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); grid-template-rows: 50px minmax(0, 1fr) auto auto auto;
+    grid-template-areas: "nav tape" "speed stats" "speed guide" "riders riders" "btns btns"; }
+  html[data-skin] #dash > .navbar { min-height: 50px; } html[data-skin] #dash > .navbar .navtitle { display: none; }
+  html[data-skin] #dstats b { font-size: 26px; } html[data-skin] #dstats span { font-size: 13px; }
+  html[data-skin] #dbtns { flex-wrap: nowrap; } html[data-skin] #dbtns .btn { flex: 1 1 0; min-height: 56px; font-size: 20px; } html[data-skin] .drider { min-height: 48px; padding: 4px 12px; }
+}
+/* the invite card sits words beside the square code; its bar runs across the top of both */
+#invcard { flex-wrap: wrap; } #invcard > .navbar { flex: 0 0 100%; order: -1; margin-bottom: 0; }
+@media (max-width: 700px), (orientation: portrait) { #invcard { flex-wrap: nowrap; } #invcard > .navbar { order: 9; } }
   /* LOOKS-END */
 </style>
 </head>
@@ -991,7 +996,7 @@ details.fold[open] { padding-bottom: 14px; }
   <canvas id="map" role="img" aria-label="Map of riders around you"></canvas>
   <div id="vignette"></div>
   <div id="topbar">
-    <a id="home" class="rb" href="../index.html" aria-label="Home" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11 12 4l8 7"/><path d="M6 10v9h12v-9"/></svg></a>
+    <button id="home" class="navhome" aria-label="Home" hidden></button>
     <button id="menu" class="rb" aria-label="Setup"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="rblabel"><span class="lblold">Setup</span><span class="lblnew">Menu</span></span></button>
     <button id="dashbtn" class="rb" aria-label="Dash"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16a8 8 0 1 1 16 0"/><path d="M12 16l4-5"/></svg><span class="rblabel">Dash</span></button>
     <button id="pill" aria-label="Radio status"><span id="dot"></span><span id="pilltext">No radio</span></button>
@@ -1087,11 +1092,11 @@ details.fold[open] { padding-bottom: 14px; }
         <div class="row"><button id="wpwhere" class="btn" style="min-height: 52px"></button></div>
         <input id="wpname" type="text" maxlength="28" placeholder="Or type a name" autocomplete="off" aria-label="Waypoint name">
         <div id="wpicons"></div>
-        <div class="row"><button id="wpsend" class="btn go">Save and send to group</button><button id="wpsave" class="btn">Save on this screen</button><button id="wpcancel" class="btn">Cancel</button></div>
+        <div class="row"><button id="wpsend" class="btn go">Save and send to group</button><button id="wpsave" class="btn">Save on this screen</button></div>
       </div>
       <div id="wpold" hidden>
         <div class="row"><button id="wpguide" class="btn">Guide me here</button><button id="wpgo" class="btn">Show on map</button><button id="wpresend" class="btn">Send to group</button></div>
-        <div class="row"><button id="wphide" class="btn">Hide on map</button><button id="wpdel" class="btn warn">Remove here</button><button id="wpdelall" class="btn warn">Remove for everyone</button><button id="wpclose" class="btn">Close</button></div>
+        <div class="row"><button id="wphide" class="btn">Hide on map</button><button id="wpdel" class="btn warn">Remove here</button><button id="wpdelall" class="btn warn">Remove for everyone</button></div>
       </div>
     </div>
   </div>
@@ -1101,7 +1106,7 @@ details.fold[open] { padding-bottom: 14px; }
       <div class="small" id="rinfo"></div>
       <div class="row"><button id="rguide" class="btn">Guide me to them</button><button id="rgo" class="btn">Center the map on them</button><button id="rmsg" class="btn">Message the group</button></div>
       <div class="row"><button id="rlead" class="btn">Follow as leader</button><button id="rpin" class="btn">Drop a pin where they are</button><button id="rtrail" class="btn"></button></div>
-      <div class="row"><button id="ricon" class="btn">Change icon</button><button id="rname" class="btn">Change name or color</button><button id="rclose" class="btn">Close</button></div>
+      <div class="row"><button id="ricon" class="btn">Change icon</button><button id="rname" class="btn">Change name or color</button></div>
       <div class="iconpick" id="ricons" hidden></div>
     </div>
   </div>
@@ -1116,14 +1121,13 @@ details.fold[open] { padding-bottom: 14px; }
   </div>
   <div id="invbox" hidden>
     <div id="invcard">
-      <div id="invwords"><div class="cardbig">Invite a rider</div><p>Point their phone's camera at this square and tap the link that pops up. It opens the map and puts them in your group. Any phone, any sled.</p><div class="small" id="invcode"></div>
-        <div class="row"><button id="invshare" class="btn go">Send the link</button><button id="invwatch" class="btn">Link to watch from home</button><button id="invclose" class="btn">Close</button></div></div>
+      <div id="invwords"><p>Point their phone's camera at this square and tap the link that pops up. It opens the map and puts them in your group. Any phone, any sled.</p><div class="small" id="invcode"></div>
+        <div class="row"><button id="invshare" class="btn go">Send the link</button><button id="invwatch" class="btn">Link to watch from home</button></div></div>
       <canvas id="invqr" role="img" aria-label="Square code that joins your ride group"></canvas>
     </div>
   </div>
   <div id="menubox" hidden>
     <div id="menucard" role="dialog" aria-label="Menu">
-      <div id="drhead"><b>BFCO Maps</b><button id="mnclose" class="drx backpill" aria-label="Return to map"><span class="backword">Return to map</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.400 5 5 6.400 10.600 12 5 17.600 6.400 19 12 13.400 17.600 19 19 17.600 13.400 12 19 6.400 17.600 5 12 10.600z"/></svg></button></div>
       <button id="mnsearch" class="drsearch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3a7 7 0 1 0 4.2 12.6l5.1 5.1 1.4-1.4-5.1-5.1A7 7 0 0 0 10 3zm0 2a5 5 0 1 1 0 10 5 5 0 0 1 0-10z"/></svg><span>Search places, pins and riders</span></button>
       <div class="drsec">Navigate</div>
       <button id="mnnav" class="dritem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 20 21l-8-4.5L4 21z"/></svg><span>Navigate to a place</span></button>
@@ -1144,7 +1148,6 @@ details.fold[open] { padding-bottom: 14px; }
       <div class="drsec">App</div>
       <button id="mntour" class="dritem"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.500" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.300 9.300a2.800 2.800 0 1 1 3.900 2.600c-.8.400-1.200.900-1.200 1.800M12 17v.1" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/></svg>Show me around</button>
       <button id="mnsetup" class="dritem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.400 13a7.500 7.500 0 0 0 0-2l2.100-1.600-2-3.500-2.500 1a7.500 7.500 0 0 0-1.700-1L15 3h-4l-.4 2.900a7.500 7.500 0 0 0-1.700 1l-2.500-1-2 3.500L6.600 11a7.500 7.500 0 0 0 0 2l-2.100 1.600 2 3.500 2.500-1a7.500 7.500 0 0 0 1.700 1L11 21h4l.4-2.900a7.500 7.500 0 0 0 1.700-1l2.500 1 2-3.500zM13 15.500a3.500 3.500 0 1 1 0-7 3.500 3.500 0 0 1 0 7z"/></svg><span>Setup</span></button>
-      <button id="mnhome" class="dritem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z"/></svg><span>Home screen</span></button>
       <button id="mnfull" class="dritem" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v2H6v4H4zm10 0h6v6h-2V6h-4zM4 14h2v4h4v2H4zm14 0h2v6h-6v-2h4z"/></svg><span>Open the full app</span></button>
     </div>
   </div>
@@ -1152,7 +1155,7 @@ details.fold[open] { padding-bottom: 14px; }
     <div class="sheetcard">
       <div class="cardbig" id="ttitle"></div>
       <div class="small" id="tinfo"></div>
-      <div class="row"><button id="tguide" class="btn">Guide me to this spot</button><button id="tpin" class="btn">Drop a pin here</button><button id="tclose" class="btn">Close</button></div>
+      <div class="row"><button id="tguide" class="btn">Guide me to this spot</button><button id="tpin" class="btn">Drop a pin here</button></div>
     </div>
   </div>
   <div id="wxbox" class="sheet" hidden>
@@ -1160,12 +1163,11 @@ details.fold[open] { padding-bottom: 14px; }
       <div class="cardbig" id="wxtitle">Weather</div>
       <div id="wxlist"></div>
       <div class="small" id="wxnote"></div>
-      <div class="row"><button id="wxclose" class="btn">Close</button></div>
     </div>
   </div>
   <div id="searchbox" class="sheet" hidden>
     <div class="sheetcard tall">
-      <div class="row" style="flex-wrap: nowrap"><input class="ridein" id="searchtext" type="text" maxlength="40" placeholder="Type a name: rider, pin, place, town, trail" autocomplete="off" aria-label="Search" style="flex: 1 1 0; min-width: 0"><button id="searchclose" class="btn" style="flex: 0 0 auto">Close</button></div>
+      <div class="row" style="flex-wrap: nowrap"><input class="ridein" id="searchtext" type="text" maxlength="40" placeholder="Type a name: rider, pin, place, town, trail" autocomplete="off" aria-label="Search" style="flex: 1 1 0; min-width: 0"></div>
       <div class="row" id="searchkinds"></div>
       <div id="searchlist"></div>
     </div>
@@ -1175,7 +1177,7 @@ details.fold[open] { padding-bottom: 14px; }
     <div id="pcard">
       <div class="cardbig" id="ptitle"></div>
       <div class="small" id="pinfo"></div>
-      <div class="row"><button id="pguide" class="btn">Guide me here</button><button id="ppin" class="btn">Save as a pin</button><button id="pclose" class="btn">Close</button></div>
+      <div class="row"><button id="pguide" class="btn">Guide me here</button><button id="ppin" class="btn">Save as a pin</button></div>
     </div>
   </div>
   <div id="dash" hidden>
@@ -1189,7 +1191,7 @@ details.fold[open] { padding-bottom: 14px; }
       <div><b id="dalt">--</b><span>altitude</span></div><div><b id="dclock">--</b><span id="dlink">no radio</span></div>
     </div>
     <div id="driders"></div>
-    <div id="dbtns"><button id="dmap" class="btn">Map</button><button id="dmsg" class="btn">Message<span id="dmsgn" hidden></span></button><button id="dpin" class="btn">Drop a pin</button><button id="dme" class="btn">My ride</button></div>
+    <div id="dbtns"><button id="dmsg" class="btn">Message<span id="dmsgn" hidden></span></button><button id="dpin" class="btn">Drop a pin</button><button id="dme" class="btn">My ride</button></div>
   </div>
   <div id="guidebar" hidden>
     <svg id="guidearrow" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 20 21l-8-4.500L4 21z"/></svg>
@@ -1200,7 +1202,7 @@ details.fold[open] { padding-bottom: 14px; }
   <button id="menutab" aria-label="Open the menu"><span>M</span><span>E</span><span>N</span><span>U</span></button>
   <div id="glasscatch" hidden></div>
   <div id="glass" role="dialog" aria-label="Map options" hidden>
-    <div id="glasshead"><button id="glassback" aria-label="Back to all buddies" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.400 5 8.400 12l7 7 1.400-1.400L11.200 12l5.600-5.600z"/></svg></button><b id="glasstitle">Map options</b><button id="glassx" class="backpill" aria-label="Return to map"><span class="backword">Return to map</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.400 17.6 19 19 17.6 13.4 12 19 6.400 17.6 5 12 10.600z"/></svg></button></div>
+    
     <div id="glassbody"></div>
   </div>
   <div id="okflash" role="status" aria-live="polite" hidden><i aria-hidden="true">&#10003;</i><span></span></div>
@@ -1211,13 +1213,12 @@ details.fold[open] { padding-bottom: 14px; }
       <div class="cardbig" id="metitle">My ride</div>
       <div id="mestats"></div>
       <div class="row"><button id="meback" class="btn">Take me back the way I came</button><button id="mehome" class="btn">Guide me to my home area</button></div>
-      <div class="row"><button id="meicon" class="btn">Change my icon</button><button id="meend" class="btn">End this ride and save it</button><button id="meclose" class="btn">Close</button></div>
+      <div class="row"><button id="meicon" class="btn">Change my icon</button><button id="meend" class="btn">End this ride and save it</button></div>
       <div class="iconpick" id="meicons" hidden></div>
     </div>
   </div>
   <div id="radiobox" hidden>
     <div id="radiocardbox">
-      <div class="cardbig">Set up this radio</div>
       <div class="small" id="radiowhy"></div>
       <div class="stitle2">Where are you riding?</div>
       <div id="regionpick"></div>
@@ -1226,7 +1227,7 @@ details.fold[open] { padding-bottom: 14px; }
       <div class="stitle2">Group name and number (optional)</div>
       <div class="row groupin"><input class="ridein" id="radiogroup" type="text" maxlength="16" placeholder="Group name (empty keeps the radio's channel)" autocomplete="off" autocapitalize="characters" aria-label="Group name"><input class="ridein gnum" id="radiogroupnum" type="text" inputmode="numeric" maxlength="5" placeholder="Number" autocomplete="off" aria-label="Group number, 5 digits"><button id="radiogroupnew" class="btn">New number</button></div>
       <div class="small">Starting a group: type a name and tap New number. Joining one: type its name and its 5-digit number. Every rider enters the same name and number in their own radio's setup. It replaces the radio's main channel, so only radios with both see each other.</div>
-      <div class="row"><button id="radiosave" class="btn go">Save to radio</button><button id="radiocancel" class="btn">Cancel</button></div>
+      <div class="row"><button id="radiosave" class="btn go">Save to radio</button></div>
     </div>
   </div>
   <div id="sleepcard" hidden role="alertdialog" aria-live="assertive">
@@ -1250,7 +1251,6 @@ details.fold[open] { padding-bottom: 14px; }
   <div id="msgbanner" hidden><b id="msgbfrom"></b><span id="msgbtext"></span></div>
   <div id="msgbox" hidden>
     <div id="msgcard">
-      <div class="msghead"><div class="cardbig">Message the group</div><button id="msgclose" class="btn">Close</button></div>
       <div id="msgmain">
         <div id="msgquick"></div>
         <div id="msgtyperow"><input id="msgtext" type="text" maxlength="180" placeholder="Or type a message" autocomplete="off" aria-label="Message"><button id="msgsend" class="btn go">Send</button></div>
@@ -1266,20 +1266,8 @@ details.fold[open] { padding-bottom: 14px; }
   </div>
   <div id="setup" hidden>
     <div id="setupbox">
-      <div id="tabs">
-        <div class="stitle">Setup</div>
-        <button class="tab" data-tab="home">Home screen</button>
-        <button class="tab" data-tab="look">Look and feel</button>
-        <button class="tab on" data-tab="map">Map</button>
-        <button class="tab" data-tab="dash">Dash</button>
-        <button class="tab" data-tab="riders">Riders</button>
-        <button class="tab" data-tab="msgs">Messages</button>
-        <button class="tab" data-tab="marks">Pins + tracks</button>
-        <button class="tab" data-tab="app">App</button>
-        <button id="closeSetup">Done</button>
-      </div>
-      <div id="panes">
-        <div id="jump"></div>
+      <div id="setlist"></div>
+      <div id="panes" hidden>
         <section class="pane" data-pane="radio">
           <h2>Mesh radio</h2>
           <div class="card"><div class="cardbig" id="linkbig">No radio connected</div><div class="small" id="linksub">Connect the mesh radio that rides with this screen.</div></div>
@@ -1426,7 +1414,7 @@ details.fold[open] { padding-bottom: 14px; }
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '14.6';          // shown in Setup > App; goes up with every update
+const APP_VERSION = '15.0';          // shown in Setup > App; goes up with every update
 const APP_DATE = 'Nov 28, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
@@ -2967,13 +2955,37 @@ document.getElementById('fit').addEventListener('click', () => {
 });
 // ---------- Setup menu ----------
 const setupEl = document.getElementById('setup');
-let currentTab = 'radio';
-// One tab per window (Home screen, Map, Dash, Riders, Messages, Pins + tracks, App). Everything under a tab is open and visible:
-// nothing is rolled up. The row of buttons at the top of a tab jumps to each heading in it.
-const TAB_OF = { homeset: 'home', look: 'look', maps: 'map', rail: 'map', mapset: 'map', trails: 'map', places: 'map', dashset: 'dash', radio: 'riders', group: 'riders', riderset: 'riders', msgset: 'msgs', marks: 'marks', app: 'app' };
-const PANE_ALIAS = { defaults: 'homeset', phone: 'radio', tracks: 'marks' };
-function tabShows(name) { return !setupEl.hidden && TAB_OF[currentTab] === TAB_OF[name]; }
-(function buildSections() {
+// ---------- Setup: one list of every settings page, in groups. Tap a page to open it; Back returns to the list ----------
+const SET_PAGES = [
+  ['Riders and radio', [
+    ['radio',    'Radio and phone group', 'Connect the mesh radio, or start or join a phone group'],
+    ['group',    'Riders',                'Names and colors, and which riders show'],
+    ['riderset', 'Rider warnings',        'When a rider drops off or is far away'],
+  ]],
+  ['Map', [
+    ['maps',     'Maps for no signal',    'Save your riding area to use with no cell signal'],
+    ['trails',   'Trails',                'Load trails for your area or from a file'],
+    ['places',   'Places',                'Gas, food, lodging and more'],
+    ['mapset',   'How the map behaves',   'Start-up map, turning, following and 3D'],
+    ['rail',     'Tools bar',             'Which buttons are on the map, and where'],
+  ]],
+  ['On the ride', [
+    ['dashset',  'Dash',                  'Speed dial and ride numbers'],
+    ['msgset',   'Messages',              'Quick messages and reading out loud'],
+    ['marks',    'Pins and tracks',       'Your pins, quick pins and breadcrumbs'],
+  ]],
+  ['This screen', [
+    ['homeset',  'Start-up and power',    'What opens first, music, staying awake and sleeping'],
+    ['look',     'Look and feel',         'Colors, lettering and button shapes'],
+    ['app',      'Updates and help',      'Version, tours, Sled Helper and support'],
+  ]],
+];
+const PAGE_NAME = {}; SET_PAGES.forEach(([, rows]) => rows.forEach(([id, name]) => { PAGE_NAME[id] = name; }));
+// older names for pages, still used by links from the home screen and by other parts of the app
+const PANE_ALIAS = { defaults: 'homeset', phone: 'radio', tracks: 'marks', home: 'homeset', map: 'maps', dash: 'dashset', riders: 'radio', msgs: 'msgset' };
+let setPage = null;                      // the open page, or null for the list
+function tabShows(name) { return !setupEl.hidden && setPage === name; }
+(function buildSections() {                // each <h2> in a page becomes a heading over its part of the page
   document.querySelectorAll('.pane').forEach((pane) => {
     const kids = [...pane.children]; let body = null;
     kids.forEach((el) => {
@@ -2985,7 +2997,18 @@ function tabShows(name) { return !setupEl.hidden && TAB_OF[currentTab] === TAB_O
     });
   });
 })();
-function jumpTo(head) { const box = document.getElementById('panes'); box.scrollTop = Math.max(0, head.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop - 6); }
+(function buildSetList() {
+  const list = document.getElementById('setlist');
+  for (const [group, rows] of SET_PAGES) {
+    const h = document.createElement('div'); h.className = 'setgroup'; h.textContent = group; list.appendChild(h);
+    const grid = document.createElement('div'); grid.className = 'setgrid2'; list.appendChild(grid);
+    for (const [id, name, what] of rows) {
+      const b = document.createElement('button'); b.className = 'setpage'; b.dataset.page = id;
+      const t = document.createElement('b'); t.textContent = name; const u = document.createElement('span'); u.textContent = what;
+      b.append(t, u); b.addEventListener('click', () => showPage(id)); grid.appendChild(b);
+    }
+  }
+})();
 function paintPane(name) {
   setTimeout(paintSwitches, 0);
   if (name === 'group') renderGroup(true);
@@ -2997,28 +3020,25 @@ function paintPane(name) {
   if (name === 'marks') renderMarks();
   if (name === 'app') helperInfo();
 }
-function showTab(name) {
-  const second = name === 'phone' || name === 'tracks';      // these sit second under their heading group
-  name = PANE_ALIAS[name] || name;
-  let tab = TAB_OF[name]; if (!tab) { tab = ['home', 'look', 'map', 'dash', 'riders', 'msgs', 'marks', 'app'].indexOf(name) >= 0 ? name : 'map'; name = Object.keys(TAB_OF).find((k) => TAB_OF[k] === tab); }
-  currentTab = name;
-  document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('on', t.dataset.tab === tab));
-  document.querySelectorAll('.pane').forEach((p) => { p.hidden = TAB_OF[p.dataset.pane] !== tab; if (!p.hidden) paintPane(p.dataset.pane); });
-  const heads = [...document.querySelectorAll('.pane:not([hidden]) .sechead')].filter((h) => getComputedStyle(h).display !== 'none'), jump = document.getElementById('jump'); jump.textContent = ''; jump.hidden = heads.length < 3;      // only worth it on the long tabs
-  if (heads.length >= 3) { const lab = document.createElement('span'); lab.className = 'jumplab'; lab.textContent = 'Jump to'; jump.appendChild(lab); }
-  heads.forEach((h) => { const b = document.createElement('button'); b.className = 'jumpbtn'; b.textContent = h.textContent; b.addEventListener('click', () => jumpTo(h)); jump.appendChild(b); });
-  const mine = [...document.querySelectorAll('.pane[data-pane="' + name + '"] .sechead')], target = mine[second ? 1 : 0];
-  document.getElementById('panes').scrollTop = 0;
-  if (target && target !== heads[0]) jumpTo(target);
-  refreshChrome();
+function showPage(name) {                // a settings page by name, or the list when name is empty or unknown
+  const second = name === 'phone' || name === 'tracks';      // these are the second part of their page
+  name = PANE_ALIAS[name] || name; if (!PAGE_NAME[name]) name = null;
+  setPage = name;
+  document.getElementById('setlist').hidden = !!name; document.getElementById('panes').hidden = !name;
+  document.querySelectorAll('.pane').forEach((p) => { p.hidden = p.dataset.pane !== name; if (!p.hidden) paintPane(name); });
+  document.querySelector('#setupbox .navtitle').textContent = name ? PAGE_NAME[name] : 'Setup';
+  if (name) { const heads = [...document.querySelectorAll('.pane[data-pane="' + name + '"] .sechead')].filter((h) => getComputedStyle(h).display !== 'none'); heads.forEach((h, k) => h.classList.toggle('sameasname', k === 0 && heads.length === 1)); }
+  const box = document.getElementById('panes'); box.scrollTop = 0; document.getElementById('setlist').scrollTop = 0;
+  const head = second && document.querySelectorAll('.pane[data-pane="' + name + '"] .sechead')[1];
+  if (head) box.scrollTop = Math.max(0, head.getBoundingClientRect().top - box.getBoundingClientRect().top - 6);
+  paintNav(); refreshChrome();
 }
-function openSetup(tab) { setupEl.hidden = false; showTab(tab || currentTab); try { areaAgainPaint(); statePaint(); paintMyPins(); } catch (e) {} }
-function closeSetup() { if (fromHome()) { setupFromHome = false; location.href = '../index.html'; return; }      // opened from the home screen's Settings: go back there
-  setupEl.hidden = true; statusEl.classList.remove('low'); renderList(); schedule(); }
-document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => showTab(t.dataset.tab)));
+function setupBackTo() { return setPage ? 'Setup' : (fromHome() ? null : backPlace()); }      // opened from the home screen: Home already goes back there
+function setupBack() { if (setPage) showPage(null); else closeSetup(); }
+function openSetup(page) { setupEl.hidden = false; showPage(page); try { areaAgainPaint(); statePaint(); paintMyPins(); } catch (e) {} }
+function closeSetup() { setupEl.hidden = true; statusEl.classList.remove('low'); renderList(); schedule(); }
 document.getElementById('menu').addEventListener('click', () => openSetup());
 document.getElementById('pill').addEventListener('click', () => openSetup('radio'));
-document.getElementById('closeSetup').addEventListener('click', closeSetup);
 setupEl.addEventListener('click', (e) => { if (e.target === setupEl) closeSetup(); });
 document.getElementById('usegps').addEventListener('click', () => {
   helperGpsNext = 0; helperGps(); startGps(true);
@@ -3139,7 +3159,7 @@ const newLayout = () => document.documentElement.hasAttribute('data-skin');
 function bottomH() { return !newLayout() ? listEl.offsetHeight : (document.documentElement.hasAttribute('data-botrow') ? 74 : 6); }      // room taken at the bottom of the map
 let menuTimer = 0;
 function closeMenu() { const box = document.getElementById('menubox'); if (box.hidden) return; box.classList.remove('open'); clearTimeout(menuTimer); menuTimer = setTimeout(() => { box.hidden = true; }, 220); }
-function openMenu() { document.getElementById('mnhome').hidden = document.getElementById('home').hidden; ['mnsetup', 'mnmap'].forEach((id) => { document.getElementById(id).hidden = guest; }); ['mnfull', 'mnleave'].forEach((id) => { document.getElementById(id).hidden = !guest; }); document.getElementById('mninvite').hidden = !rideOn() || watchOnly; document.getElementById('mnroute').hidden = watchOnly; document.getElementById('mnleave').textContent = watchOnly ? 'Stop watching' : 'Leave the ride'; document.getElementById('mnstop').hidden = !guide; document.getElementById('mngohome').hidden = !DEF.home || watchOnly; document.getElementById('mnback').hidden = watchOnly || ridePoints().length < 3; ['mnnav', 'mnpin', 'mnarea', 'mnmsg'].forEach((id) => { document.getElementById(id).hidden = watchOnly || (guest && id === 'mnarea'); });
+function openMenu() { ['mnsetup', 'mnmap'].forEach((id) => { document.getElementById(id).hidden = guest; }); ['mnfull', 'mnleave'].forEach((id) => { document.getElementById(id).hidden = !guest; }); document.getElementById('mninvite').hidden = !rideOn() || watchOnly; document.getElementById('mnroute').hidden = watchOnly; document.getElementById('mnleave').textContent = watchOnly ? 'Stop watching' : 'Leave the ride'; document.getElementById('mnstop').hidden = !guide; document.getElementById('mngohome').hidden = !DEF.home || watchOnly; document.getElementById('mnback').hidden = watchOnly || ridePoints().length < 3; ['mnnav', 'mnpin', 'mnarea', 'mnmsg'].forEach((id) => { document.getElementById(id).hidden = watchOnly || (guest && id === 'mnarea'); });
   menuTidy(); const box = document.getElementById('menubox'); clearTimeout(menuTimer); box.hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => box.classList.add('open'))); }
 document.getElementById('mnnav').addEventListener('click', () => openSearch());
 document.getElementById('mngohome').addEventListener('click', () => { closeMenu(); startGuide({ kind: 'home' }); });
@@ -3150,11 +3170,9 @@ document.getElementById('mnmsg').addEventListener('click', () => { closeMenu(); 
 document.getElementById('mnarea').addEventListener('click', () => { closeMenu(); pickArea('maps'); });
 document.getElementById('menu').addEventListener('click', (e) => { if (!newLayout()) return; e.stopImmediatePropagation(); openMenu(); }, true);
 document.getElementById('menubox').addEventListener('click', (e) => { if (e.target.id === 'menubox') closeMenu(); });
-document.getElementById('mnclose').addEventListener('click', closeMenu);
 document.getElementById('mnsetup').addEventListener('click', () => { closeMenu(); openSetup(); });
 document.getElementById('mnmap').addEventListener('click', () => { closeMenu(); openGlass(); });
 document.getElementById('mnfit').addEventListener('click', () => { closeMenu(); document.getElementById('fit').click(); });
-document.getElementById('mnhome').addEventListener('click', () => { location.href = document.getElementById('home').href; });
 function menuLabel() { document.getElementById('menu').setAttribute('aria-label', newLayout() ? 'Menu' : 'Setup'); }
 menuLabel();
 // ---------- Side buttons on the map: you choose which ones show, and on which side ----------
@@ -3327,19 +3345,69 @@ function okFlash(words) {               // a clear "done" over the map after som
   const el = document.getElementById('okflash'); el.querySelector('span').textContent = words; el.hidden = false; el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
   clearTimeout(okTimer); okTimer = setTimeout(() => { el.hidden = true; el.classList.remove('go'); }, 1900);
 }
-// ---------- "Return to ..." instead of "Close": every window says where it takes you back to ----------
+// ---------- One bar on top of every window: Home, then Back, then the window's name ----------
+// Home is always in the top left corner and always goes to the start screen: the sled home screen on a screen that uses one,
+// otherwise the map with every window closed. Back goes one step back and says where to; it is left off when it would go where Home goes.
 let setupFromHome = null;                // opened from the home screen's Settings button? Worked out the first time it is needed, once the page has read its address
 function fromHome() { if (setupFromHome === null) { try { const q = new URLSearchParams(location.search); setupFromHome = !!(q.get('setup') && q.get('home')); } catch (e) { setupFromHome = false; } } return setupFromHome; }
-function backPlace() { return !document.getElementById('dash').hidden ? 'Dash' : 'map'; }
-const BACK_IDS = ['wpclose', 'rclose', 'invclose', 'tclose', 'wxclose', 'searchclose', 'pclose', 'meclose', 'msgclose'];
-let backQueued = false;
-function paintBack() {
-  backQueued = false; const where = 'Return to ' + backPlace();
-  for (const id of BACK_IDS) { const b = document.getElementById(id); if (b && b.textContent !== where) b.textContent = where; }
-  const done = document.getElementById('closeSetup'), sw = fromHome() ? 'Return to home screen' : where; if (done.textContent !== sw) done.textContent = sw;
-  for (const id of ['glassx', 'mnclose']) { const b = document.getElementById(id); const t = b && b.querySelector('.backword'); if (t && t.textContent !== where) { t.textContent = where; b.setAttribute('aria-label', where); } }
+let homeScreen = null;                   // does this screen use the sled home screen? Remembered once it has been opened from there
+function hasHomeScreen() {
+  if (homeScreen === null) { try { if (new URLSearchParams(location.search).get('home')) localStorage.setItem('buddy-has-home', '1'); homeScreen = localStorage.getItem('buddy-has-home') === '1'; } catch (e) { homeScreen = false; } }
+  return homeScreen;
 }
-new MutationObserver(() => { if (!backQueued) { backQueued = true; requestAnimationFrame(paintBack); } }).observe(document.getElementById('app'), { attributes: true, attributeFilter: ['hidden'], subtree: true });
+function backPlace() { return !document.getElementById('dash').hidden ? 'Dash' : 'Map'; }
+const HOME_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 12h3v8h5v-6h4v6h5v-8h3z"/></svg><span>Home</span>';
+const BACK_ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.4 5 8.4 12l7 7 1.4-1.4-5.6-5.6 5.6-5.6z"/></svg><span></span>';
+// Every window: where its bar goes, how Back closes it, its name (an element already in the card, or words), and where Back leads.
+const WINDOWS = [
+  { box: 'setup',     card: 'setupbox',     name: 'Setup',     close: () => setupBack(), to: () => setupBackTo() },
+  { box: 'dash',      card: 'dash',         name: 'Dash',      close: () => closeDash(), to: () => 'Map' },
+  { box: 'msgbox',    card: 'msgcard',      name: 'Messages',  close: () => closeMessages() },
+  { box: 'menubox',   card: 'menucard',     name: 'Menu',      close: () => closeMenu() },
+  { box: 'glass',     card: 'glass',        title: 'glasstitle', close: () => glassBack(), to: () => (/^buddy:/.test(glassMode) ? 'Buddies' : backPlace()) },
+  { box: 'wpbox',     card: 'wpcard',       title: 'wptitle',  close: () => closeWaypointBox() },
+  { box: 'rbox',      card: 'rcard',        title: 'rtitle',   close: () => closeRider() },
+  { box: 'tbox',      card: 'tbox',         title: 'ttitle',   close: () => closeTrail() },
+  { box: 'pbox',      card: 'pcard',        title: 'ptitle',   close: () => closePlace() },
+  { box: 'mebox',     card: 'mecard',       title: 'metitle',  close: () => closeMe() },
+  { box: 'invbox',    card: 'invcard',      name: 'Invite a rider', close: () => closeInvite() },
+  { box: 'wxbox',     card: 'wxbox',        title: 'wxtitle',  close: () => closeWeather() },
+  { box: 'searchbox', card: 'searchbox',    name: 'Search',    close: () => closeSearch() },
+  { box: 'radiobox',  card: 'radiocardbox', name: 'Set up this radio', close: () => cancelRadioSetup(), to: () => (setupEl.hidden ? backPlace() : 'Setup') },
+];
+(function buildNavBars() {
+  for (const w of WINDOWS) {
+    let card = document.getElementById(w.card); if (card.classList.contains('sheet')) card = card.querySelector('.sheetcard');
+    const bar = document.createElement('div'); bar.className = 'navbar';
+    const home = document.createElement('button'); home.className = 'navhome'; home.innerHTML = HOME_ICON; home.setAttribute('aria-label', 'Home'); home.addEventListener('click', goHome);
+    const back = document.createElement('button'); back.className = 'navback'; back.innerHTML = BACK_ARROW; back.addEventListener('click', w.close);
+    let title = w.title && document.getElementById(w.title);
+    if (!title) { title = document.createElement('b'); title.textContent = w.name; if (w.title) title.id = w.title; }
+    title.classList.add('navtitle');
+    bar.append(home, back, title); card.prepend(bar); w.bar = bar;
+  }
+})();
+function paintNav() {                    // Back names where it leads; it hides when that is the same place Home goes
+  navQueued = false;
+  for (const w of WINDOWS) {
+    if (document.getElementById(w.box).hidden) continue;
+    const to = w.to ? w.to() : backPlace(), back = w.bar.querySelector('.navback');
+    back.hidden = !to || (to === 'Map' && !hasHomeScreen());
+    if (!back.hidden && back.lastChild.textContent !== to) { back.lastChild.textContent = to; back.setAttribute('aria-label', 'Back to ' + to); }
+  }
+  document.getElementById('home').hidden = !hasHomeScreen(); document.documentElement.toggleAttribute('data-homebtn', hasHomeScreen());
+}
+let navQueued = false;
+new MutationObserver(() => { if (!navQueued) { navQueued = true; requestAnimationFrame(paintNav); } }).observe(document.getElementById('app'), { attributes: true, attributeFilter: ['hidden'], subtree: true });
+function goHome() {
+  if (hasHomeScreen()) { location.href = '../index.html'; return; }
+  for (const w of WINDOWS) if (!document.getElementById(w.box).hidden) { if (w.box === 'setup') closeSetup(); else w.close(); }
+  if (!document.getElementById('dash').hidden) closeDash();
+}
+document.getElementById('home').innerHTML = HOME_ICON; document.getElementById('home').addEventListener('click', goHome);
+function closeWeather() { document.getElementById('wxbox').hidden = true; }
+function closeSearch() { document.getElementById('searchbox').hidden = true; }
+function glassBack() { if (/^buddy:/.test(glassMode)) { glassMode = 'buddies'; paintGlass(); } else closeGlass(); }
 function closeGlass() { if (glassMode === 'routes' && routePick) { routePick = null; armRecenter(); schedule(); } if (glassEl.hidden) return; glassEl.classList.remove('open'); document.getElementById('glasscatch').hidden = true; setTimeout(() => { if (!glassEl.classList.contains('open')) glassEl.hidden = true; }, 180); }      // unless another sheet opened meanwhile (Navigate to them: buddy sheet closes, route choices open)
 let glassMode = 'map';
 function openGlass(mode) { if (glassMode === 'routes' && mode !== 'routes' && routePick) routePick = null; glassMode = mode || 'map'; glassEl.dataset.mode = glassMode; closeMenu(); paintGlass(); glassEl.hidden = false; document.getElementById('glasscatch').hidden = glassMode === 'routes'; requestAnimationFrame(() => requestAnimationFrame(() => glassEl.classList.add('open'))); }
@@ -3393,7 +3461,6 @@ function paintRoutes(body) {          // the ways to get there, side by side, wi
 var glassMore = false;                  // the Maps sheet's "More options" is open
 function paintGlass() {
   const body = document.getElementById('glassbody'), top = body.scrollTop; body.textContent = '';
-  document.getElementById('glassback').hidden = !/^buddy:/.test(glassMode);
   if (glassMode === 'routes') { paintRoutes(body); return; }
   document.getElementById('glasstitle').textContent = glassMode === 'map' ? 'Map options' : (glassMode === 'buddies' ? 'Buddies' : (riders.get(+glassMode.slice(6)) ? nameOf(riders.get(+glassMode.slice(6))) : 'Buddy'));
   if (glassMode !== 'map') { paintBuddies(body); body.scrollTop = top; return; }
@@ -3443,7 +3510,6 @@ function paintGlass() {
   const more = document.createElement('button'); more.className = 'gmore'; more.textContent = 'Map settings in Setup'; more.addEventListener('click', () => { closeGlass(); openSetup('mapset'); }); body.appendChild(more);
   body.scrollTop = top;
 }
-document.getElementById('glassx').addEventListener('click', closeGlass);
 // The menu handle on the left edge: tap it, or pull it to the right, and the drawer slides out
 (() => {
   const tab = document.getElementById('menutab'); let start = null;
@@ -3453,7 +3519,6 @@ document.getElementById('glassx').addEventListener('click', closeGlass);
   tab.addEventListener('pointercancel', () => { start = null; });
   tab.addEventListener('click', () => { closeGlass(); openMenu(); });      // a tap, a mouse click, Enter on a keyboard, or a screen reader all arrive here
 })();
-document.getElementById('glassback').addEventListener('click', () => { glassMode = 'buddies'; paintGlass(); });
 // ---------- Buddies: who is out there, how far, which way, and what you can do about each one ----------
 let seeking = null;                     // the rider you are looking for ("find my buddy"): a line to them on the map and a live distance and arrow at the top
 try { const f = +sessionStorage.getItem('buddy-finding'); if (f) seeking = f; } catch (e) {}
@@ -4307,7 +4372,6 @@ function openPlace(o) {
   document.getElementById('pbox').hidden = false;
 }
 function closePlace() { document.getElementById('pbox').hidden = true; placeShown = null; }
-document.getElementById('pclose').addEventListener('click', closePlace);
 document.getElementById('pbox').addEventListener('click', (e) => { if (e.target.id === 'pbox') closePlace(); });
 document.getElementById('pguide').addEventListener('click', () => { const o = placeShown; closePlace(); if (o) startGuide({ kind: 'spot', lat: o.lat, lon: o.lon, name: o.n || KIND_BY[o.k].name }); });
 document.getElementById('ppin').addEventListener('click', () => { const o = placeShown; closePlace(); if (o) { openNewWaypoint(o.lat, o.lon); const inp = document.getElementById('wpname'); if (inp && o.n) inp.value = o.n.slice(0, 28); } });
@@ -4449,8 +4513,6 @@ async function saveDraft(send) {
 }
 document.getElementById('wpsend').addEventListener('click', () => saveDraft(true));
 document.getElementById('wpsave').addEventListener('click', () => saveDraft(false));
-document.getElementById('wpcancel').addEventListener('click', closeWaypointBox);
-document.getElementById('wpclose').addEventListener('click', closeWaypointBox);
 wpBox.addEventListener('click', (e) => { if (e.target === wpBox) closeWaypointBox(); });
 document.getElementById('wpresend').addEventListener('click', async () => { const wp = wpShown; closeWaypointBox(); if (wp && await sendWaypoint(wp)) okFlash('Pin sent to the group: ' + wp.name); });
 document.getElementById('wpgo').addEventListener('click', () => { const wp = wpShown; closeWaypointBox(); if (wp) goToWaypoint(wp); });
@@ -4829,7 +4891,7 @@ document.getElementById('demo').addEventListener('click', () => {
 
 // ---------- Opened from the Sled Home screen ----------
 const params = new URLSearchParams(location.search);
-if (params.get('home')) document.getElementById('home').hidden = false;
+paintNav();
 let wantGroup = params.get('show') === 'group' && DEF.buddiesFit === true;      // the Buddies button: show the whole group as soon as riders appear
 if (params.get('setup')) openSetup(params.get('setup'));      // the home screen's Settings button lands here
 
@@ -4978,7 +5040,6 @@ function openMessages() {
 function closeMessages() { msgEl('msgbox').hidden = true; msgEl('msgtext').blur(); }
 msgEl('msg').addEventListener('click', openMessages);
 msgEl('msgbanner').addEventListener('click', openMessages);
-msgEl('msgclose').addEventListener('click', closeMessages);
 msgEl('msgsend').addEventListener('click', async () => { if (await sendMessage(msgEl('msgtext').value)) msgEl('msgtext').value = ''; });
 msgEl('msgtext').addEventListener('keydown', (e) => { if (e.key === 'Enter') msgEl('msgsend').click(); });
 msgEl('msgclear').addEventListener('click', () => { msgLog = []; msgKeep(); msgPaintLog(); });
@@ -5225,7 +5286,6 @@ function openInvite() {
   try { keepAwake(); } catch (e) {}
 }
 function closeInvite() { document.getElementById('invbox').hidden = true; }
-document.getElementById('invclose').addEventListener('click', closeInvite);
 document.getElementById('invwatch').addEventListener('click', async () => {
   const link = watchLink();
   try { if (navigator.share) { await navigator.share({ title: 'Watch our ride', text: 'Watch where we are on the map. You will not be shown on it.', url: link }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
@@ -5404,7 +5464,6 @@ function openRider(r) {
   el('rbox').hidden = false;
 }
 function closeRider() { document.getElementById('rbox').hidden = true; riderShown = null; }
-document.getElementById('rclose').addEventListener('click', closeRider);
 document.getElementById('rlead').addEventListener('click', () => { const r = riderShown; closeRider(); setLeader(r); });
 document.getElementById('rbox').addEventListener('click', (e) => { if (e.target.id === 'rbox') closeRider(); });
 document.getElementById('rgo').addEventListener('click', () => { const r = riderShown; closeRider(); if (!r || r.lat === null) return; setFollow(false); view.lat = r.lat; view.lon = r.lon; if (view.z < 13) view.z = 14; moved(); schedule(); });
@@ -5491,7 +5550,7 @@ async function saveRadioSetup() {
   okFlash('Saved to the radio. It restarts and reconnects by itself.');
 }
 document.getElementById('radioset').addEventListener('click', () => openRadioSetup(false));
-document.getElementById('radiocancel').addEventListener('click', () => { document.getElementById('radiobox').hidden = true; if (radioCfg.region === 0) setStatus('This radio still cannot transmit. Set it up from Setup, Group, Mesh radio.', 'bad'); });
+function cancelRadioSetup() { document.getElementById('radiobox').hidden = true; if (radioCfg.region === 0) setStatus('This radio still cannot transmit. Set it up from Setup, Group, Mesh radio.', 'bad'); }
 document.getElementById('radiosave').addEventListener('click', saveRadioSetup);
 
 // ---------- Speaking and warnings (heard through whatever this screen plays music through: the helmet headset) ----------
@@ -5574,7 +5633,6 @@ function openMe() {
   document.getElementById('mebox').hidden = false;
 }
 function closeMe() { document.getElementById('mebox').hidden = true; }
-document.getElementById('meclose').addEventListener('click', closeMe);
 document.getElementById('mebox').addEventListener('click', (e) => { if (e.target.id === 'mebox') closeMe(); });
 document.getElementById('meend').addEventListener('click', () => {
   if (!ride) return;
@@ -6171,7 +6229,6 @@ function openTrail(hit) {
   document.getElementById('tbox').hidden = false;
 }
 function closeTrail() { document.getElementById('tbox').hidden = true; trailShown = null; }
-document.getElementById('tclose').addEventListener('click', closeTrail);
 document.getElementById('tbox').addEventListener('click', (e) => { if (e.target.id === 'tbox') closeTrail(); });
 document.getElementById('tguide').addEventListener('click', () => { const h = trailShown; closeTrail(); if (h) startGuide({ kind: 'spot', lat: h.lat, lon: h.lon, name: h.t.nm || 'that spot on the trail' }); });
 document.getElementById('tpin').addEventListener('click', () => { const h = trailShown; closeTrail(); if (h) openNewWaypoint(h.lat, h.lon); });
@@ -6273,8 +6330,7 @@ async function openWeather() {
   }
   wxBusy = false;
 }
-document.getElementById('wxclose').addEventListener('click', () => { document.getElementById('wxbox').hidden = true; });
-document.getElementById('wxbox').addEventListener('click', (e) => { if (e.target.id === 'wxbox') document.getElementById('wxbox').hidden = true; });
+document.getElementById('wxbox').addEventListener('click', (e) => { if (e.target.id === 'wxbox') closeWeather(); });
 
 // ---------- Search: riders, pins, saved places, town and lake names, and named trails. Works with no signal. ----------
 function searchRun(q, kind) {
@@ -6308,8 +6364,7 @@ function openSearch() {
   document.getElementById('searchtext').value = ''; searchPaint(''); document.getElementById('searchbox').hidden = false;
 }
 document.getElementById('searchtext').addEventListener('input', () => searchPaint(''));
-document.getElementById('searchclose').addEventListener('click', () => { document.getElementById('searchbox').hidden = true; });
-document.getElementById('searchbox').addEventListener('click', (e) => { if (e.target.id === 'searchbox') document.getElementById('searchbox').hidden = true; });
+document.getElementById('searchbox').addEventListener('click', (e) => { if (e.target.id === 'searchbox') closeSearch(); });
 document.getElementById('mnsearch').addEventListener('click', openSearch);
 document.getElementById('mnweather').addEventListener('click', openWeather);
 document.getElementById('mnroute').addEventListener('click', startRouting);
@@ -6391,7 +6446,6 @@ function dialPaint(mph) {
 function openDash() { document.getElementById('dash').hidden = false; if (window.sledPart) { window.sledPart('dash'); readAccent(); } setTimeout(msgSurface, 0); closeSetup(); startGps(false); dashPaint(); clearInterval(dashTimer); dashTimer = setInterval(dashPaint, 700); try { keepAwake(); } catch (e) {} try { localStorage.setItem('buddy-dash', '1'); } catch (e) {} }
 function closeDash() { document.getElementById('dash').hidden = true; if (window.sledPart) { window.sledPart('map'); readAccent(); } clearInterval(dashTimer); try { localStorage.removeItem('buddy-dash'); } catch (e) {} msgSurface(); schedule(); }
 document.getElementById('dashbtn').addEventListener('click', openDash);
-document.getElementById('dmap').addEventListener('click', closeDash);
 document.getElementById('dmsg').addEventListener('click', openMessages);
 document.getElementById('dpin').addEventListener('click', () => { const here = me(); if (!here) { setStatus('Waiting for your position.', ''); return; } openNewWaypoint(here.lat, here.lon); });
 document.getElementById('dme').addEventListener('click', openMe);
@@ -6524,9 +6578,6 @@ document.getElementById('meicon').addEventListener('click', () => {
   buildIconPick(box, myIcon, (cp) => { myIcon = cp; try { localStorage.setItem('buddy-myicon', '' + cp); } catch (e) {} box.hidden = true; closeMe(); schedule(); shareMyIcon(true); if (rideOn()) setTimeout(rideTick, 200); okFlash('Your icon is set. Your group sees it too.'); });
   box.hidden = false; box.scrollIntoView({ block: 'nearest' });
 });
-
-
-
 // ---------- Sleep when parked, wake when moving ----------
 // Parked = going under 3 mph, no touch, no new message, for the time picked in Setup. Then a 15 second countdown you can cancel,
 // then the screen is let go: Sled Helper switches it off and watches the tablet's motion sensor (it costs almost nothing) and the
@@ -6671,7 +6722,7 @@ async function tourOn(screen) {          // make sure the right screen is showin
   else if (screen === 'chat') openMessages();
   else if (screen === 'pin') openNewWaypoint(view.lat, view.lon, 'centre');
   else if (screen === 'dash') openDash();
-  else if (screen === 'setup') { setupEl.hidden = false; showTab('map'); }
+  else if (screen === 'setup') openSetup();
 }
 function tourSampleRiders() {           // with nobody in the group yet, two pretend buddies so the buddy screens have something to show
   if ([...riders.values()].some((r) => r.num !== myNum && r.lat !== null) || tourSamples.length) return;
@@ -6710,14 +6761,14 @@ const TOURS = {
     { el: '#mnarea', title: 'Save my riding area for no signal', text: 'Do this at home on Wi-Fi. It saves the map, trails, roads and places for your area so everything works out where there is no cell signal.' },
     { el: ['#mnweather', '#mnmsg'], title: 'Weather and messages', text: 'The forecast for where you are, and every message from your group.' },
     { el: '#mninvite', title: 'Invite a rider', text: 'Shows a square code a buddy scans with their phone to join your group. There is also a watch-only link for someone at home.' },
-    { el: ['#mntour', '#mnsetup', '#mnhome'], title: 'Tours, Setup and the home screen', text: '<b>Show me around</b> brings back these tours. <b>Setup</b> holds every setting. <b>Home screen</b> goes back to the sled home screen.' },
+    { el: ['#mntour', '#mnsetup'], title: 'Tours and Setup', text: '<b>Show me around</b> brings back these tours. <b>Setup</b> holds every setting.' },
   ]) },
   mapopts: { name: 'Maps and layers', mins: 1, steps: () => at('mapopts', [
     { el: gsec('Map'), title: 'Pick the map', text: 'Trail map for riding, satellite photos, topo for terrain and more. The one with a tick is showing.' },
     { el: gsec('Show on the map'), title: 'What shows on it', text: 'Turn trails, places, breadcrumbs and other layers on and off. Breadcrumbs are the trails you and your buddies leave behind.' },
     { el: gsec('View'), title: 'How it looks', text: 'The 3D map engine, the lean while guiding, road names, dimming at night and brighter photos.' },
     { el: gsec('Smoothness'), title: 'Smoothness', text: '<b>Automatic</b> picks the best setting for this screen. Choose <b>Smoothest</b> if the map ever feels choppy, or <b>Sharpest</b> on a new phone or tablet.' },
-    { el: '#glassx', title: 'Back to the map', text: 'Close this sheet, or tap the map beside it.' },
+    { el: '#glass .navback', title: 'Back to the map', text: 'Every window has the same bar on top: <b>Home</b> in the corner, then <b>Back</b>, which says where it goes. You can also tap the map beside this sheet.' },
   ]) },
   buddies: { name: 'Buddies', mins: 1, steps: () => [
     ...at('buddies', [
@@ -6742,11 +6793,12 @@ const TOURS = {
     { el: '#dspeed', title: 'Speed', text: 'Your speed from GPS.' },
     { el: '#dstats', title: 'Your ride', text: 'Trip distance, moving time, top and average speed, altitude, the time, and whether the radio is connected.' },
     { el: '#driders', title: 'Your group', text: 'The nearest buddies and any messages, in one line.' },
-    { el: '#dbtns', title: 'Big buttons', text: '<b>Map</b> goes back to the map. <b>Message</b> sends a quick message. <b>Drop a pin</b> marks where you are. <b>My ride</b> shows and saves today’s ride.' },
+    { el: '#dbtns', title: 'Big buttons', text: '<b>Message</b> sends a quick message. <b>Drop a pin</b> marks where you are. <b>My ride</b> shows and saves today’s ride.' },
   ]) },
   setup: { name: 'Setup', mins: 1, steps: () => at('setup', [
-    { el: '#tabs', title: 'Setup', text: 'Every setting, sorted by screen: <b>Map</b>, <b>Dash</b>, <b>Riders</b> (radio and phone group), <b>Messages</b>, <b>Pins + tracks</b>, <b>Look and feel</b>, and <b>App</b> for updates and help.' },
-    { el: '#closeSetup', title: 'Back', text: 'Returns you to where you were.' },
+    { el: '#setlist', title: 'Setup', text: 'Every setting, in groups: <b>Riders and radio</b>, <b>Map</b>, <b>On the ride</b> and <b>This screen</b>. Tap one to open its page.' },
+    { el: '#setupbox .navhome', title: 'Home', text: 'The same button sits in the top left corner of every window. It always takes you to the start screen.' },
+    { el: '#setupbox .navback', title: 'Back', text: 'One step back. It says where it goes: from a settings page back to this list, from here back to the map.' },
   ]) },
 };
 const TOUR_ORDER = ['map', 'menu', 'mapopts', 'buddies', 'chat', 'pin', 'dash', 'setup'];

@@ -50,7 +50,7 @@
     } catch (e) {}
   });
   // pressed feedback: mark the button the moment it is touched, and keep the mark a beat after the finger lifts
-  var PRESS = 'button, a.tile, .tile, .barbtn, .btn, .rb, #pill, .rider, .drider, .tab, .tog, .pick, .lookcard, [role="button"]', held = null, off = 0;
+  var PRESS = 'button, a.tile, .tile, .barbtn, .btn, .rb, .navhome, .navback, .setpage, #pill, .rider, .drider, .tog, .pick, .lookcard, [role="button"]', held = null, off = 0;
   function lift() { var h = held; held = null; if (h) off = setTimeout(function () { h.classList.remove('pr'); }, 170); }
   document.addEventListener('pointerdown', function (e) {
     var t = e.target && e.target.closest ? e.target.closest(PRESS) : null; if (!t || t.disabled) return;
@@ -228,14 +228,18 @@
   html .tile.pr, html .lookcard.pr, html .rider.pr, html .drider.pr, html .pick.pr, html .tog.pr, html .grow.pr { background: var(--raised) !important; color: var(--snow) !important; box-shadow: inset 0 0 0 4px var(--blaze) !important; transform: scale(0.98); filter: brightness(1.2); }
   html .tile.pr *, html .lookcard.pr *, html .rider.pr *, html .drider.pr *, html .pick.pr *, html .tog.pr * { color: unset !important; }
   html .tile.main.pr { background-color: #08090A !important; filter: brightness(1.5); }
-  html .btn.go.pr, html #closeSetup.pr, html .on.pr, html .btn.warn.pr { filter: brightness(0.7); }
+  html .btn.go.pr, html .on.pr, html .btn.warn.pr { filter: brightness(0.7); }
+/* Home: the same button, in the same top left corner, as on every window of the map app */
+.navhome { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 56px; padding: 0 18px 0 14px; border-radius: min(var(--rad, 12px), 28px); background: var(--blaze, var(--accent)); color: var(--onacc, #111); font-size: 19px; font-weight: 700; text-decoration: none; clip-path: none !important; }
+.navhome svg { width: 24px; height: 24px; fill: currentColor; flex: 0 0 24px; }
+.navhome:active { transform: scale(0.96); }
   /* LOOKS-END */
 </style>
 </head>
 <body>
 <div id="app">
   <div id="top">
-    <a class="rb" href="../index.html" aria-label="Home"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11 12 4l8 7"/><path d="M6 10v9h12v-9"/></svg></a>
+    <a class="navhome" href="../index.html" aria-label="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 12h3v8h5v-6h4v6h5v-8h3z"/></svg><span>Home</span></a>
     <h1>Cardo</h1>
   </div>
   <div id="main">
