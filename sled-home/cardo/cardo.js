@@ -1,4 +1,4 @@
-// Cardo headset controls, shared by the Cardo page and the Cardo pop-out on the map.
+// Cardo headset and music controls, shared by the Cardo page, the Cardo pop-out on the map and the map's mini player.
 //
 // Everything goes through the Sled Helper app on the sled screen, which listens only on the screen itself
 // (127.0.0.1:8765). Sled Helper can see the headset connection, change the volume, and control the music.
@@ -29,8 +29,6 @@ window.SledCardo = (function () {
     let audio;
     try { audio = await ask('/audio'); } catch (e) { return { helper: false }; }
     if (!audio || !audio.ok) return { helper: false };
-    let song = null;
-    try { song = await ask('/now'); } catch (e) { }
     const pct = audio.max ? Math.round(audio.vol / audio.max * 100) : 0;
     return {
       helper: true,
@@ -38,8 +36,19 @@ window.SledCardo = (function () {
       volume: audio.muted ? 0 : pct,           // 0 to 100
       muted: !!audio.muted,
       locked: !!audio.fixed,                   // the screen maker has locked the volume
-      song: song && song.active ? { title: song.title || 'Unknown song', artist: song.artist || '', playing: !!song.playing } : null
+      song: (await nowPlaying()).song
     };
+  }
+
+  // Just the music, for the mini player on the map (lighter than status()).
+  // Gives { helper: false } without Sled Helper, otherwise { helper: true, song } where song is null when no music app is open.
+  async function nowPlaying() {
+    let s;
+    try { s = await ask('/now'); } catch (e) { return { helper: false, song: null }; }
+    if (!s || !s.ok) return { helper: false, song: null };
+    if (!s.active) return { helper: true, song: null };
+    return { helper: true, song: { title: s.title || 'Unknown song', artist: s.artist || '', app: s.app || '', playing: !!s.playing,
+      art: s.art ? HELPER + '/art?k=' + encodeURIComponent(s.art) : '' } };      // the album picture, or '' when the music app has none
   }
 
   // A problem worth showing the rider after a volume press, or '' when all went well.
@@ -92,5 +101,5 @@ window.SledCardo = (function () {
   // Said to the headset, so both hands stay on the bars. Works on any device.
   const VOICE = ['"Hey Cardo, call intercom"', '"Hey Cardo, end call"', '"Hey Cardo, music on" / "music off"', '"Hey Cardo, next track"', '"Hey Cardo, volume up" / "volume down"', '"Hey Cardo, battery status"'];
 
-  return { status, volume, music, intercom, open, isPhone, VOICE };
+  return { status, nowPlaying, volume, music, intercom, open, isPhone, VOICE };
 })();
