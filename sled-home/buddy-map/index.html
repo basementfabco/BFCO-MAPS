@@ -846,6 +846,19 @@
   #glassbody { overflow-y: auto; padding: 0 16px 16px; overscroll-behavior: contain; }
   .gtitle { font-size: 14px; font-weight: 700; color: rgba(255,255,255,0.86); margin: 14px 6px 8px; text-shadow: 0 1px 2px rgba(0,0,0,0.5); }
   .ggrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; } .gflow { display: flex; flex-wrap: wrap; gap: 8px; }
+  /* Cardo pop-out: big keys for gloves, on the same see-through sheet as Map options */
+  .cdhead { display: flex; align-items: center; gap: 12px; margin: 6px 6px 2px; }
+  .cdhead b { display: block; font-size: 19px; color: #FFFFFF; } .cdhead small { display: block; font-size: 14px; color: rgba(255,255,255,0.78); margin-top: 2px; }
+  .cddot { width: 12px; height: 12px; border-radius: 6px; flex: 0 0 12px; background: rgba(255,255,255,0.35); } .cddot.on { background: #58D68D; }
+  .cdkeys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .cdkey { height: 62px; border-radius: 18px; border: 1px solid rgba(255,255,255,0.30); background: rgba(255,255,255,0.10); color: #FFFFFF; font-size: 18px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+  .cdkey svg { width: 30px; height: 30px; } .cdkey.on { background: rgba(255,255,255,0.92); color: #10151B; }
+  .cdbar { display: flex; align-items: center; gap: 12px; margin: 10px 6px 0; } .cdbar b { min-width: 3.2ch; text-align: right; font-size: 19px; color: #FFFFFF; font-variant-numeric: tabular-nums; }
+  .cdtrack { flex: 1 1 0; height: 10px; border-radius: 5px; background: rgba(255,255,255,0.18); overflow: hidden; } .cdtrack i { display: block; height: 100%; width: 0; background: var(--blaze, #FF8A1F); }
+  .cdsong { font-size: 16px; color: rgba(255,255,255,0.9); margin: 0 6px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cdnote { font-size: 13.5px; line-height: 1.4; color: rgba(255,255,255,0.75); margin: 8px 6px 0; } .cdnote:empty { display: none; }
+  .cdlinks { display: flex; flex-direction: column; gap: 8px; } .cdlinks .btn { flex: 0 0 auto; min-height: 56px; }
+  .cdvoice { margin: 6px 6px 4px; padding-left: 20px; font-size: 15px; line-height: 1.55; color: rgba(255,255,255,0.88); }
   .gchip { min-height: 54px; padding: 6px 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.30); background: rgba(255,255,255,0.10); color: #FFFFFF; font-size: 17px; font-weight: 650; text-align: left; display: inline-flex; flex-direction: column; justify-content: center; line-height: 1.15;
     box-shadow: inset 0 1px 0 rgba(255,255,255,0.28); text-shadow: 0 1px 2px rgba(0,0,0,0.45); }
   .ggrid .gchip { border-radius: 18px; }
@@ -1012,6 +1025,7 @@ html[data-skin][data-homebtn] #topbar { max-width: 330px; } html[data-skin][data
     <button id="rbud" class="rb" aria-label="Find my buddies"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c0-3.300 2.900-6 6.500-6s6.500 2.700 6.500 6"/><circle cx="17.500" cy="9" r="2.600"/><path d="M17.500 14c2.300 0 4 1.600 4 3.800"/></svg><span class="rl">Buddies</span></button>
     <button id="rmsgs" class="rb" aria-label="Messages"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg><span class="rl">Chat</span><span id="railbadge" class="railbadge" hidden></span></button>
     <button id="rdash" class="rb" aria-label="Dash"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16a8 8 0 1 1 16 0"/><path d="M12 16l4-5"/></svg><span class="rl">Dash</span></button>
+    <button id="rcardo" class="rb" aria-label="Cardo headset"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4.500" height="7" rx="1.500"/><rect x="16.500" y="14" width="4.500" height="7" rx="1.500"/></svg><span class="rl">Cardo</span></button>
     <button id="rpinme" class="rb" aria-label="Drop a pin where I am"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.200 7-11.500A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21z"/><path d="M12 6.500v6M9 9.500h6"/></svg><span class="rl">Pin</span></button>
     <button id="rplaces" class="rb" aria-label="Places on or off" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 16V8h3.500a2.500 2.500 0 0 1 0 5H9"/></svg><span class="rl">Places</span></button>
     <button id="rinvite" class="rb" aria-label="Invite a rider" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.500"/><path d="M3 20c0-3.300 2.700-6 6-6s6 2.700 6 6M18 8v6M15 11h6"/></svg><span class="rl">Invite</span></button>
@@ -1144,6 +1158,7 @@ html[data-skin][data-homebtn] #topbar { max-width: 330px; } html[data-skin][data
       <div class="drsec">Group</div>
       <button id="mnmsg" class="dritem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v13H8l-5 4z"/></svg><span>Messages</span></button>
       <button id="mninvite" class="dritem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 16a3 3 0 0 0-2.200 1L8.900 13a3 3 0 0 0 0-2l6.900-4A3 3 0 1 0 15 5a3 3 0 0 0 .1.700L8.200 9.700a3 3 0 1 0 0 4.600l6.900 4A3 3 0 1 0 18 16z"/></svg><span>Invite a rider</span></button>
+      <button id="mncardo" class="dritem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0-9 9v7a2 2 0 0 0 2 2h2v-8H5v-1a7 7 0 0 1 14 0v1h-2v8h2a2 2 0 0 0 2-2v-7a9 9 0 0 0-9-9z"/></svg><span>Cardo headset</span></button>
       <button id="mnleave" class="dritem warn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3H4v18h6v-2H6V5h4zm5.600 4.600L14.200 9l2 2H9v2h7.200l-2 2 1.400 1.400L20 12z"/></svg><span>Leave the ride</span></button>
       <div class="drsec">App</div>
       <button id="mntour" class="dritem"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.500" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.300 9.300a2.800 2.800 0 1 1 3.900 2.600c-.8.400-1.200.900-1.200 1.800M12 17v.1" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/></svg>Show me around</button>
@@ -1397,6 +1412,7 @@ html[data-skin][data-homebtn] #topbar { max-width: 330px; } html[data-skin][data
   </div>
 </div>
 
+<script src="../cardo/cardo.js"></script>
 <script>
 'use strict';
 // Keep the page exactly the size of the visible screen. On this screen the visible area can change
@@ -1414,8 +1430,8 @@ html[data-skin][data-homebtn] #topbar { max-width: 330px; } html[data-skin][data
   fit();
 })();
 // ====================== SETTINGS YOU CAN CHANGE ======================
-const APP_VERSION = '15.0';          // shown in Setup > App; goes up with every update
-const APP_DATE = 'Nov 28, 2026';
+const APP_VERSION = '15.1';          // shown in Setup > App; goes up with every update
+const APP_DATE = 'Dec 13, 2026';
 // THE LIST OF MAPS shown under the "Maps" button. To add one, copy a line and change it.
 //   url with {z}/{y}/{x} = ready-cut map pictures;  url with {bbox} = a server that draws any area on request
 //   maxZ  = closest zoom the source is worth showing at (higher = more detail)
@@ -3186,6 +3202,7 @@ const RAIL = [
   { id: 'rmsgs',   name: 'Messages',                  on: true,  detail: 'Opens the group messages. Shows how many you have not read.' },
   { id: 'rpinme',  name: 'Drop a pin',                on: true,  detail: 'Marks where you are.' },
   { id: 'rdash',   name: 'Dash',                      on: true,  detail: 'Opens the big speed and riders screen.' },
+  { id: 'rcardo',  name: 'Cardo headset',             on: true,  detail: 'Volume, music and intercom for your Cardo, over the map.' },
   { id: 'layer',   name: 'Map options',               on: true,  detail: 'Opens the see-through sheet for map type, layers and view.' },
   { id: 'rplaces', name: 'Places on or off',          on: false, detail: 'Shows or hides gas, food, lodging and the rest.' },
   { id: 'rinvite', name: 'Invite a rider',            on: false, detail: 'Shows the square code for your phone group.' },
@@ -3245,7 +3262,7 @@ document.getElementById('msgsetopen').addEventListener('click', () => { closeSet
 applyRail(); awakeApply();
 function menuTidy() {                  // a menu item that does the same as a button showing on the tools bar is left out; section titles with nothing under them go too
   const onBar = (id) => { const o = RAIL.find((x) => x.id === id); const el = document.getElementById(id); return !!(o && railOn(o) && newLayout() && el && !el.hidden && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden'); };
-  const twin = { mnmap: 'layer', mnmsg: 'rmsgs', mnfit: 'fit', mninvite: 'rinvite' };
+  const twin = { mnmap: 'layer', mnmsg: 'rmsgs', mnfit: 'fit', mninvite: 'rinvite', mncardo: 'rcardo' };
   for (const k in twin) { const el = document.getElementById(k); if (el && !el.dataset.keep) el.classList.toggle('twin', onBar(twin[k])); }
   document.querySelectorAll('#menucard .drsec').forEach((h) => { let n = h.nextElementSibling, any = false; while (n && !n.classList.contains('drsec')) { if (n.classList.contains('dritem') && !n.hidden && !n.classList.contains('twin')) any = true; n = n.nextElementSibling; } h.classList.toggle('twin', !any); });
 }
@@ -3462,6 +3479,7 @@ var glassMore = false;                  // the Maps sheet's "More options" is op
 function paintGlass() {
   const body = document.getElementById('glassbody'), top = body.scrollTop; body.textContent = '';
   if (glassMode === 'routes') { paintRoutes(body); return; }
+  if (glassMode === 'cardo') { document.getElementById('glasstitle').textContent = 'Cardo'; paintCardo(body); return; }
   document.getElementById('glasstitle').textContent = glassMode === 'map' ? 'Map options' : (glassMode === 'buddies' ? 'Buddies' : (riders.get(+glassMode.slice(6)) ? nameOf(riders.get(+glassMode.slice(6))) : 'Buddy'));
   if (glassMode !== 'map') { paintBuddies(body); body.scrollTop = top; return; }
   const title = (words) => { const t = document.createElement('div'); t.className = 'gtitle'; t.textContent = words; body.appendChild(t); };
@@ -3607,7 +3625,86 @@ setInterval(paint3d, 1000);
 document.getElementById('rpinme').addEventListener('click', () => { closeGlass(); dropPinHere(); });
 let glassTouch = 0, glassHeld = false; glassEl.addEventListener('pointerdown', () => { glassTouch = Date.now(); glassHeld = true; }, true);
 ['pointerup', 'pointercancel'].forEach((n) => window.addEventListener(n, () => { if (glassHeld) { glassHeld = false; glassTouch = Date.now(); } }, true));      // a finger still down, however long: never refresh under it glassEl.addEventListener('scroll', () => { glassTouch = Date.now(); }, true);
-setInterval(() => { findPaint(); if (!glassEl.hidden && glassMode !== 'map' && glassMode !== 'routes' && !glassHeld && Date.now() - glassTouch > 3000) paintGlass(); }, 4000);
+// ---------- Cardo pop-out: headset volume, music and intercom over the map, without leaving it ----------
+// The work is done by the shared cardo.js (the same as the Cardo page on the home screen), through Sled Helper.
+const cardoUI = {};          // the parts of the pop-out that change, so a refresh never rebuilds the buttons under a glove
+const PLAY_ICON = '<path d="M7 4v16l13-8z"/>', PAUSE_ICON = '<path d="M6 4h4.500v16H6zM13.500 4H18v16h-4.500z"/>';
+function cardoKey(box, label, svg, tap) {
+  const b = document.createElement('button'); b.className = 'cdkey'; b.setAttribute('aria-label', label);
+  b.innerHTML = svg ? '<svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">' + svg + '</svg>' : ''; if (!svg) b.textContent = label;
+  b.addEventListener('click', tap); box.appendChild(b); return b;
+}
+function paintCardo(body) {
+  const title = (words) => { const t = document.createElement('div'); t.className = 'gtitle'; t.textContent = words; body.appendChild(t); return t; };
+  const head = document.createElement('div'); head.className = 'cdhead';
+  cardoUI.dot = document.createElement('span'); cardoUI.dot.className = 'cddot'; head.appendChild(cardoUI.dot);
+  const words = document.createElement('div'); cardoUI.name = document.createElement('b'); cardoUI.sub = document.createElement('small'); words.append(cardoUI.name, cardoUI.sub); head.appendChild(words);
+  body.appendChild(head);
+  cardoUI.sound = document.createElement('div'); body.appendChild(cardoUI.sound);          // volume and music: only with Sled Helper on the sled screen
+  const st = (el) => { cardoUI.sound.appendChild(el); return el; };
+  const vt = document.createElement('div'); vt.className = 'gtitle'; vt.textContent = 'Volume'; st(vt);
+  const vrow = st(document.createElement('div')); vrow.className = 'cdkeys';
+  cardoKey(vrow, 'Volume down', '<path d="M5 11h14v2H5z"/>', () => cardoVolume('down'));
+  cardoUI.mute = cardoKey(vrow, 'Mute', '', () => cardoVolume('mute'));
+  cardoKey(vrow, 'Volume up', '<path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/>', () => cardoVolume('up'));
+  const bar = st(document.createElement('div')); bar.className = 'cdbar';
+  const track = document.createElement('div'); track.className = 'cdtrack'; cardoUI.fill = document.createElement('i'); track.appendChild(cardoUI.fill);
+  cardoUI.pct = document.createElement('b'); bar.append(track, cardoUI.pct);
+  cardoUI.volnote = st(document.createElement('div')); cardoUI.volnote.className = 'cdnote';
+  const mt = document.createElement('div'); mt.className = 'gtitle'; mt.textContent = 'Music'; st(mt);
+  cardoUI.song = st(document.createElement('div')); cardoUI.song.className = 'cdsong';
+  const mrow = st(document.createElement('div')); mrow.className = 'cdkeys';
+  cardoKey(mrow, 'Previous song', '<path d="M6 5h2.500v14H6zM20 5v14L9.500 12z"/>', () => cardoMusic('prev'));
+  cardoUI.play = cardoKey(mrow, 'Play or pause', PLAY_ICON, () => cardoMusic('toggle'));
+  cardoKey(mrow, 'Next song', '<path d="M15.500 5H18v14h-2.500zM4 5v14l10.500-7z"/>', () => cardoMusic('next'));
+  cardoUI.ictitle = title('Intercom');
+  const irow = document.createElement('div'); irow.className = 'cdlinks'; body.appendChild(irow);
+  const link = (words, tap, go) => { const b = document.createElement('button'); b.className = 'btn' + (go ? ' go' : ''); b.textContent = words; b.addEventListener('click', tap); irow.appendChild(b); return b; };
+  cardoUI.quick = link('Intercom controls', async () => cardoSay(await SledCardo.intercom()), true);
+  link('Open Cardo Connect', async () => cardoSay(await SledCardo.open('app')));
+  link('Pair or switch headset', async () => cardoSay(await SledCardo.open('bluetooth')));
+  const why = cardoUI.why = document.createElement('div'); why.className = 'cdnote'; why.textContent = "Intercom controls open Cardo's own Quick Access screen (Private, Bridge, mute and more): Cardo does not let other apps send those. Use the screen's Back button to come back to the map.";
+  body.appendChild(why);
+  const more = document.createElement('button'); more.className = 'gmore'; more.textContent = 'Voice commands'; more.setAttribute('aria-expanded', 'false'); body.appendChild(more);
+  const voice = document.createElement('ul'); voice.className = 'cdvoice'; voice.hidden = true;
+  for (const w of SledCardo.VOICE) { const li = document.createElement('li'); li.textContent = w; voice.appendChild(li); }
+  body.appendChild(voice);
+  more.addEventListener('click', () => { voice.hidden = !voice.hidden; more.setAttribute('aria-expanded', voice.hidden ? 'false' : 'true'); });
+  cardoUI.name.textContent = 'Checking the headset...'; cardoUI.sub.textContent = '';
+  cardoRefresh();
+}
+function cardoSay(msg) { if (msg) setStatus(msg, ''); }
+async function cardoRefresh() {
+  if (glassEl.hidden || glassMode !== 'cardo' || !cardoUI.name) return;
+  const st = await SledCardo.status(), phone = SledCardo.isPhone();
+  const on = !!(st.helper && st.headset);
+  cardoUI.dot.classList.toggle('on', on);
+  cardoUI.sound.hidden = !st.helper; cardoUI.quick.hidden = cardoUI.why.hidden = !st.helper && phone;
+  if (!st.helper) {
+    cardoUI.name.textContent = phone ? 'Cardo on this phone' : 'Sled Helper is not answering';
+    cardoUI.sub.textContent = phone ? "Use this phone's volume buttons or the headset roller. Cardo Connect has the intercom." : 'Volume and music here need the Sled Helper app: install or update it and do its Step 1.';
+    return;
+  }
+  cardoUI.name.textContent = on ? st.headset : 'No headset connected';
+  cardoUI.sub.textContent = on ? 'Connected. Sound from this screen plays in your helmet.' : 'Turn the headset on, or pair it below.';
+  cardoUI.fill.style.width = st.volume + '%'; cardoUI.pct.textContent = st.muted ? 'Off' : st.volume + '%';
+  cardoUI.mute.textContent = st.muted ? 'Unmute' : 'Mute'; cardoUI.mute.classList.toggle('on', st.muted);
+  if (st.locked) cardoUI.volnote.textContent = "This screen's volume is locked, so apps and headsets cannot change it.";
+  cardoUI.song.textContent = st.song ? st.song.title + (st.song.artist ? ' · ' + st.song.artist : '') : 'Nothing playing';
+  cardoUI.play.firstChild.innerHTML = st.song && st.song.playing ? PAUSE_ICON : PLAY_ICON;
+}
+async function cardoVolume(what) { const r = await SledCardo.volume(what); cardoUI.volnote.textContent = r.ok ? r.problem : ''; if (!r.ok) cardoSay(r.problem); cardoRefresh(); }
+async function cardoMusic(what) { const r = await SledCardo.music(what); cardoSay(r.problem); setTimeout(cardoRefresh, 300); }
+function openCardo() { openGlass('cardo'); }
+if (window.SledCardo) {
+  document.getElementById('rcardo').addEventListener('click', openCardo);
+  document.getElementById('mncardo').addEventListener('click', openCardo);
+  setInterval(cardoRefresh, 2000);          // only does anything while the pop-out is open
+} else {                                    // the shared Cardo code did not load (an old saved copy with no signal): leave Cardo off the map
+  RAIL.splice(RAIL.findIndex((o) => o.id === 'rcardo'), 1); document.getElementById('rcardo').hidden = true;
+  const m = document.getElementById('mncardo'); m.hidden = true; m.dataset.keep = '1';
+}
+setInterval(() => { findPaint(); if (!glassEl.hidden && (glassMode === 'buddies' || /^buddy:/.test(glassMode)) && !glassHeld && Date.now() - glassTouch > 3000) paintGlass(); }, 4000);
 function drawFinding(toScreen, w, h) {  // a dashed line from you to the rider you are looking for; if they are off the screen, a tag on the edge pointing at them
   const r = seeking ? riders.get(seeking) : null, here = me(); if (!r || r.lat === null) return;
   const b = toScreen(r.lat, r.lon), col = colorOf(r);

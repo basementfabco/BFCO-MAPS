@@ -193,7 +193,10 @@
   #song { font-size: 17px; color: #C2C8CC; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .card ul { margin: 6px 0 0; padding-left: 20px; }
   #right .btn { flex: 0 0 auto; }
-  @media (max-width: 700px), (orientation: portrait) { #main { grid-template-columns: minmax(0, 1fr); overflow-y: auto; } #right { overflow: visible; } #volcard { flex: 0 0 auto; } .key { height: 66px; font-size: 16px; } #hname { font-size: 24px; } }
+  #left { overflow-y: auto; }
+  /* small screens get smaller keys; only an upright screen stacks the two columns (the Carpuride is narrow but sideways, and keeps both) */
+  @media (max-width: 700px), (orientation: portrait) { #volcard { flex: 0 0 auto; } .key { height: 66px; font-size: 16px; } #hname { font-size: 24px; } }
+  @media (orientation: portrait) { #main { grid-template-columns: minmax(0, 1fr); overflow-y: auto; } #left, #right { overflow: visible; } }
 /* LOOKS-START */
   /* ===== Looks: one set of colours, lettering and corner shapes per look. Chosen in Setup > Start-up > Look. ===== */
   html { --onacc: #111; --rad: 12px; --rad-lg: 16px; --rad-chip: 14px; --cut: none; --cut-sm: none; --ital: normal; --dw: 700; }
@@ -266,12 +269,13 @@
       <a class="btn" id="cardoApp" href="#">Open Cardo Connect</a>
       <a class="btn" id="btApp" href="#">Pair or switch headset (Bluetooth)</a>
       <div class="card"><b>By voice, hands on the bars</b>
-        <ul><li>"Hey Cardo, call intercom"</li><li>"Hey Cardo, end call"</li><li>"Hey Cardo, music on" / "music off"</li><li>"Hey Cardo, next track"</li><li>"Hey Cardo, volume up" / "volume down"</li><li>"Hey Cardo, battery status"</li></ul></div>
+        <ul id="voice"></ul></div>
       <div class="card"><b>What this screen can and cannot do</b><span>Volume, music and the headset connection are handled right here. Intercom controls opens Cardo's own Quick Access screen (Private, Bridge, Mute and more), because Cardo does not let other apps send those commands. Groups and headset settings are in Cardo Connect.</span></div>
     </div>
   </div>
   <div id="note"></div>
 </div>
+<script src="cardo.js"></script>
 <script>
 'use strict';
 // Keep the page exactly the size of the visible screen. On this screen the visible area can change
@@ -288,44 +292,15 @@
   setInterval(fit, 1500);
   fit();
 })();
-// Cardo: headset connection, volume and music, through the Sled Helper app.
-// Intercom and group controls belong to Cardo's own app; this page opens it.
-const HELPER = 'http://127.0.0.1:8765';
+// Cardo: headset connection, volume and music, through the Sled Helper app (see cardo.js, shared with the map's Cardo pop-out).
 const $ = (id) => document.getElementById(id);
-const onAndroid = /Android/i.test(navigator.userAgent);
-let found = false, noteTimer = null;
-function say(msg) { $('note').textContent = msg; clearTimeout(noteTimer); noteTimer = setTimeout(() => { $('note').textContent = ''; }, 7000); }
-async function ask(path) {
-  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 1800);
-  try { return await (await fetch(HELPER + path, { signal: stop.signal, cache: 'no-store' })).json(); } finally { clearTimeout(timer); }
-}
-function paintAudio(a) {
-  const on = !!a.headset;
+let noteTimer = null;
+function say(msg) { if (!msg) return; $('note').textContent = msg; clearTimeout(noteTimer); noteTimer = setTimeout(() => { $('note').textContent = ''; }, 7000); }
+function paint(st) {
+  const on = !!(st.helper && st.headset);
   $('hdot').classList.toggle('on', on);
-  $('hname').textContent = on ? a.headset : 'No headset connected';
-  $('hsub').textContent = on ? 'Connected. Sound from this screen plays in your helmet.' : 'Turn the headset on, or pair it with the Bluetooth button.';
-  const pct = a.max ? Math.round(a.vol / a.max * 100) : 0;
-  $('volfill').style.width = (a.muted ? 0 : pct) + '%';
-  $('volnum').textContent = a.muted ? 'Off' : pct + '%';
-  $('vmute').classList.toggle('on', !!a.muted); $('vmute').textContent = a.muted ? 'Unmute' : 'Mute';
-  if (a.fixed) $('volhelp').textContent = 'This screen reports that its volume is locked, so apps and headsets cannot change it. Look for a volume or audio setting in the screen maker\'s own Settings.';
-  else if (a.stuck) $('volhelp').textContent = 'The screen did not accept that volume change (level ' + a.vol + ' of ' + a.max + '). The screen maker may control volume itself; try its own volume control.';
-  else $('volhelp').textContent = '';
-}
-function paintSong(s) {
-  $('song').textContent = s && s.active ? (s.title || 'Unknown song') + (s.artist ? ', ' + s.artist : '') : 'Nothing playing';
-  $('mplayicon').innerHTML = s && s.playing ? '<path d="M6 4h4.500v16H6zM13.500 4H18v16h-4.500z"/>' : '<path d="M7 4v16l13-8z"/>';
-}
-async function poll() {
-  if (document.visibilityState === 'hidden') return;
-  try {
-    const a = await ask('/audio');
-    if (a && a.ok) { found = true; paintAudio(a); } else throw new Error('old helper');
-    try { paintSong(await ask('/now')); } catch (e) {}
-  } catch (e) {
-    found = false;
-    $('hdot').classList.remove('on');
-    if ((Math.min(screen.width, screen.height) < 550 || !/Android/i.test(navigator.userAgent))) {     // a phone: no helper there, and it is not needed
+  if (!st.helper) {
+    if (SledCardo.isPhone()) {
       $('hname').textContent = 'Cardo on a phone or tablet';
       $('hsub').textContent = "Use this device's volume buttons or the headset roller, and Cardo Connect for intercom. The volume and intercom buttons on this page are for the sled screen.";
       $('volcard').hidden = true; $('cardoQuick').hidden = true;
@@ -334,34 +309,26 @@ async function poll() {
       $('hsub').textContent = 'Install or update the Sled Helper app and switch it on (its Step 1). Volume and music controls need it.';
     }
     $('volnum').textContent = '--'; $('song').textContent = '';
+    return;
   }
+  $('hname').textContent = on ? st.headset : 'No headset connected';
+  $('hsub').textContent = on ? 'Connected. Sound from this screen plays in your helmet.' : 'Turn the headset on, or pair it with the Bluetooth button.';
+  $('volfill').style.width = st.volume + '%';
+  $('volnum').textContent = st.muted ? 'Off' : st.volume + '%';
+  $('vmute').classList.toggle('on', st.muted); $('vmute').textContent = st.muted ? 'Unmute' : 'Mute';
+  $('volhelp').textContent = st.locked ? "This screen's volume is locked, so apps and headsets cannot change it. Look for a volume setting in the screen maker's own Settings." : '';
+  $('song').textContent = st.song ? st.song.title + (st.song.artist ? ', ' + st.song.artist : '') : 'Nothing playing';
+  $('mplayicon').innerHTML = st.song && st.song.playing ? '<path d="M6 4h4.500v16H6zM13.500 4H18v16h-4.500z"/>' : '<path d="M7 4v16l13-8z"/>';
 }
-async function vol(what) { try { const a = await ask('/vol?do=' + what); if (a && a.ok) paintAudio(a); else if (a && a.why) say(a.why); } catch (e) { say('Could not reach Sled Helper.'); } }
-async function cmd(what) { try { await ask('/cmd?do=' + what); setTimeout(poll, 300); } catch (e) { say('Could not reach Sled Helper.'); } }
+async function poll() { if (document.visibilityState !== 'hidden') paint(await SledCardo.status()); }
+async function vol(what) { const r = await SledCardo.volume(what); $('volhelp').textContent = r.ok ? r.problem : ''; if (!r.ok) say(r.problem); poll(); }
+async function music(what) { const r = await SledCardo.music(what); say(r.problem); setTimeout(poll, 300); }
 $('vup').addEventListener('click', () => vol('up')); $('vdown').addEventListener('click', () => vol('down')); $('vmute').addEventListener('click', () => vol('mute'));
-$('mprev').addEventListener('click', () => cmd('prev')); $('mplay').addEventListener('click', () => cmd('toggle')); $('mnext').addEventListener('click', () => cmd('next'));
-function opener(id, query, fallback, name) {
-  $(id).href = fallback;
-  $(id).addEventListener('click', async (e) => {
-    e.preventDefault();
-    try { const r = await ask('/open?' + query); if (r && r.ok) return; if (r && r.why) { say(name + ': ' + r.why); return; } } catch (err) {}
-    if (!onAndroid) { say('That only works on the sled screen.'); return; }
-    say('If nothing opened, start ' + name + ' from All apps.'); location.href = fallback;
-  });
-}
-// Intercom controls: open Cardo Connect and have Sled Helper press its Quick Access button, so it is one tap from here.
-$('cardoQuick').addEventListener('click', async (e) => {
-  e.preventDefault();
-  try {
-    const r = await ask('/cardo?tap=' + encodeURIComponent('Quick Access'));
-    if (r && r.ok && r.assist) return;
-    if (r && r.ok) { say('Cardo Connect is open: tap Quick Access. To make this one tap, open Sled Helper and do its Step 5.'); return; }
-    if (r && r.why) { say('Cardo Connect: ' + r.why); return; }
-  } catch (err) {}
-  $('cardoApp').click();               // older helper, or no helper: open Cardo Connect the plain way
-});
-opener('cardoApp', 'pkg=com.cardo.smartset', 'intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=com.cardo.smartset;end', 'Cardo Connect');
-opener('btApp', 'what=bluetooth', 'intent:#Intent;action=android.settings.BLUETOOTH_SETTINGS;end', 'Bluetooth settings');
+$('mprev').addEventListener('click', () => music('prev')); $('mplay').addEventListener('click', () => music('toggle')); $('mnext').addEventListener('click', () => music('next'));
+$('cardoQuick').addEventListener('click', async (e) => { e.preventDefault(); say(await SledCardo.intercom()); });
+$('cardoApp').addEventListener('click', async (e) => { e.preventDefault(); say(await SledCardo.open('app')); });
+$('btApp').addEventListener('click', async (e) => { e.preventDefault(); say(await SledCardo.open('bluetooth')); });
+for (const words of SledCardo.VOICE) { const li = document.createElement('li'); li.textContent = words; $('voice').appendChild(li); }
 setInterval(poll, 2000); document.addEventListener('visibilitychange', poll); poll();
 </script>
 </body>
