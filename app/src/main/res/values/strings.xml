@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="assist_desc">Lets Sled Home run Cardo Connect for you: it shows Cardo's buttons (groups, intercom and the rest) on Sled Helper's own glove-size screen and presses them in Cardo when you tap them. It only works inside the Cardo Connect app, reads only what Cardo is showing, and keeps nothing except the Cardo buttons you pin to the map.</string>
+    <string name="assist_desc">Lets Sled Home run Cardo Connect for you: it shows Cardo\'s buttons (groups, intercom and the rest) on Sled Helper\'s own glove-size screen and presses them in Cardo when you tap them. It only works inside the Cardo Connect app, reads only what Cardo is showing, and keeps nothing except the Cardo buttons you pin to the map.</string>
 </resources>
