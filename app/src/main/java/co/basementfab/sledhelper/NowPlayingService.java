@@ -34,7 +34,7 @@ import java.util.Map;
  * It does not read or keep any notifications.
  */
 public class NowPlayingService extends NotificationListenerService implements LocalServer.Api {
-    public static final String VERSION = "2.0";
+    public static final String VERSION = "2.1";
     public static final String PREFS = "sled";
     public static final String DEFAULT_ORIGIN = "https://bfcomaps.com";
     static volatile NowPlayingService live;
@@ -344,6 +344,15 @@ public class NowPlayingService extends NotificationListenerService implements Lo
             return LocalServer.Reply.json("{\"ok\":true}");
         }
 
+        if ("/cardopins".equals(path)) return LocalServer.Reply.json("{\"ok\":true,\"remote\":" + (CardoAssist.live != null) + ",\"pins\":" + CardoRemote.pins(this) + "}");
+        if ("/cardo".equals(path) && q.get("remote") != null) {      // the Cardo remote: Cardo Connect under Sled Helper's own screen
+            CardoAssist a = CardoAssist.live;
+            if (a == null || a.remote == null) return LocalServer.Reply.error(409, "switch on Sled Helper's Cardo helper first (open Sled Helper, Step 5)");
+            if (getPackageManager().getLaunchIntentForPackage(Apps.cardoPackage(this)) == null) return LocalServer.Reply.error(404, "Cardo Connect is not installed on this screen");
+            String run = q.get("run");                                   // a pinned button: the labels to press, as a JSON list
+            a.remote.open(run == null || run.length() == 0 ? null : run);
+            return LocalServer.Reply.json("{\"ok\":true,\"remote\":true}");
+        }
         if ("/cardo".equals(path)) {            // open Cardo Connect and press one of its buttons, e.g. Quick Access
             String tap = q.get("tap");
             Intent i = getPackageManager().getLaunchIntentForPackage(Apps.cardoPackage(this));

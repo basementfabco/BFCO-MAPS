@@ -265,12 +265,12 @@
       </div>
     </div>
     <div id="right">
-      <a class="btn go" id="cardoQuick" href="#">Intercom controls</a>
+      <a class="btn go" id="cardoQuick" href="#">Groups and intercom</a>
       <a class="btn" id="cardoApp" href="#">Open Cardo Connect</a>
       <a class="btn" id="btApp" href="#">Pair or switch headset (Bluetooth)</a>
       <div class="card"><b>By voice, hands on the bars</b>
         <ul id="voice"></ul></div>
-      <div class="card"><b>What this screen can and cannot do</b><span>Volume, music and the headset connection are handled right here. Intercom controls opens Cardo's own Quick Access screen (Private, Bridge, Mute and more), because Cardo does not let other apps send those commands. Groups and headset settings are in Cardo Connect.</span></div>
+      <div class="card"><b>What this screen can do</b><span>Volume, music and the headset connection are handled right here. Groups and intercom shows Cardo's buttons (groups, Private, Bridge, mute and the rest) on a big BFCO screen, with Cardo's own app kept out of sight, and lets you pin any of them to the map. It needs Sled Helper 2.1 with its Step 5 switched on; an older Sled Helper opens Cardo's Quick Access screen instead.</span></div>
     </div>
   </div>
   <div id="note"></div>
@@ -325,7 +325,10 @@ async function vol(what) { const r = await SledCardo.volume(what); $('volhelp').
 async function music(what) { const r = await SledCardo.music(what); say(r.problem); setTimeout(poll, 300); }
 $('vup').addEventListener('click', () => vol('up')); $('vdown').addEventListener('click', () => vol('down')); $('vmute').addEventListener('click', () => vol('mute'));
 $('mprev').addEventListener('click', () => music('prev')); $('mplay').addEventListener('click', () => music('toggle')); $('mnext').addEventListener('click', () => music('next'));
-$('cardoQuick').addEventListener('click', async (e) => { e.preventDefault(); say(await SledCardo.intercom()); });
+$('cardoQuick').addEventListener('click', async (e) => {            // the Cardo remote when this Sled Helper has it, otherwise Cardo's Quick Access screen
+  e.preventDefault(); const rm = await SledCardo.remoteInfo();
+  say(rm.ok ? await SledCardo.remote() : (rm.why || await SledCardo.intercom()));
+});
 $('cardoApp').addEventListener('click', async (e) => { e.preventDefault(); say(await SledCardo.open('app')); });
 $('btApp').addEventListener('click', async (e) => { e.preventDefault(); say(await SledCardo.open('bluetooth')); });
 for (const words of SledCardo.VOICE) { const li = document.createElement('li'); li.textContent = words; $('voice').appendChild(li); }

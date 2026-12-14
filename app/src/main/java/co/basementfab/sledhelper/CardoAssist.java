@@ -11,15 +11,17 @@ import android.view.accessibility.AccessibilityNodeInfo;
 import java.util.List;
 
 /**
- * Presses one named button inside the Cardo Connect app when Sled Home asks for it
- * (for example "Quick Access"). Android calls this kind of helper an accessibility service.
- * It is limited to the Cardo Connect app and does nothing unless a press was just requested.
+ * Sled Helper's window into the Cardo Connect app. Android calls this kind of helper an accessibility service.
+ * It presses one named button inside Cardo Connect when Sled Home asks for it (for example "Quick Access"),
+ * and runs the Cardo remote (see CardoRemote): Cardo Connect under Sled Helper's own glove-size screen.
+ * It only reads and presses things in Cardo Connect, and only when asked.
  */
 public class CardoAssist extends AccessibilityService {
     static volatile CardoAssist live;
     private static volatile String wantLabel;
     private static volatile long wantUntil;
     static volatile String lastResult = "";
+    volatile CardoRemote remote;
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Runnable retry = new Runnable() {
@@ -45,6 +47,7 @@ public class CardoAssist extends AccessibilityService {
     @Override
     protected void onServiceConnected() {
         live = this;
+        remote = new CardoRemote(this, main);
         try {                                   // follow Cardo Connect even if its internal name differs on this screen
             AccessibilityServiceInfo info = getServiceInfo();
             if (info != null) { info.packageNames = new String[] { Apps.cardoPackage(this) }; setServiceInfo(info); }
@@ -84,6 +87,7 @@ public class CardoAssist extends AccessibilityService {
     @Override
     public boolean onUnbind(android.content.Intent intent) {
         live = null;
+        if (remote != null && remote.isOpen()) remote.close();
         return super.onUnbind(intent);
     }
 }

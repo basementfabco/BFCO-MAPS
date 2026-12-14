@@ -110,9 +110,9 @@ public class MainActivity extends Activity {
             }
         }));
 
-        // ----- One tap to Cardo's Quick Access -----
-        col.addView(label("Step 5 (optional): Cardo's Quick Access, and switching the screen off when parked", 22, white));
-        col.addView(label("Lets the Intercom controls button in Sled Home open Cardo Connect and press Quick Access for you. Tap the button, find \"Sled Helper: Cardo quick access\" in the list (it may be under Installed apps or Downloaded apps), and switch it on. It only works inside Cardo Connect.", 16, grey));
+        // ----- Cardo without the Cardo app, and switching the screen off when parked -----
+        col.addView(label("Step 5 (optional): Cardo groups and intercom from the map, and switching the screen off when parked", 22, white));
+        col.addView(label("Lets the map run Cardo Connect for you: Cardo's buttons (groups, intercom and the rest) show on Sled Helper's own glove-size screen, and the ones you pin show on the map. Tap the button, find \"Sled Helper: Cardo and screen sleep\" in the list (it may be under Installed apps or Downloaded apps), and switch it on. It only works inside Cardo Connect.", 16, grey));
         assistStatus = label("", 18, grey);
         col.addView(assistStatus);
         col.addView(button("Open accessibility settings", new View.OnClickListener() {
@@ -217,8 +217,8 @@ public class MainActivity extends Activity {
         if (!fine) { gpsStatus.setText("GPS sharing: OFF. Tap Allow location."); gpsStatus.setTextColor(0xFFFF8E7A); }
         else if (!always) { gpsStatus.setText("GPS sharing: half done. Tap Allow location again and choose \"Allow all the time\"."); gpsStatus.setTextColor(0xFFFFC46B); }
         else { gpsStatus.setText("GPS sharing: ON."); gpsStatus.setTextColor(0xFF5BE49B); }
-        if (CardoAssist.live != null) { assistStatus.setText("Cardo quick access: ON." + (CardoAssist.lastResult.length() > 0 ? " Last time: " + CardoAssist.lastResult + "." : "")); assistStatus.setTextColor(0xFF5BE49B); }
-        else { assistStatus.setText("Cardo quick access: OFF."); assistStatus.setTextColor(0xFFA9B4C0); }
+        if (CardoAssist.live != null) { assistStatus.setText("Cardo helper: ON." + (CardoAssist.lastResult.length() > 0 ? " Last time: " + CardoAssist.lastResult + "." : "")); assistStatus.setTextColor(0xFF5BE49B); }
+        else { assistStatus.setText("Cardo helper: OFF."); assistStatus.setTextColor(0xFFA9B4C0); }
         boolean on = accessOn();
         NowPlayingService svc = NowPlayingService.live;
         if (svc == null || svc.rideWatch == null) { wakeStatus.setText("Sleep and wake: waiting for Step 1."); wakeStatus.setTextColor(0xFFA9B4C0); }

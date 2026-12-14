@@ -2,8 +2,10 @@
 //
 // Everything goes through the Sled Helper app on the sled screen, which listens only on the screen itself
 // (127.0.0.1:8765). Sled Helper can see the headset connection, change the volume, and control the music.
-// Intercom and group controls belong to Cardo's own app (Cardo does not let other apps send those commands),
-// so for those this opens Cardo Connect, and Sled Helper presses its Quick Access button for you.
+// Cardo does not let other apps send intercom or group commands to its headsets, so for those Sled Helper
+// (2.1 and later) runs the Cardo remote: Cardo Connect underneath Sled Helper's own glove-size screen, which shows
+// Cardo's buttons and presses them for you. Buttons pinned there show on the map and work in one tap.
+// Older Sled Helpers can only open Cardo Connect at its Quick Access screen.
 'use strict';
 window.SledCardo = (function () {
   const HELPER = 'http://127.0.0.1:8765';
@@ -73,7 +75,29 @@ window.SledCardo = (function () {
     catch (e) { return { ok: false, problem: 'Could not reach Sled Helper.' }; }
   }
 
-  // Opens Cardo Connect on its Quick Access screen (Private, Bridge, mute the group and more).
+  // The Cardo remote. Gives { ok, pins: [{ name, run }] } where ok means this Sled Helper has the remote and it is switched on,
+  // or { ok: false, why } with a sentence for the rider.
+  async function remoteInfo() {
+    try {
+      const r = await ask('/cardopins');
+      if (r && r.ok && r.remote) return { ok: true, pins: Array.isArray(r.pins) ? r.pins : [] };
+      if (r && r.ok) return { ok: false, why: "Switch on Sled Helper's Cardo helper: open Sled Helper and do its Step 5." };
+    } catch (e) { }
+    return { ok: false, why: '' };              // no Sled Helper, or one from before the remote
+  }
+
+  // Open the Cardo remote; with run (a pinned button's list of labels) it presses them and comes straight back.
+  // Gives a sentence to show the rider, or '' when it opened.
+  async function remote(run) {
+    try {
+      const r = await ask('/cardo?remote=1' + (run ? '&run=' + encodeURIComponent(JSON.stringify(run)) : ''));
+      if (r && r.ok) return '';
+      if (r && r.why) return 'Cardo: ' + r.why;
+    } catch (e) { }
+    return 'Could not reach Sled Helper.';
+  }
+
+  // Older Sled Helper: opens Cardo Connect on its Quick Access screen (Private, Bridge, mute the group and more).
   // Gives a sentence to show the rider, or '' when it went straight there.
   async function intercom() {
     try {
@@ -101,5 +125,5 @@ window.SledCardo = (function () {
   // Said to the headset, so both hands stay on the bars. Works on any device.
   const VOICE = ['"Hey Cardo, call intercom"', '"Hey Cardo, end call"', '"Hey Cardo, music on" / "music off"', '"Hey Cardo, next track"', '"Hey Cardo, volume up" / "volume down"', '"Hey Cardo, battery status"'];
 
-  return { status, nowPlaying, volume, music, intercom, open, isPhone, VOICE };
+  return { status, nowPlaying, volume, music, remoteInfo, remote, intercom, open, isPhone, VOICE };
 })();

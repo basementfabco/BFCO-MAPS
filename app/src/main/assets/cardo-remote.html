@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Cardo</title>
+<!--
+  The Cardo remote: Sled Helper's own screen, covering the Cardo Connect app that runs underneath it.
+  It shows what Cardo is showing (read by Sled Helper) as big glove buttons; each tap is pressed in Cardo.
+  Buttons can be pinned to the map. Opened with ?run=["Groups","Mute"], it presses those in order and closes.
+  Talks to Sled Helper through the "Cardo" object (CardoRemote.Bridge in the app).
+-->
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: #0B0907; color: #FBF6F1; font-family: system-ui, Roboto, sans-serif; -webkit-user-select: none; user-select: none; overflow: hidden; }
+  button { font: inherit; color: inherit; border: 0; cursor: pointer; }
+  [hidden] { display: none !important; }
+  #app { height: 100%; display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; }
+  #top { display: flex; gap: 10px; align-items: center; }
+  #top h1 { flex: 1 1 0; margin: 0; font-size: 26px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar { height: 56px; padding: 0 18px; border-radius: 12px; background: #241D17; border: 1px solid #3D332A; font-size: 18px; font-weight: 700; flex: 0 0 auto; }
+  .bar.go { background: #FF6A13; color: #170A02; border-color: transparent; }
+  .bar.on { box-shadow: inset 0 0 0 3px #FF6A13; color: #FF6A13; }
+  #note { font-size: 15px; line-height: 1.4; color: #C2B5A8; min-height: 0; }
+  #note:empty { display: none; }
+  #note.warn { color: #FFB454; }
+  #pins { display: flex; gap: 8px; overflow-x: auto; flex: 0 0 auto; }
+  #pins:empty { display: none; }
+  .pin { height: 46px; padding: 0 8px 0 14px; border-radius: 23px; background: #171310; border: 1px solid #FF6A13; display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 600; white-space: nowrap; flex: 0 0 auto; }
+  .pin b { width: 32px; height: 32px; border-radius: 16px; background: #241D17; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+  #list { flex: 1 1 0; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; align-content: start; }
+  .words { grid-column: 1 / -1; font-size: 15px; color: #C2B5A8; padding: 4px 2px 0; }
+  .act { min-height: 64px; padding: 10px 16px; border-radius: 14px; background: #171310; border: 1px solid #3D332A; font-size: 19px; font-weight: 650; text-align: left; display: flex; align-items: center; gap: 12px; }
+  .act span { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .act i { font-style: normal; font-size: 14px; font-weight: 800; padding: 4px 10px; border-radius: 10px; background: #241D17; color: #C2B5A8; }
+  .act i.yes { background: #58D68D; color: #062010; }
+  .act.pinnable { border-color: #FF6A13; border-style: dashed; }
+  .act.pressed { background: #FF6A13; color: #170A02; }
+  .field { grid-column: 1 / -1; display: flex; gap: 10px; }
+  .field input { flex: 1 1 0; min-width: 0; height: 60px; padding: 0 14px; border-radius: 14px; border: 1px solid #3D332A; background: #171310; color: #FBF6F1; font: inherit; font-size: 19px; -webkit-user-select: text; user-select: text; }
+  .field input:focus { outline: 2px solid #FF6A13; }
+  .field .bar { height: 60px; }
+  #scrollrow { display: flex; gap: 10px; flex: 0 0 auto; }
+  #scrollrow .bar { flex: 1 1 0; }
+  #busy { position: fixed; inset: 0; background: #0B0907; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; padding: 24px; }
+  #busy b { font-size: 28px; } #busy span { font-size: 17px; color: #C2B5A8; }
+  .spin { width: 46px; height: 46px; border-radius: 50%; border: 5px solid #3D332A; border-top-color: #FF6A13; animation: spin 0.9s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="top">
+    <button class="bar go" id="done">Done</button>
+    <button class="bar" id="back">Back</button>
+    <h1>Cardo</h1>
+    <button class="bar" id="pinmode" aria-pressed="false">Pin to map</button>
+  </div>
+  <div id="note"></div>
+  <div id="pins"></div>
+  <div id="list"></div>
+  <div id="scrollrow" hidden><button class="bar" id="sup">Scroll up</button><button class="bar" id="sdown">Scroll down</button></div>
+</div>
+<div id="busy" hidden><div class="spin"></div><b id="busyhead">Opening Cardo</b><span id="busytext"></span></div>
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+let shown = '', items = [], pinning = false, typing = false;
+const trail = [];                 // the labels pressed since opening, so a pinned button can be found again from Cardo's first screen
+
+function readScreen() { try { return JSON.parse(Cardo.screen()); } catch (e) { return { cardo: false, items: [] }; } }
+function say(words, warn) { $('note').textContent = words || ''; $('note').classList.toggle('warn', !!warn); }
+const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+// ---------- Pinned buttons (shown on the map's Cardo pop-out) ----------
+function pins() { try { const p = JSON.parse(Cardo.pins()); return Array.isArray(p) ? p : []; } catch (e) { return []; } }
+function paintPins() {
+  const box = $('pins'); box.textContent = '';
+  for (const p of pins()) {
+    const el = document.createElement('div'); el.className = 'pin'; el.textContent = p.name;
+    const x = document.createElement('b'); x.textContent = '×'; x.setAttribute('role', 'button'); x.setAttribute('aria-label', 'Take ' + p.name + ' off the map');
+    x.addEventListener('click', () => { Cardo.setPins(JSON.stringify(pins().filter((q) => q.name !== p.name))); paintPins(); });
+    el.appendChild(x); box.appendChild(el);
+  }
+}
+function pin(label) {
+  const list = pins().filter((p) => p.name !== label);
+  list.push({ name: label, run: trail.concat([label]) });
+  Cardo.setPins(JSON.stringify(list)); paintPins();
+  setPinning(false); say('"' + label + '" is on the map now: open the Cardo button on the map and tap it.');
+}
+function setPinning(on) {
+  pinning = on; $('pinmode').classList.toggle('on', on); $('pinmode').setAttribute('aria-pressed', on ? 'true' : 'false');
+  $('pinmode').textContent = on ? 'Cancel pinning' : 'Pin to map';
+  say(on ? 'Tap the Cardo button you want on the map.' : ''); shown = ''; paint();
+}
+
+// ---------- Cardo's screen, as big buttons ----------
+function paint() {
+  if (typing) return;                               // do not redraw under a glove that is typing
+  const s = readScreen(), json = JSON.stringify(s.items);
+  if (!s.cardo) { $('list').textContent = ''; say('Waiting for Cardo Connect to open...'); shown = ''; return; }
+  if (json === shown) return;
+  shown = json; items = s.items.slice().sort((a, b) => (Math.abs(a.y - b.y) < 12 ? a.x - b.x : a.y - b.y));
+  const list = $('list'); list.textContent = '';
+  const acts = items.filter((it) => it.k !== 'text' && it.k !== 'scroll');
+  if (!acts.length) say("Cardo is not showing any buttons Sled Helper can read on this screen. Try Back, or Done.", true);
+  else if (!pinning && $('note').classList.contains('warn')) say('');
+  for (const it of items) {
+    if (it.k === 'text') { const d = document.createElement('div'); d.className = 'words'; d.textContent = it.t; list.appendChild(d); continue; }
+    if (it.k === 'scroll') continue;
+    if (it.k === 'field') {
+      const row = document.createElement('div'); row.className = 'field';
+      const box = document.createElement('input'); box.value = it.t; box.placeholder = 'Type here';
+      box.addEventListener('focus', () => { typing = true; Cardo.keyboard(true); });
+      box.addEventListener('blur', () => { typing = false; Cardo.keyboard(false); });
+      const set = document.createElement('button'); set.className = 'bar go'; set.textContent = 'Set';
+      set.addEventListener('pointerdown', (e) => e.preventDefault());        // keep the box focused until its words are sent
+      set.addEventListener('click', () => { Cardo.type(it.id, box.value); box.blur(); shown = ''; setTimeout(paint, 300); });
+      row.append(box, set); list.appendChild(row); continue;
+    }
+    const label = it.t || (it.k === 'toggle' ? 'Switch' : 'Button');
+    const b = document.createElement('button'); b.className = 'act' + (pinning && it.t ? ' pinnable' : '');
+    const w = document.createElement('span'); w.textContent = label; b.appendChild(w);
+    if (it.k === 'toggle') { const tag = document.createElement('i'); tag.textContent = it.on ? 'On' : 'Off'; tag.classList.toggle('yes', it.on); b.appendChild(tag); }
+    b.addEventListener('click', () => {
+      if (pinning) { if (it.t) pin(it.t); else say('That button has no name, so it cannot be found again. Pick one with words on it.', true); return; }
+      b.classList.add('pressed');
+      if (Cardo.press(it.id)) { if (it.t && it.k === 'button') trail.push(it.t); } else say('Cardo did not take that press. Try again.', true);
+      shown = ''; setTimeout(paint, 350);
+    });
+    list.appendChild(b);
+  }
+  const scroller = items.filter((it) => it.k === 'scroll').sort((a, b) => b.w * b.h - a.w * a.h)[0];
+  $('scrollrow').hidden = !scroller; $('scrollrow').dataset.id = scroller ? scroller.id : '';
+}
+$('sup').addEventListener('click', () => { Cardo.scroll(+$('scrollrow').dataset.id, false); shown = ''; setTimeout(paint, 300); });
+$('sdown').addEventListener('click', () => { Cardo.scroll(+$('scrollrow').dataset.id, true); shown = ''; setTimeout(paint, 300); });
+$('back').addEventListener('click', () => { Cardo.back(); trail.pop(); shown = ''; setTimeout(paint, 400); });
+$('done').addEventListener('click', () => Cardo.done());
+$('pinmode').addEventListener('click', () => setPinning(!pinning));
+
+// ---------- A pinned button pressed on the map: press its labels in order, then go back to the map ----------
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+async function findAndPress(label) {
+  for (let t = 0, backs = 0; t < 40; t++) {                // about 8 seconds
+    const s = readScreen(), hit = s.cardo && s.items.find((it) => it.k !== 'text' && it.t && same(it.t, label));
+    if (hit) return Cardo.press(hit.id);
+    if (s.cardo && t > 0 && t % 10 === 0 && backs < 3) { Cardo.back(); backs++; }      // Cardo may have opened on another screen: step back towards its first one
+    await wait(200);
+  }
+  return false;
+}
+async function run(labels) {
+  $('busy').hidden = false; $('busyhead').textContent = labels[labels.length - 1];
+  for (const label of labels) {
+    $('busytext').textContent = 'Pressing "' + label + '" in Cardo...';
+    if (!(await findAndPress(label))) {
+      $('busy').hidden = true;
+      say('Could not find "' + label + '" in Cardo. Press it here, or tap Done. (If Cardo changed its buttons, pin it again.)', true);
+      return;
+    }
+    await wait(700);                                    // let Cardo send it to the headset
+  }
+  $('busytext').textContent = 'Done. Back to the map...';
+  Cardo.done();
+}
+
+paintPins();
+let job = null;
+try { job = JSON.parse(new URLSearchParams(location.search).get('run') || 'null'); } catch (e) { }
+if (Array.isArray(job) && job.length) run(job.map(String));
+setInterval(paint, 600); paint();
+</script>
+</body>
+</html>

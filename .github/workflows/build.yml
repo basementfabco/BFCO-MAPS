@@ -1,9 +1,11 @@
-# Builds the installable Sled Helper app every time the project changes,
-# and publishes it at:  <this project's page>/releases/latest/download/sled-helper.apk
+# Builds the installable Sled Helper app every time the project changes.
+# From main it is published at:  <this project's page>/releases/latest/download/sled-helper.apk
+# From any other branch it is only built and kept as a test download on the run's page (Actions tab),
+# so a new version can be tried on a screen before customers get it.
 name: Build Sled Helper
 on:
   push:
-    branches: [main]
+    paths: ['app/**', 'build.gradle', 'settings.gradle', 'gradle.properties', '.github/workflows/build.yml']
   workflow_dispatch: {}
 permissions:
   contents: write
@@ -39,6 +41,7 @@ jobs:
           name: sled-helper
           path: sled-helper.apk
       - name: Publish the download
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

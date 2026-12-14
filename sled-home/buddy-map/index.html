@@ -871,6 +871,7 @@
   .cdtrack { flex: 1 1 0; height: 10px; border-radius: 5px; background: rgba(255,255,255,0.18); overflow: hidden; } .cdtrack i { display: block; height: 100%; width: 0; background: var(--blaze, #FF8A1F); }
   .cdsong { font-size: 16px; color: rgba(255,255,255,0.9); margin: 0 6px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .cdnote { font-size: 13.5px; line-height: 1.4; color: rgba(255,255,255,0.75); margin: 8px 6px 0; } .cdnote:empty { display: none; }
+  .cdpins { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 8px; } .cdpin { padding: 0 10px; font-size: 17px; line-height: 1.15; }
   .cdlinks { display: flex; flex-direction: column; gap: 8px; } .cdlinks .btn { flex: 0 0 auto; min-height: 56px; }
   .cdvoice { margin: 6px 6px 4px; padding-left: 20px; font-size: 15px; line-height: 1.55; color: rgba(255,255,255,0.88); }
   .gchip { min-height: 54px; padding: 6px 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.30); background: rgba(255,255,255,0.10); color: #FFFFFF; font-size: 17px; font-weight: 650; text-align: left; display: inline-flex; flex-direction: column; justify-content: center; line-height: 1.15;
@@ -3679,14 +3680,15 @@ function paintCardo(body) {
   cardoKey(mrow, 'Previous song', '<path d="M6 5h2.500v14H6zM20 5v14L9.500 12z"/>', () => cardoMusic('prev'));
   cardoUI.play = cardoKey(mrow, 'Play or pause', PLAY_ICON, () => cardoMusic('toggle'));
   cardoKey(mrow, 'Next song', '<path d="M15.500 5H18v14h-2.500zM4 5v14l10.500-7z"/>', () => cardoMusic('next'));
-  cardoUI.ictitle = title('Intercom');
+  title('Groups and intercom');
+  cardoUI.pins = document.createElement('div'); cardoUI.pins.className = 'cdpins'; cardoUI.pinsShown = ''; body.appendChild(cardoUI.pins);      // Cardo buttons pinned in the Cardo remote
   const irow = document.createElement('div'); irow.className = 'cdlinks'; body.appendChild(irow);
   const link = (words, tap, go) => { const b = document.createElement('button'); b.className = 'btn' + (go ? ' go' : ''); b.textContent = words; b.addEventListener('click', tap); irow.appendChild(b); return b; };
-  cardoUI.quick = link('Intercom controls', async () => cardoSay(await SledCardo.intercom()), true);
-  link('Open Cardo Connect', async () => cardoSay(await SledCardo.open('app')));
+  cardoUI.remote = link('Groups and intercom', async () => cardoSay(await SledCardo.remote()), true);
+  cardoUI.quick = link('Intercom controls', async () => cardoSay(await SledCardo.intercom()), true);      // an older Sled Helper, without the remote
+  cardoUI.app = link('Open Cardo Connect', async () => cardoSay(await SledCardo.open('app')));
   link('Pair or switch headset', async () => cardoSay(await SledCardo.open('bluetooth')));
-  const why = cardoUI.why = document.createElement('div'); why.className = 'cdnote'; why.textContent = "Intercom controls open Cardo's own Quick Access screen (Private, Bridge, mute and more): Cardo does not let other apps send those. Use the screen's Back button to come back to the map.";
-  body.appendChild(why);
+  cardoUI.why = document.createElement('div'); cardoUI.why.className = 'cdnote'; body.appendChild(cardoUI.why);
   const more = document.createElement('button'); more.className = 'gmore'; more.textContent = 'Voice commands'; more.setAttribute('aria-expanded', 'false'); body.appendChild(more);
   const voice = document.createElement('ul'); voice.className = 'cdvoice'; voice.hidden = true;
   for (const w of SledCardo.VOICE) { const li = document.createElement('li'); li.textContent = w; voice.appendChild(li); }
@@ -3696,12 +3698,25 @@ function paintCardo(body) {
   cardoRefresh();
 }
 function cardoSay(msg) { if (msg) setStatus(msg, ''); }
+function paintCardoPins(pins) {
+  const json = JSON.stringify(pins); if (json === cardoUI.pinsShown) return;          // only redraw when the pins change, never under a glove
+  cardoUI.pinsShown = json; const box = cardoUI.pins; box.textContent = ''; box.hidden = !pins.length;
+  for (const p of pins) {
+    const b = document.createElement('button'); b.className = 'cdkey cdpin'; b.textContent = p.name;
+    b.addEventListener('click', async () => cardoSay(await SledCardo.remote(p.run)));
+    box.appendChild(b);
+  }
+}
 async function cardoRefresh() {
   if (glassEl.hidden || glassMode !== 'cardo' || !cardoUI.name) return;
-  const st = await SledCardo.status(), phone = SledCardo.isPhone();
+  const st = await SledCardo.status(), phone = SledCardo.isPhone(), rm = st.helper ? await SledCardo.remoteInfo() : { ok: false, why: '' };
   const on = !!(st.helper && st.headset);
   cardoUI.dot.classList.toggle('on', on);
-  cardoUI.sound.hidden = !st.helper; cardoUI.quick.hidden = cardoUI.why.hidden = !st.helper && phone;
+  cardoUI.sound.hidden = !st.helper;
+  paintCardoPins(rm.ok ? rm.pins : []);
+  cardoUI.remote.hidden = !rm.ok; cardoUI.quick.hidden = cardoUI.app.hidden = rm.ok || (!st.helper && phone);
+  cardoUI.why.textContent = rm.ok ? (rm.pins.length ? '' : 'Groups and intercom shows Cardo\'s buttons on a big BFCO screen, with Cardo\'s own app kept out of sight. Tap "Pin to map" there to put any of them right here.')
+    : (rm.why || (st.helper ? "Groups and intercom without Cardo's own app needs the newest Sled Helper. Until then, Intercom controls opens Cardo's Quick Access screen." : (phone ? '' : "Cardo controls on the map need the Sled Helper app.")));
   if (!st.helper) {
     cardoUI.name.textContent = phone ? 'Cardo on this phone' : 'Sled Helper is not answering';
     cardoUI.sub.textContent = phone ? "Use this phone's volume buttons or the headset roller. Cardo Connect has the intercom." : 'Volume and music here need the Sled Helper app: install or update it and do its Step 1.';

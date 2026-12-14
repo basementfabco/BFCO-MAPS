@@ -49,10 +49,10 @@
                 <action android:name="android.content.pm.action.CONFIRM_PIN_SHORTCUT" />
             </intent-filter>
         </activity>
-        <!-- Presses the Quick Access button inside Cardo Connect when asked. Limited to that app (see res/xml/cardo_assist.xml). -->
+        <!-- Runs Cardo Connect for the map (Cardo remote) and presses its buttons when asked. Limited to that app (see res/xml/cardo_assist.xml). -->
         <service
             android:name=".CardoAssist"
-            android:label="Sled Helper: Cardo button and screen sleep"
+            android:label="Sled Helper: Cardo and screen sleep"
             android:exported="true"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>
